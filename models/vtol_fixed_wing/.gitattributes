@@ -1,0 +1,4 @@
+*.gasm -text
+*.json -text
+*.step -text
+*.stl -text

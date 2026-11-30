@@ -8,7 +8,6 @@ import re
 import struct
 
 import numpy as np
-from OCP.RWStl import RWStl
 
 from .model.base import FeatureError
 
@@ -53,6 +52,38 @@ def _ascii(data):
     return stream, count
 
 
+def _magics_tints(header, attributes):
+    offset = header.find(b'COLOR=')
+    if offset < 0 or offset + 10 > len(header):
+        return None
+    fallback = np.frombuffer(header[offset + 6:offset + 9], dtype=np.uint8) / np.float32(255)
+    shifts = np.array([0, 5, 10], dtype=np.uint16)
+    colors = ((attributes[:, None] >> shifts) & 31).astype(np.float32) / 31
+    colors[(attributes & 0x8000) != 0] = fallback
+    return np.repeat(colors, 3, axis=0)
+
+
+def _ascii_corners(data):
+    from OCP.RWStl import RWStl
+
+    stream, count = _ascii(data)
+    if not count:
+        raise ValueError('没有三角网格')
+    triangulation = RWStl.ReadAsciiStream_s(stream, 0.)
+    if triangulation is None or triangulation.NbTriangles() != count:
+        raise ValueError('三角网格损坏或含退化三角面')
+    verts = np.empty((triangulation.NbNodes(), 3), dtype=np.float64)
+    for index in range(len(verts)):
+        point = triangulation.Node(index + 1)
+        verts[index] = point.X(), point.Y(), point.Z()
+    tris = np.empty((count, 3), dtype=np.uint32)
+    for index in range(count):
+        tris[index] = triangulation.Triangle(index + 1).Get()
+    if not np.isfinite(verts).all() or np.any(np.abs(verts) > _DISPLAY_LIMIT):
+        raise ValueError('顶点坐标不是有限数或超出显示范围')
+    return verts[tris - 1]
+
+
 def read_stl(path):
     """ASCII / binary STL → 顶点、平面法向和三角形索引; 空、截断或无效几何报 FeatureError。"""
     full = os.path.abspath(str(path))
@@ -65,34 +96,20 @@ def read_stl(path):
         if not data or not data.strip():
             raise ValueError('文件为空，没有三角网格')
         count = struct.unpack_from('<I', data, 80)[0] if len(data) >= 84 else None
+        tints = None
         if count is not None and len(data) == 84 + 50 * count:
+            if not count:
+                raise ValueError('没有三角网格')
             facets = np.frombuffer(data, dtype=np.dtype([('normal', '<f4', (3,)), ('verts', '<f4', (3, 3)), ('attribute', '<u2')]),
                                    count=count, offset=84)
-            if not np.isfinite(facets['verts']).all():
+            corners = facets['verts'].astype(np.float64)
+            if not np.isfinite(corners).all():
                 raise ValueError('顶点坐标不是有限数')
-            stream = io.BytesIO(data)
-            reader = RWStl.ReadBinaryStream_s
+            tints = _magics_tints(data[:80], facets['attribute'])
         elif data.removeprefix(b'\xef\xbb\xbf').lstrip().startswith(b'solid'):
-            stream, count = _ascii(data)
-            reader = RWStl.ReadAsciiStream_s
+            corners = _ascii_corners(data)
         else:
             raise ValueError('二进制三角面数量与文件长度不符，或文件不是有效 STL')
-        if not count:
-            raise ValueError('没有三角网格')
-        triangulation = reader(stream, 0.0)
-        if triangulation is None or triangulation.NbTriangles() != count:
-            raise ValueError('三角网格损坏或含退化三角面')
-        verts = np.empty((triangulation.NbNodes(), 3), dtype=np.float64)
-        for index in range(len(verts)):
-            point = triangulation.Node(index + 1)
-            verts[index] = point.X(), point.Y(), point.Z()
-        tris = np.empty((count, 3), dtype=np.uint32)
-        for index in range(count):
-            tris[index] = triangulation.Triangle(index + 1).Get()
-        tris -= 1
-        if not np.isfinite(verts).all() or np.any(np.abs(verts) > _DISPLAY_LIMIT):
-            raise ValueError('顶点坐标不是有限数或超出显示范围')
-        corners = verts[tris]
         normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
         lengths = np.linalg.norm(normals, axis=1)
         if not np.isfinite(lengths).all() or np.any(lengths == 0):
@@ -101,6 +118,9 @@ def read_stl(path):
         verts = corners.reshape(-1, 3)
         normals = np.repeat(normals, 3, axis=0)
         tris = np.arange(len(verts), dtype=np.uint32).reshape(-1, 3)
-        return {'verts': verts, 'normals': normals, 'tris': tris}
+        mesh = {'verts': verts, 'normals': normals, 'tris': tris}
+        if tints is not None:
+            mesh['tints'] = tints
+        return mesh
     except Exception as error:
         raise FeatureError(f'读不了 STL 文件 {path}：{error}') from None

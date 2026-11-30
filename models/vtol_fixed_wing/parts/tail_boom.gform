@@ -1,0 +1,163 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 4,
+  "upto": null,
+  "props": {
+    "name": "开口槽尾梁",
+    "color": "#253d58",
+    "material": "尼龙 PA12"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "尾梁整体轮廓",
+      "params": {
+        "plane": "XY",
+        "offset": 0,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                46.65,
+                -6
+              ],
+              [
+                61,
+                -6
+              ],
+              [
+                69,
+                -4
+              ],
+              [
+                131,
+                -4
+              ],
+              [
+                135,
+                -7.5
+              ],
+              [
+                151,
+                -7.5
+              ],
+              [
+                151,
+                7.5
+              ],
+              [
+                135,
+                7.5
+              ],
+              [
+                131,
+                4
+              ],
+              [
+                69,
+                4
+              ],
+              [
+                61,
+                6
+              ],
+              [
+                46.65,
+                6
+              ]
+            ]
+          },
+          {
+            "type": "circle",
+            "cx": 49.5,
+            "cy": 0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": 53.5,
+            "cy": 0,
+            "r": 1.05
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "尾梁整体",
+      "params": {
+        "sketch": "f1",
+        "distance": 5.85,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f3",
+      "type": "sketch",
+      "name": "向上开口减重槽轮廓",
+      "params": {
+        "plane": "XY",
+        "offset": 2.15,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                60,
+                -2.0
+              ],
+              [
+                127,
+                -2.0
+              ],
+              [
+                130.0,
+                -1
+              ],
+              [
+                130.0,
+                1
+              ],
+              [
+                127,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                58.8,
+                1
+              ],
+              [
+                58.8,
+                -1
+              ]
+            ]
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f4",
+      "type": "extrude",
+      "name": "向上开口减重槽",
+      "params": {
+        "sketch": "f3",
+        "distance": 4.0,
+        "end": "blind",
+        "op": "cut"
+      },
+      "suppressed": false
+    }
+  ]
+}

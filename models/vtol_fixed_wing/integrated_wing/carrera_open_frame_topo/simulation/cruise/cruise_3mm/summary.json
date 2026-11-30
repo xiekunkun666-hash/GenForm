@@ -1,0 +1,159 @@
+{
+  "status": "completed",
+  "method": "D3Q19 regularized lattice Boltzmann, Smagorinsky subgrid viscosity; volumetric Cartesian flow",
+  "device": "Intel(R) Graphics",
+  "shape_xyz": [
+    145,
+    127,
+    55
+  ],
+  "dx_mm": 3.0,
+  "origin_xyz_mm": [
+    -136.0,
+    -190.5,
+    -71.0
+  ],
+  "solid_cells": 4403,
+  "solid_sha256": "7f2e3646dba4b1866506ec7445a8959d53a86665a00bf9763f7fe09a75364834",
+  "mu_Pa_s": 1.81e-05,
+  "rho_kg_m3": 1.225,
+  "speed_m_s": 14.0,
+  "alpha_deg": 7.0,
+  "Cs": 0.16,
+  "tau0": 0.5001055393586006,
+  "lattice_speed": 0.1,
+  "warmup_s": 0.07500000000000001,
+  "average_s": 0.055007142857142866,
+  "dt_s": 2.142857142857143e-05,
+  "warmup_steps": 3500,
+  "average_steps": 2567,
+  "sample_stride": 16,
+  "samples": 161,
+  "maximum_diagnostic_mach": 0.26566928606544843,
+  "loads": {
+    "drag_N": {
+      "mean": 0.18970709443222453,
+      "rms_about_mean": 0.05344379942760864,
+      "first_half_mean": 0.16744479972491214,
+      "second_half_mean": 0.21224766782337828
+    },
+    "lift_N": {
+      "mean": -1.0590853892797407,
+      "rms_about_mean": 0.17766162633514332,
+      "first_half_mean": -1.1369414684146009,
+      "second_half_mean": -0.9802561091556947
+    },
+    "nose_up_Nm": {
+      "mean": -0.025310927067524136,
+      "rms_about_mean": 0.018121647608390534,
+      "first_half_mean": -0.013784798123315258,
+      "second_half_mean": -0.036981132623535626
+    },
+    "Fx_N": {
+      "mean": 0.31736308751552794,
+      "rms_about_mean": 0.04576716318012601,
+      "first_half_mean": 0.3047550018271605,
+      "second_half_mean": 0.330128774275
+    },
+    "Fy_N": {
+      "mean": -0.017005154417652175,
+      "rms_about_mean": 0.032254013390784056,
+      "first_half_mean": -0.03635621151691358,
+      "second_half_mean": 0.00258779089535
+    },
+    "Fz_N": {
+      "mean": -1.028071648453416,
+      "rms_about_mean": 0.17979226892524447,
+      "first_half_mean": -1.1080604913950618,
+      "second_half_mean": -0.9470829449749999
+    },
+    "Mx_Nm": {
+      "mean": 0.005159939411298758,
+      "rms_about_mean": 0.006526377907523229,
+      "first_half_mean": 0.0015301067179641975,
+      "second_half_mean": 0.008835145013299999
+    },
+    "My_Nm": {
+      "mean": -0.025310927065316766,
+      "rms_about_mean": 0.018121647605241757,
+      "first_half_mean": -0.013784798123654319,
+      "second_half_mean": -0.03698113261875
+    },
+    "Mz_Nm": {
+      "mean": -0.0007473535280223602,
+      "rms_about_mean": 0.0021711577163908077,
+      "first_half_mean": -0.002097337683524691,
+      "second_half_mean": 0.00061950542942375
+    }
+  },
+  "sampled_slice_xyz_mm": [
+    204.5,
+    51.0,
+    8.5
+  ],
+  "wall_seconds": 102.18741599982604,
+  "boundary": "equilibrium farfield sides and inlet, previous-step zero-gradient outlet, stationary halfway bounce-back solids",
+  "constraints": "Under-resolved Cartesian body and boundary layers, fixed geometry only; no rotating propellers, transition or full-aircraft trim claim.",
+  "moment_reference_xyz_mm": [
+    41.933918204601234,
+    0.000998840973058031,
+    4.328170733136712
+  ],
+  "directory": "cruise_3mm",
+  "files": {
+    "history": "history.csv",
+    "slices": "slices.npz",
+    "diagnostics": "diagnostics.csv",
+    "masks": "masks.npz",
+    "summary": "summary.json"
+  },
+  "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "engine_sha256": "c8529cc70ad9317c3d8a924c8a09c7dc51148e9d458db8f080e7d744d716aca5",
+  "cell_count": 1012825,
+  "bounds_xyz_mm": [
+    [
+      -136.0,
+      -190.5,
+      -71.0
+    ],
+    [
+      299.0,
+      190.5,
+      94.0
+    ]
+  ],
+  "thin_mask": {
+    "part_id": 0,
+    "label": "open Carrera PA12",
+    "ray_axis": "z",
+    "center_cells": 3019,
+    "added_thin_cells": 1384,
+    "solid_cells_before_union": 4403,
+    "method": "Closed STL ray crossings paired along Z; each subcell interval missed by voxel centers gets its midpoint voxel.",
+    "has_y_zero_cell_row": true,
+    "added_thin_sha256": "5daf3d4c4281f6297351ca806b95c20ebfba0bb6344500637abf5673cc33b846",
+    "retained_voxel_volume_mm3": 118881.0,
+    "retained_voxel_volume_over_stl": 1.4449214102424355,
+    "original_nominal_1_mm_wing_skin_in_cells": 0.3333333333333333,
+    "powder_port_nominal_diameter_in_cells": [
+      1.3,
+      1.4666666666666668
+    ],
+    "upper_region_min_z_mm": 20.150000000000002,
+    "upper_region_solid_cells": 48,
+    "upper_region_y_zero_solid_cells": 48
+  },
+  "mesh_clearance_low_xyz_mm": [
+    90.0,
+    45.5,
+    45.0
+  ],
+  "mesh_clearance_high_xyz_mm": [
+    133.0,
+    45.5,
+    55.0
+  ],
+  "domain_freestream_x_transit_s": 0.031304769576757076,
+  "warmup_x_transits": 2.39580105568595,
+  "average_x_transits": 1.7571489456988096
+}

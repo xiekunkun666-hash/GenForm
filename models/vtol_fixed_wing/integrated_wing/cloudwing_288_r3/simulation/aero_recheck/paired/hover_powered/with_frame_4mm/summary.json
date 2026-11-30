@@ -1,0 +1,121 @@
+{
+  "directory": "with_frame_4mm",
+  "dx_mm": 4.0,
+  "shape_xyz": [
+    84,
+    96,
+    60
+  ],
+  "solid_cells": 2434,
+  "subcell_wall_links": 0,
+  "device": "Intel(R) Graphics",
+  "dt_s": 2.21232664246517e-05,
+  "sample_counts": [
+    64,
+    64
+  ],
+  "warmup_s": 0.10001928750585033,
+  "sample_width_steps": 2,
+  "sample_stride": 43,
+  "average_s": 0.12004084362016013,
+  "maximum_diagnostic_mach": 0.23860134449921333,
+  "rho_ratio_range": [
+    0.9856991767883301,
+    1.0259356498718262
+  ],
+  "loads": {
+    "Fx_N": {
+      "mean": -0.013234282630600086,
+      "first_half_mean": -0.006466854845083596,
+      "second_half_mean": -0.020001710416116578
+    },
+    "Fy_N": {
+      "mean": -0.0027522693705699336,
+      "first_half_mean": 0.0004575301417157572,
+      "second_half_mean": -0.005962068882855625
+    },
+    "Fz_N": {
+      "mean": -0.41548881810375593,
+      "first_half_mean": -0.4035631449162925,
+      "second_half_mean": -0.4274144912912194
+    },
+    "Mx_Nm": {
+      "mean": -0.00037700264980243347,
+      "first_half_mean": -8.072468050117393e-05,
+      "second_half_mean": -0.000673280619103693
+    },
+    "My_Nm": {
+      "mean": 0.0026127847270602652,
+      "first_half_mean": 0.00038212886736261134,
+      "second_half_mean": 0.004843440586757919
+    },
+    "Mz_Nm": {
+      "mean": 0.00012432452076197668,
+      "first_half_mean": 1.587933436238391e-05,
+      "second_half_mean": 0.00023276970716156945
+    }
+  },
+  "flow": {
+    "disk_power_W": {
+      "mean": 17.507800651767493,
+      "first_half_mean": 17.574758796441454,
+      "second_half_mean": 17.44084250709353
+    },
+    "rear_disk_downwash_mps": {
+      "mean": 8.547169210196017,
+      "first_half_mean": 8.545832506442274,
+      "second_half_mean": 8.54850591394976
+    },
+    "front_left_disk_downwash_mps": {
+      "mean": 9.982131102650706,
+      "first_half_mean": 9.915428238575458,
+      "second_half_mean": 10.048833966725955
+    },
+    "front_right_disk_downwash_mps": {
+      "mean": 9.711974861372735,
+      "first_half_mean": 9.904841975923457,
+      "second_half_mean": 9.519107746822014
+    },
+    "rear_left_disk_downwash_mps": {
+      "mean": 8.485164263186569,
+      "first_half_mean": 8.535843723272546,
+      "second_half_mean": 8.43448480310059
+    },
+    "rear_right_disk_downwash_mps": {
+      "mean": 8.60917415720547,
+      "first_half_mean": 8.555821289612004,
+      "second_half_mean": 8.662527024798933
+    },
+    "front_left_wake_downwash_mps": {
+      "mean": 12.164124841025146,
+      "first_half_mean": 12.120517137916758,
+      "second_half_mean": 12.207732544133531
+    },
+    "front_right_wake_downwash_mps": {
+      "mean": 11.743598997397601,
+      "first_half_mean": 12.121872090671516,
+      "second_half_mean": 11.365325904123685
+    },
+    "rear_left_wake_downwash_mps": {
+      "mean": 10.443699336947171,
+      "first_half_mean": 10.632484923267809,
+      "second_half_mean": 10.254913750626534
+    },
+    "rear_right_wake_downwash_mps": {
+      "mean": 10.465253792267339,
+      "first_half_mean": 10.656002643248302,
+      "second_half_mean": 10.274504941286375
+    },
+    "gap_left_wake_downwash_mps": {
+      "mean": -0.2289801257020464,
+      "first_half_mean": -0.1713958743290322,
+      "second_half_mean": -0.2865643770750606
+    },
+    "gap_right_wake_downwash_mps": {
+      "mean": -0.3130948944350591,
+      "first_half_mean": -0.16546610183740268,
+      "second_half_mean": -0.4607236870327155
+    }
+  },
+  "elapsed_s": 91.48172909999266
+}

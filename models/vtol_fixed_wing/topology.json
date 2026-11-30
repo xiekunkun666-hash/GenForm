@@ -1,0 +1,1562 @@
+{
+  "outline_mm": [
+    [
+      -20.5225,
+      -4.5502
+    ],
+    [
+      -20.4457,
+      -5.5675
+    ],
+    [
+      -19.7082,
+      -6.3726
+    ],
+    [
+      -19.4145,
+      -6.4873
+    ],
+    [
+      -18.5988,
+      -6.5669
+    ],
+    [
+      -17.9921,
+      -6.9706
+    ],
+    [
+      -17.0499,
+      -7.1029
+    ],
+    [
+      -15.772,
+      -8.3254
+    ],
+    [
+      -14.9612,
+      -8.6603
+    ],
+    [
+      -13.772,
+      -9.8254
+    ],
+    [
+      -12.9612,
+      -10.1603
+    ],
+    [
+      -11.2082,
+      -11.8726
+    ],
+    [
+      -10.5704,
+      -12.0757
+    ],
+    [
+      -10.1398,
+      -12.4129
+    ],
+    [
+      -9.5704,
+      -12.5757
+    ],
+    [
+      -9.1398,
+      -12.9129
+    ],
+    [
+      -8.5704,
+      -13.0757
+    ],
+    [
+      -8.1398,
+      -13.4129
+    ],
+    [
+      -7.5704,
+      -13.5757
+    ],
+    [
+      -7.1398,
+      -13.9129
+    ],
+    [
+      -6.5704,
+      -14.0757
+    ],
+    [
+      -6.1398,
+      -14.4129
+    ],
+    [
+      -5.5704,
+      -14.5757
+    ],
+    [
+      -5.1398,
+      -14.9129
+    ],
+    [
+      -4.583,
+      -15.0703
+    ],
+    [
+      -4.1552,
+      -15.4056
+    ],
+    [
+      -3.586,
+      -15.5775
+    ],
+    [
+      -2.2681,
+      -16.8296
+    ],
+    [
+      -1.9648,
+      -16.9783
+    ],
+    [
+      35.7759,
+      -17.0
+    ],
+    [
+      36.272,
+      -16.8254
+    ],
+    [
+      37.5819,
+      -15.5791
+    ],
+    [
+      38.1398,
+      -15.4129
+    ],
+    [
+      38.5704,
+      -15.0757
+    ],
+    [
+      39.1398,
+      -14.9129
+    ],
+    [
+      39.5988,
+      -14.5669
+    ],
+    [
+      40.5675,
+      -14.4457
+    ],
+    [
+      41.0704,
+      -14.0757
+    ],
+    [
+      41.6398,
+      -13.9129
+    ],
+    [
+      42.0704,
+      -13.5757
+    ],
+    [
+      42.5675,
+      -13.4457
+    ],
+    [
+      43.0704,
+      -13.0757
+    ],
+    [
+      43.7082,
+      -12.8726
+    ],
+    [
+      44.9612,
+      -11.6603
+    ],
+    [
+      45.772,
+      -11.3254
+    ],
+    [
+      48.9624,
+      -8.1596
+    ],
+    [
+      49.6552,
+      -7.9056
+    ],
+    [
+      50.4624,
+      -7.1596
+    ],
+    [
+      51.1552,
+      -6.9056
+    ],
+    [
+      51.611,
+      -6.5622
+    ],
+    [
+      52.3978,
+      -6.4907
+    ],
+    [
+      52.7134,
+      -6.3702
+    ],
+    [
+      53.4457,
+      -5.5675
+    ],
+    [
+      53.5225,
+      -4.5502
+    ],
+    [
+      53.6912,
+      -3.9633
+    ],
+    [
+      53.5225,
+      -3.4498
+    ],
+    [
+      53.4129,
+      -2.3602
+    ],
+    [
+      52.594,
+      -1.5644
+    ],
+    [
+      51.6103,
+      -1.49
+    ],
+    [
+      51.0367,
+      -1.3088
+    ],
+    [
+      50.2675,
+      -1.5
+    ],
+    [
+      48.4084,
+      -1.5
+    ],
+    [
+      48.0988,
+      -1.4331
+    ],
+    [
+      47.4921,
+      -1.0294
+    ],
+    [
+      46.25,
+      -0.9831
+    ],
+    [
+      45.5675,
+      -0.5543
+    ],
+    [
+      44.75,
+      -0.4831
+    ],
+    [
+      44.1398,
+      -0.0871
+    ],
+    [
+      43.5704,
+      0.0757
+    ],
+    [
+      43.1398,
+      0.4129
+    ],
+    [
+      42.4612,
+      0.6603
+    ],
+    [
+      41.7082,
+      1.3726
+    ],
+    [
+      41.3157,
+      1.4979
+    ],
+    [
+      -8.2759,
+      1.5
+    ],
+    [
+      -8.6398,
+      1.4129
+    ],
+    [
+      -9.0704,
+      1.0757
+    ],
+    [
+      -9.7082,
+      0.8726
+    ],
+    [
+      -10.6696,
+      0.0464
+    ],
+    [
+      -11.5675,
+      -0.0543
+    ],
+    [
+      -12.0704,
+      -0.4243
+    ],
+    [
+      -12.6398,
+      -0.5871
+    ],
+    [
+      -13.0988,
+      -0.9331
+    ],
+    [
+      -14.0675,
+      -1.0543
+    ],
+    [
+      -14.75,
+      -1.4831
+    ],
+    [
+      -17.2675,
+      -1.5
+    ],
+    [
+      -18.0367,
+      -1.3088
+    ],
+    [
+      -18.5502,
+      -1.4775
+    ],
+    [
+      -19.6398,
+      -1.5871
+    ],
+    [
+      -20.2842,
+      -2.1811
+    ],
+    [
+      -20.4599,
+      -2.4696
+    ],
+    [
+      -20.5225,
+      -3.4498
+    ],
+    [
+      -20.684,
+      -3.8903
+    ]
+  ],
+  "cutouts_mm": [
+    [
+      [
+        38.0,
+        -2.9292
+      ],
+      [
+        38.1587,
+        -2.4678
+      ],
+      [
+        38.4421,
+        -2.1797
+      ],
+      [
+        38.7973,
+        -2.0117
+      ],
+      [
+        41.0916,
+        -2.0
+      ],
+      [
+        41.4012,
+        -2.0669
+      ],
+      [
+        41.8602,
+        -2.4129
+      ],
+      [
+        42.4296,
+        -2.5757
+      ],
+      [
+        42.9325,
+        -2.9457
+      ],
+      [
+        43.75,
+        -3.0169
+      ],
+      [
+        44.4325,
+        -3.4457
+      ],
+      [
+        45.4012,
+        -3.5669
+      ],
+      [
+        46.2537,
+        -4.1195
+      ],
+      [
+        46.4837,
+        -4.5199
+      ],
+      [
+        46.4536,
+        -5.8304
+      ],
+      [
+        45.966,
+        -6.466
+      ],
+      [
+        44.4181,
+        -7.9209
+      ],
+      [
+        43.8602,
+        -8.0871
+      ],
+      [
+        43.25,
+        -8.4831
+      ],
+      [
+        42.1696,
+        -8.4536
+      ],
+      [
+        41.534,
+        -7.966
+      ],
+      [
+        38.6603,
+        -5.0388
+      ],
+      [
+        38.4129,
+        -4.3602
+      ],
+      [
+        38.0169,
+        -3.75
+      ]
+    ],
+    [
+      [
+        33.7742,
+        -11.6506
+      ],
+      [
+        33.5182,
+        -11.2351
+      ],
+      [
+        33.5169,
+        -10.25
+      ],
+      [
+        33.9457,
+        -9.5675
+      ],
+      [
+        34.0669,
+        -8.5988
+      ],
+      [
+        34.4129,
+        -8.1398
+      ],
+      [
+        34.5757,
+        -7.5704
+      ],
+      [
+        34.9129,
+        -7.1398
+      ],
+      [
+        35.0791,
+        -6.5819
+      ],
+      [
+        35.5499,
+        -6.1029
+      ],
+      [
+        35.9292,
+        -6.0
+      ],
+      [
+        37.0708,
+        -6.0
+      ],
+      [
+        37.4501,
+        -6.1029
+      ],
+      [
+        39.466,
+        -8.034
+      ],
+      [
+        39.928,
+        -8.6085
+      ],
+      [
+        40.0,
+        -10.0708
+      ],
+      [
+        39.8413,
+        -10.5322
+      ],
+      [
+        39.4181,
+        -10.9209
+      ],
+      [
+        38.8602,
+        -11.0871
+      ],
+      [
+        38.4296,
+        -11.4243
+      ],
+      [
+        37.8602,
+        -11.5871
+      ],
+      [
+        37.4012,
+        -11.9331
+      ],
+      [
+        36.4325,
+        -12.0543
+      ],
+      [
+        35.75,
+        -12.4831
+      ],
+      [
+        34.9292,
+        -12.5
+      ],
+      [
+        34.4421,
+        -12.3203
+      ]
+    ],
+    [
+      [
+        15.1716,
+        -11.3235
+      ],
+      [
+        15.1914,
+        -11.0418
+      ],
+      [
+        15.5791,
+        -10.0819
+      ],
+      [
+        16.034,
+        -9.534
+      ],
+      [
+        21.534,
+        -4.034
+      ],
+      [
+        22.0819,
+        -3.5791
+      ],
+      [
+        22.6398,
+        -3.4129
+      ],
+      [
+        23.0988,
+        -3.0669
+      ],
+      [
+        24.25,
+        -3.0169
+      ],
+      [
+        24.8602,
+        -3.4129
+      ],
+      [
+        25.4181,
+        -3.5791
+      ],
+      [
+        26.966,
+        -5.034
+      ],
+      [
+        27.428,
+        -5.6085
+      ],
+      [
+        27.5,
+        -5.9292
+      ],
+      [
+        27.4331,
+        -8.4012
+      ],
+      [
+        27.0871,
+        -8.8602
+      ],
+      [
+        26.9243,
+        -9.4296
+      ],
+      [
+        26.5871,
+        -9.8602
+      ],
+      [
+        26.3397,
+        -10.5388
+      ],
+      [
+        25.466,
+        -11.466
+      ],
+      [
+        24.8304,
+        -11.9536
+      ],
+      [
+        24.0079,
+        -12.0294
+      ],
+      [
+        23.4012,
+        -12.4331
+      ],
+      [
+        23.0916,
+        -12.5
+      ],
+      [
+        16.4292,
+        -12.5
+      ],
+      [
+        16.0499,
+        -12.3971
+      ],
+      [
+        15.534,
+        -11.966
+      ]
+    ],
+    [
+      [
+        11.5169,
+        -4.25
+      ],
+      [
+        11.5117,
+        -3.7973
+      ],
+      [
+        11.6029,
+        -3.5499
+      ],
+      [
+        12.034,
+        -3.034
+      ],
+      [
+        12.5499,
+        -2.6029
+      ],
+      [
+        12.7973,
+        -2.5117
+      ],
+      [
+        17.7351,
+        -2.5182
+      ],
+      [
+        18.0322,
+        -2.6587
+      ],
+      [
+        18.3203,
+        -2.9421
+      ],
+      [
+        18.4883,
+        -3.2973
+      ],
+      [
+        18.4818,
+        -3.7351
+      ],
+      [
+        18.3413,
+        -4.0322
+      ],
+      [
+        15.466,
+        -6.966
+      ],
+      [
+        14.9181,
+        -7.4209
+      ],
+      [
+        14.3602,
+        -7.5871
+      ],
+      [
+        13.75,
+        -7.9831
+      ],
+      [
+        13.1085,
+        -7.928
+      ],
+      [
+        12.5791,
+        -7.4181
+      ],
+      [
+        12.4129,
+        -6.8602
+      ],
+      [
+        12.0169,
+        -6.25
+      ],
+      [
+        11.9873,
+        -5.0855
+      ]
+    ],
+    [
+      [
+        -1.8285,
+        -3.9083
+      ],
+      [
+        -1.7785,
+        -3.4405
+      ],
+      [
+        -1.3836,
+        -2.7152
+      ],
+      [
+        -0.4012,
+        -2.0669
+      ],
+      [
+        1.4145,
+        -1.9873
+      ],
+      [
+        2.25,
+        -1.5169
+      ],
+      [
+        4.2351,
+        -1.5182
+      ],
+      [
+        4.966,
+        -2.034
+      ],
+      [
+        5.4536,
+        -2.6696
+      ],
+      [
+        5.4831,
+        -5.25
+      ],
+      [
+        5.0871,
+        -5.8602
+      ],
+      [
+        4.8397,
+        -6.5388
+      ],
+      [
+        3.966,
+        -7.466
+      ],
+      [
+        3.414,
+        -7.9225
+      ],
+      [
+        2.906,
+        -8.0644
+      ],
+      [
+        2.499,
+        -8.3027
+      ],
+      [
+        2.0662,
+        -8.3224
+      ],
+      [
+        1.0819,
+        -7.9209
+      ],
+      [
+        0.6603,
+        -7.5388
+      ],
+      [
+        0.3254,
+        -6.728
+      ],
+      [
+        -1.3397,
+        -5.0388
+      ]
+    ],
+    [
+      [
+        -13.4357,
+        -4.3713
+      ],
+      [
+        -13.2537,
+        -4.1195
+      ],
+      [
+        -12.4012,
+        -3.5669
+      ],
+      [
+        -11.4325,
+        -3.4457
+      ],
+      [
+        -10.9296,
+        -3.0757
+      ],
+      [
+        -10.3602,
+        -2.9129
+      ],
+      [
+        -9.9012,
+        -2.5669
+      ],
+      [
+        -8.9325,
+        -2.4457
+      ],
+      [
+        -8.25,
+        -2.0169
+      ],
+      [
+        -6.9292,
+        -2.0
+      ],
+      [
+        -6.6085,
+        -2.072
+      ],
+      [
+        -6.034,
+        -2.534
+      ],
+      [
+        -5.6029,
+        -3.0499
+      ],
+      [
+        -5.5117,
+        -3.2973
+      ],
+      [
+        -5.5169,
+        -4.25
+      ],
+      [
+        -5.9873,
+        -5.0855
+      ],
+      [
+        -5.8789,
+        -5.6989
+      ],
+      [
+        -5.6633,
+        -5.9181
+      ],
+      [
+        -5.3777,
+        -6.0318
+      ],
+      [
+        -3.2973,
+        -6.0117
+      ],
+      [
+        -3.0499,
+        -6.1029
+      ],
+      [
+        -2.534,
+        -6.534
+      ],
+      [
+        -1.6603,
+        -7.4612
+      ],
+      [
+        -1.3254,
+        -8.272
+      ],
+      [
+        -0.0791,
+        -9.5819
+      ],
+      [
+        0.0871,
+        -10.1398
+      ],
+      [
+        0.4831,
+        -10.75
+      ],
+      [
+        0.5,
+        -11.5708
+      ],
+      [
+        0.3971,
+        -11.9501
+      ],
+      [
+        0.0322,
+        -12.3413
+      ],
+      [
+        -0.2649,
+        -12.4818
+      ],
+      [
+        -2.7427,
+        -12.4843
+      ],
+      [
+        -3.406,
+        -12.0644
+      ],
+      [
+        -3.9252,
+        -11.9261
+      ],
+      [
+        -4.3602,
+        -11.5871
+      ],
+      [
+        -4.9296,
+        -11.4243
+      ],
+      [
+        -5.3602,
+        -11.0871
+      ],
+      [
+        -5.9296,
+        -10.9243
+      ],
+      [
+        -6.7848,
+        -10.3836
+      ],
+      [
+        -6.9624,
+        -10.1694
+      ],
+      [
+        -7.4331,
+        -9.4012
+      ],
+      [
+        -7.5279,
+        -8.5128
+      ],
+      [
+        -7.8367,
+        -8.0819
+      ],
+      [
+        -8.1223,
+        -7.9682
+      ],
+      [
+        -8.4486,
+        -7.9827
+      ],
+      [
+        -9.1696,
+        -8.4536
+      ],
+      [
+        -9.75,
+        -8.4831
+      ],
+      [
+        -10.3602,
+        -8.0871
+      ],
+      [
+        -10.9181,
+        -7.9209
+      ],
+      [
+        -11.7918,
+        -7.1274
+      ],
+      [
+        -12.5388,
+        -6.8397
+      ],
+      [
+        -12.966,
+        -6.466
+      ],
+      [
+        -13.4536,
+        -5.8304
+      ],
+      [
+        -13.5,
+        -4.6752
+      ]
+    ]
+  ],
+  "mount_holes_mm": [
+    [
+      -18,
+      -4,
+      2.1
+    ],
+    [
+      51,
+      -4,
+      2.1
+    ],
+    [
+      8,
+      -2,
+      2.1
+    ],
+    [
+      33,
+      -2,
+      2.1
+    ],
+    [
+      12,
+      -13,
+      2.1
+    ],
+    [
+      28,
+      -13,
+      2.1
+    ]
+  ],
+  "plate": {
+    "axis_convention": "X aft; Z up",
+    "identical_plate_count": 2,
+    "thickness_mm": 2.2,
+    "domain_xz_mm": [
+      [
+        -24,
+        60
+      ],
+      [
+        -17,
+        1.5
+      ]
+    ],
+    "material": "SLS PA12 (nominal isotropic values)",
+    "youngs_modulus_mpa": 1500.0,
+    "poisson_ratio": 0.39,
+    "density_kg_m3": 1010.0
+  },
+  "mounting_pads": {
+    "centers_xz_mm": {
+      "front_lift": [
+        -18,
+        -4
+      ],
+      "rear_lift": [
+        51,
+        -4
+      ],
+      "front_wing": [
+        8,
+        -2
+      ],
+      "rear_wing": [
+        33,
+        -2
+      ],
+      "front_cradle": [
+        12,
+        -13
+      ],
+      "rear_cradle": [
+        28,
+        -13
+      ]
+    },
+    "solid_radius_mm": 2.5,
+    "nodal_force_and_support_footprint_radius_mm": 1.5
+  },
+  "load_model": {
+    "aircraft_mass_kg_assumed": 0.07,
+    "share_per_plate": 0.5,
+    "gravity_m_s2": 9.80665,
+    "front_cradle": "All nodes in circle fixed in X and Z (distributed pin idealization).",
+    "rear_cradle": "All nodes in circle fixed in Z only (distributed roller idealization).",
+    "distribution": "Uniform nodal forces inside each loaded mounting footprint.",
+    "cases": {
+      "rotors_balanced_3g": {
+        "vertical_load_factor": 3,
+        "pad_forces_xz_n": {
+          "front_lift": [
+            0.0,
+            0.514849125
+          ],
+          "rear_lift": [
+            0.0,
+            0.514849125
+          ]
+        }
+      },
+      "rotors_front_heavy_2g": {
+        "vertical_load_factor": 2,
+        "pad_forces_xz_n": {
+          "front_lift": [
+            0.0,
+            0.48052585000000003
+          ],
+          "rear_lift": [
+            0.0,
+            0.20593965
+          ]
+        }
+      },
+      "rotors_rear_heavy_2g": {
+        "vertical_load_factor": 2,
+        "pad_forces_xz_n": {
+          "front_lift": [
+            0.0,
+            0.20593965
+          ],
+          "rear_lift": [
+            0.0,
+            0.48052585000000003
+          ]
+        }
+      },
+      "wing_lift_and_drag_2g": {
+        "vertical_load_factor": 2,
+        "pad_forces_xz_n": {
+          "front_wing": [
+            0.06864655000000001,
+            0.34323275000000003
+          ],
+          "rear_wing": [
+            0.06864655000000001,
+            0.34323275000000003
+          ]
+        }
+      }
+    }
+  },
+  "optimization": {
+    "method": "Plane stress with fully integrated bilinear Q4 elements; banded Cholesky in SIMP, sparse direct solve in verification, density filter with exact adjoint sensitivity and optimality criteria.",
+    "objective": "Equal-weight mean of each load-case compliance divided by its full-plate compliance",
+    "cell_mm": 0.5,
+    "element_count_xz": [
+      168,
+      37
+    ],
+    "filter_radius_mm": 2.0,
+    "target_filtered_volume_fraction_including_pads": 0.53,
+    "final_filtered_volume_fraction": 0.530000016302047,
+    "penalty_sequence": [
+      1,
+      2,
+      3
+    ],
+    "iterations_per_penalty": [
+      30,
+      45,
+      86
+    ],
+    "ersatz_modulus_ratio_in_simp_only": 1e-06,
+    "final_normalized_compliance": 1.7596353726288467,
+    "final_compliance_n_mm": {
+      "rotors_balanced_3g": 0.0076995361773256835,
+      "rotors_front_heavy_2g": 0.005493273483052582,
+      "rotors_rear_heavy_2g": 0.0035319524361439973,
+      "wing_lift_and_drag_2g": 0.00021641566972972187
+    },
+    "convergence": {
+      "window_iterations": 8,
+      "objective_relative_span_limit": 0.0002,
+      "actual_objective_relative_span": 0.0001942740642871459,
+      "filtered_density_step_max_limit": 0.005,
+      "actual_max_density_step_over_window": 0.0024799128751506177
+    }
+  },
+  "geometry": {
+    "threshold": 0.48,
+    "components_before_island_removal": 1,
+    "discarded_island_elements": 0,
+    "edge_connected_components_retained_mask": 1,
+    "edge_connected_components_polygon_center_raster": 1,
+    "polygon_valid": true,
+    "all_mount_pad_disks_covered": true,
+    "rounding_buffer_radius_mm": 0.75,
+    "simplification_tolerance_mm": 0.06,
+    "cells_changed_by_polygon_center_raster": 26,
+    "representation": "Connected cell union rounded and simplified; outer CCW, interior rings CW, all rings open in JSON. Polygon area is used for CAD mass. The final profile is separately sampled at Q4 cell centers; its FEA remains rectilinear."
+  },
+  "mass_before_drilling": {
+    "full_plate": {
+      "area_mm2": 1554.0,
+      "one_plate_kg": 0.003452988,
+      "two_plates_kg": 0.006905976,
+      "mass_reduction_vs_full_fraction": 0.0
+    },
+    "retained_binary_grid": {
+      "area_mm2": 847.0,
+      "one_plate_kg": 0.001882034,
+      "two_plates_kg": 0.003764068,
+      "mass_reduction_vs_full_fraction": 0.45495495495495497
+    },
+    "rounded_cad_profile": {
+      "area_mm2": 829.021878605,
+      "one_plate_kg": 0.00184208661426031,
+      "two_plates_kg": 0.00368417322852062,
+      "mass_reduction_vs_full_fraction": 0.46652388764157016
+    }
+  },
+  "fea": {
+    "full_plate": {
+      "rotors_balanced_3g": {
+        "compliance_n_mm": 0.004291955789665443,
+        "max_resultant_displacement_mm": 0.007017392960976963,
+        "peak_gauss_von_mises_mpa": 0.24319801372768093,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.0059052231069161324,
+          "rear_lift": 0.0030267789426731604
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            9.873213357991517e-13,
+            -0.6730317651413604
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.3566664848721661
+          ]
+        },
+        "force_balance_error_n": 1.3525319753071585e-11,
+        "moment_balance_error_n_mm": 1.0865719435315668e-10
+      },
+      "rotors_front_heavy_2g": {
+        "compliance_n_mm": 0.002826773721451948,
+        "max_resultant_displacement_mm": 0.00714556256295678,
+        "peak_gauss_von_mises_mpa": 0.2618842311251473,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.006017848968141565,
+          "rear_lift": 0.000775225315825376
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            5.473399511402022e-13,
+            -0.9667463490110851
+          ],
+          "rear_cradle": [
+            0.0,
+            0.28028084900098127
+          ]
+        },
+        "force_balance_error_n": 1.0103170904052217e-11,
+        "moment_balance_error_n_mm": 7.48552331231167e-11
+      },
+      "rotors_rear_heavy_2g": {
+        "compliance_n_mm": 0.0018544554057779482,
+        "max_resultant_displacement_mm": 0.004453411906150308,
+        "peak_gauss_von_mises_mpa": 0.17401827987226307,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.0018565837078169027,
+          "rear_lift": 0.003348734084220911
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            7.67400032408716e-13,
+            0.06937066215593726
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.7558361621638693
+          ]
+        },
+        "force_balance_error_n": 7.931530432436773e-12,
+        "moment_balance_error_n_mm": 2.1974333463958828e-10
+      },
+      "wing_lift_and_drag_2g": {
+        "compliance_n_mm": 0.00015494590574847395,
+        "max_resultant_displacement_mm": 0.0006946796494191081,
+        "peak_gauss_von_mises_mpa": 0.06348569146233012,
+        "max_loaded_pad_displacement_mm": {
+          "front_wing": 0.00030551675961422393,
+          "rear_wing": 0.0002026641931140088
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            -0.13729309999992112,
+            -0.4038865270029851
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.2825789729985819
+          ]
+        },
+        "force_balance_error_n": 1.5667848962674924e-12,
+        "moment_balance_error_n_mm": 8.40105762733856e-12
+      }
+    },
+    "retained_binary_grid": {
+      "rotors_balanced_3g": {
+        "compliance_n_mm": 0.0060963886618996,
+        "max_resultant_displacement_mm": 0.009214739725796405,
+        "peak_gauss_von_mises_mpa": 0.2705910707868025,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.008718243664723508,
+          "rear_lift": 0.004102812636494344
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            2.9304336734981007e-13,
+            -0.6307188918043468
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.3989793582017911
+          ]
+        },
+        "force_balance_error_n": 6.136341434981318e-12,
+        "moment_balance_error_n_mm": 2.4094060080415147e-11
+      },
+      "rotors_front_heavy_2g": {
+        "compliance_n_mm": 0.004343857650161116,
+        "max_resultant_displacement_mm": 0.010362244867854298,
+        "peak_gauss_von_mises_mpa": 0.32387255435682033,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.009816001337817916,
+          "rear_lift": 0.0007963782101411501
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            -1.2723155862204294e-13,
+            -0.834831328800096
+          ],
+          "rear_cradle": [
+            0.0,
+            0.1483658287951047
+          ]
+        },
+        "force_balance_error_n": 4.990704897955833e-12,
+        "moment_balance_error_n_mm": 5.883693532382495e-11
+      },
+      "rotors_rear_heavy_2g": {
+        "compliance_n_mm": 0.002784168666695897,
+        "max_resultant_displacement_mm": 0.005885139882684926,
+        "peak_gauss_von_mises_mpa": 0.23102443215125062,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.0018226853497310955,
+          "rear_lift": 0.00552633086005037
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            5.182798634706387e-13,
+            -0.006127193605698814
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.6803383063974915
+          ]
+        },
+        "force_balance_error_n": 3.1897678942627294e-12,
+        "moment_balance_error_n_mm": 9.090372898867827e-11
+      },
+      "wing_lift_and_drag_2g": {
+        "compliance_n_mm": 0.00019033490367793726,
+        "max_resultant_displacement_mm": 0.000839455692374438,
+        "peak_gauss_von_mises_mpa": 0.07686253563108308,
+        "max_loaded_pad_displacement_mm": {
+          "front_wing": 0.0004049537255873225,
+          "rear_wing": 0.00025618655840687157
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            -0.13729310000000344,
+            -0.39198566011308106
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.2944798398877012
+          ]
+        },
+        "force_balance_error_n": 7.821902847648943e-13,
+        "moment_balance_error_n_mm": 2.547295707699959e-12
+      }
+    },
+    "rounded_cad_profile_center_raster": {
+      "rotors_balanced_3g": {
+        "compliance_n_mm": 0.006324965750631963,
+        "max_resultant_displacement_mm": 0.009401373902194287,
+        "peak_gauss_von_mises_mpa": 0.27268974398784607,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.009040099131985927,
+          "rear_lift": 0.0041194084478936
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            3.6465275243813267e-13,
+            -0.6263086073733755
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.40338964263252286
+          ]
+        },
+        "force_balance_error_n": 5.8967553062672096e-12,
+        "moment_balance_error_n_mm": 3.068656440063933e-11
+      },
+      "rotors_front_heavy_2g": {
+        "compliance_n_mm": 0.00453508171064832,
+        "max_resultant_displacement_mm": 0.010529007906583681,
+        "peak_gauss_von_mises_mpa": 0.3259016446958999,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.0101075896923945,
+          "rear_lift": 0.0007841887072010543
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            -6.439293542825908e-15,
+            -0.8308255150929887
+          ],
+          "rear_cradle": [
+            0.0,
+            0.14436001508838173
+          ]
+        },
+        "force_balance_error_n": 4.6062346645281416e-12,
+        "moment_balance_error_n_mm": 5.416556092541214e-11
+      },
+      "rotors_rear_heavy_2g": {
+        "compliance_n_mm": 0.0028242920160099494,
+        "max_resultant_displacement_mm": 0.00585582729164257,
+        "peak_gauss_von_mises_mpa": 0.2318034343330882,
+        "max_loaded_pad_displacement_mm": {
+          "front_lift": 0.001963207498982231,
+          "rear_lift": 0.005533996518727517
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            4.930708619177437e-13,
+            -0.004252628071513161
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.6822128719317444
+          ]
+        },
+        "force_balance_error_n": 3.2569363872525514e-12,
+        "moment_balance_error_n_mm": 9.5051078119468e-11
+      },
+      "wing_lift_and_drag_2g": {
+        "compliance_n_mm": 0.00019042872405625725,
+        "max_resultant_displacement_mm": 0.0008383811120283529,
+        "peak_gauss_von_mises_mpa": 0.07684425155812881,
+        "max_loaded_pad_displacement_mm": {
+          "front_wing": 0.00040492565330397926,
+          "rear_wing": 0.0002561235999636365
+        },
+        "support_reactions_xz_n": {
+          "front_cradle": [
+            -0.1372930999999948,
+            -0.39193840851076645
+          ],
+          "rear_cradle": [
+            0.0,
+            -0.29452709148995543
+          ]
+        },
+        "force_balance_error_n": 7.216831299228232e-13,
+        "moment_balance_error_n_mm": 3.3364422336035204e-12
+      }
+    }
+  },
+  "screening": {
+    "max_resultant_displacement_limit_mm": 0.75,
+    "peak_gauss_von_mises_limit_mpa": 12.0,
+    "all_binary_cases_pass": true,
+    "basis": "Illustrative concept screening limits, not aircraft requirements or material allowables. Stress is a sampled gross-section result and is mesh/constraint dependent."
+  },
+  "limitations": [
+    "Mount holes are CAD drill locations only; omitted from the FEA, pad stiffness and reported mass.",
+    "Idealized distributed supports introduce artificial local stiffness; reactions are not a joint model.",
+    "Linear static, in-plane loading only; no bending out of plane, buckling, joints, fatigue, crash, dynamic, thermal or flightworthiness assessment."
+  ]
+}

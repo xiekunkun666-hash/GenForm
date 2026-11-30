@@ -1,0 +1,507 @@
+{
+  "steps": 4413,
+  "step_us": 1.3596193065941535,
+  "conservative_limit_us": 5.666259411668076,
+  "ritz_dofs": 54,
+  "maximum_ritz_frequency_Hz": 52003.695143064455,
+  "stress_sampling_us": 9.517335146159075,
+  "penalty_N_mm3": 60.0,
+  "peaks": {
+    "peak_total_contact_N": {
+      "value": 41.64367135844323,
+      "time_ms": 2.134602311352821
+    },
+    "peak_left_front_contact_N": {
+      "value": 41.64367135844323,
+      "time_ms": 2.134602311352821
+    },
+    "peak_junction_p95_MPa": {
+      "value": 4.215308198800708,
+      "time_ms": 2.284160435078178
+    },
+    "peak_junction_element_MPa": {
+      "value": 11.827056250942425,
+      "time_ms": 2.293677770224337
+    }
+  },
+  "contact_start_ms": {
+    "front_left": 0.0013596193065941536,
+    "front_right": null,
+    "rear_left": null,
+    "rear_right": null
+  },
+  "first_full_contact_release_ms": 5.673691366417403,
+  "maximum_penetration_mm": 0.1632620666728889,
+  "minimum_nonfoot_clearance_mm": 1.209408173947466,
+  "maximum_relative_energy_error": 1.4285597738411537e-07,
+  "maximum_relative_vertical_momentum_error": 4.927196539829991e-11,
+  "final_normal_impulse_Ns": 0.12782384264896823,
+  "maximum_relative_linear_momentum_error": 7.556690311898527e-11,
+  "maximum_relative_angular_momentum_error": 3.779213119440262e-11,
+  "initial_linear_momentum_model_Ns": [
+    -0.00837452767969685,
+    -0.008374527679696476,
+    -0.11976132540494087
+  ],
+  "final_linear_momentum_model_Ns": [
+    -0.00026636144813622464,
+    -0.0002663614511974415,
+    -0.0038091461698488783
+  ],
+  "initial_angular_momentum_model_Nmm_s": [
+    -2.109423746787795e-15,
+    -9.048317650695051e-14,
+    1.6348034037605417e-14
+  ],
+  "final_angular_momentum_model_Nmm_s": [
+    -4.311575392694059,
+    3.7542422721137525,
+    0.03897252835800978
+  ],
+  "final_contact_angular_impulse_model_Nmm_s": [
+    -4.3115753930101155,
+    3.754242272150964,
+    0.03897252833220605
+  ],
+  "angular_momentum_reference_cg_model_mm": [
+    34.870889514115596,
+    0.006972645754695457,
+    2.9437323734223524
+  ],
+  "momentum_reference_radius_mm": 70.19919140488634,
+  "momentum_audit": "Model-axis linear and small-motion angular impulses about initial CG; scaled by initial linear momentum and by initial momentum times RMS mass radius, respectively.",
+  "elapsed_seconds": 33.65866700001061,
+  "provenance": {
+    "source_stl": "frame_pa12.stl",
+    "source_stl_sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+    "verified_input_sha256": {
+      "cloudwing_288_r3.gasm": "1004bc10987f2ba42f89e53f15dcb880662709d359999bdc1c73391f5256f7a0",
+      "control_check.json": "09ba5fdb3bd9e3ab6c4a657807911bbfc8dc0186a62e6823d3bf5bfcae27b176",
+      "frame_pa12.stl": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+      "aileron_left_pa12.stl": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+      "aileron_right_pa12.stl": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+      "elevator_left_pa12.stl": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+      "elevator_right_pa12.stl": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+      "rudder_pa12.stl": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6"
+    },
+    "assembly_parts": [
+      "frame"
+    ],
+    "parts": {
+      "frame": {
+        "stl": "frame_pa12.stl",
+        "sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+        "triangle_count": 134634
+      },
+      "aileron_left": {
+        "stl": "aileron_left_pa12.stl",
+        "sha256": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+        "triangle_count": 3082
+      },
+      "aileron_right": {
+        "stl": "aileron_right_pa12.stl",
+        "sha256": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+        "triangle_count": 3144
+      },
+      "elevator_left": {
+        "stl": "elevator_left_pa12.stl",
+        "sha256": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+        "triangle_count": 2428
+      },
+      "elevator_right": {
+        "stl": "elevator_right_pa12.stl",
+        "sha256": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+        "triangle_count": 2450
+      },
+      "rudder": {
+        "stl": "rudder_pa12.stl",
+        "sha256": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6",
+        "triangle_count": 2474
+      }
+    },
+    "elevator_deg_trailing_edge_up": 0.0,
+    "stl_volume_mm3": 108583.07610646989,
+    "stl_bounds_mm": [
+      [
+        -53.4,
+        -144.0,
+        -26.0
+      ],
+      [
+        165.99999389648437,
+        144.0,
+        47.19999694824219
+      ]
+    ],
+    "stl_to_model_mm": [
+      -53.4,
+      -144.0,
+      -26.0
+    ],
+    "bare_frame_center_of_mass_mm": [
+      44.90698463617066,
+      -0.0013194502798219033,
+      5.389861053445122
+    ],
+    "lift_rotor_centers_xyz_mm": [
+      [
+        -14.5,
+        -65.0,
+        15.5
+      ],
+      [
+        -14.5,
+        65.0,
+        15.5
+      ],
+      [
+        101.7,
+        -65.0,
+        15.5
+      ],
+      [
+        101.7,
+        65.0,
+        15.5
+      ]
+    ],
+    "powder_ports": [
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          34.84315546060516,
+          -36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 33.343472204663264
+      },
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          37.43540480012014,
+          -48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 28.99158407834576
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          40.816557811307845,
+          -77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.529471147602607
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          43.030806443315356,
+          -113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 19.718208422127542
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          131.40495771239534,
+          -20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 23.703690977281546
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          134.8631412701931,
+          -37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 18.01497981719458
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          34.84315546060516,
+          36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 33.343472204663264
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          37.43540480012014,
+          48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 28.991584078345763
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          40.816557811307845,
+          77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.529471147602614
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          43.030806443315356,
+          113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 19.718208422127542
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          131.40495771239534,
+          20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 23.703690977281546
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          134.8631412701931,
+          37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 18.014979817194575
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          61.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 113.52937068114262
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          110.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 81.44569889700438
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          142.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 77.32616605330806
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          15.63,
+          -0.42
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 57.362970913174024
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          31.58,
+          0.38
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 79.87885909992129
+      }
+    ],
+    "loaded_components": [
+      {
+        "name": "frame",
+        "mass_g": 109.66890135122956,
+        "center_mm": [
+          44.90698998918219,
+          -0.0013192927656419193,
+          5.389861369652064
+        ]
+      },
+      {
+        "name": "aileron_left",
+        "mass_g": 1.5273338476910208,
+        "center_mm": [
+          57.48805729940962,
+          -110.09036171084729,
+          6.961455485142887
+        ]
+      },
+      {
+        "name": "aileron_right",
+        "mass_g": 1.5273338476910197,
+        "center_mm": [
+          57.48805729940966,
+          110.09036171084736,
+          6.961455485142895
+        ]
+      },
+      {
+        "name": "elevator_left",
+        "mass_g": 1.1192281762790255,
+        "center_mm": [
+          150.88334221400115,
+          -29.2209105678678,
+          11.798318566359747
+        ]
+      },
+      {
+        "name": "elevator_right",
+        "mass_g": 1.1192281762790317,
+        "center_mm": [
+          150.88334221400032,
+          29.22091056786763,
+          11.79831856635968
+        ]
+      },
+      {
+        "name": "rudder",
+        "mass_g": 0.5875990200991082,
+        "center_mm": [
+          151.98230957711553,
+          -0.19302691120844448,
+          28.665235385175063
+        ]
+      },
+      {
+        "name": "front_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "front_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "tail_motor",
+        "mass_g": 4.5,
+        "center_mm": [
+          171.0,
+          0.0,
+          12.6
+        ]
+      },
+      {
+        "name": "battery",
+        "mass_g": 40.0,
+        "center_mm": [
+          -20.1,
+          0.0,
+          -1.2000000000000002
+        ]
+      },
+      {
+        "name": "flight_electronics",
+        "mass_g": 6.0,
+        "center_mm": [
+          22.75,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "pins_and_links",
+        "mass_g": 2.0,
+        "center_mm": [
+          76.0,
+          0.0,
+          4.0
+        ]
+      },
+      {
+        "name": "aileron_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          -88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "aileron_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "elevator_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          -15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "elevator_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "rudder_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          48.5,
+          0.0,
+          -12.9
+        ]
+      }
+    ],
+    "landing_assembly": "cloudwing_288_r3.gasm",
+    "mass_g": 192.149624,
+    "PA12_E_MPa": 1500.0,
+    "PA12_nu": 0.39,
+    "PA12_density_g_cm3": 1.01,
+    "initial_drop_kinetic_energy_J": 0.037686882203992,
+    "initial_state": "Unstrained; no clamped-static preload or spin; speed from gravity-only free fall.",
+    "initial_attitude": "Floor normal proportional to (tan(4°), tan(4°), 1) in model axes.",
+    "refine_divisions": 3,
+    "drop_mm": 20.0
+  }
+}

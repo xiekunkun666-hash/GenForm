@@ -264,7 +264,7 @@ class StateMixin:
     @Slot(str)
     def setTab(self, name):
         """翻工具栏的页。只是翻页, 不进也不出草图。"""
-        pages = {'part': ('feature', 'sketch', 'evaluate', 'simulate'), 'assembly': ('assembly', 'sketch', 'evaluate')}
+        pages = {'part': ('feature', 'sketch', 'evaluate', 'simulate'), 'assembly': ('assembly', 'sketch', 'evaluate', 'simulate')}
         if name in pages.get(self._kind, ()) and name != self._tab:
             self._tab = name
             self.sketchChanged.emit()

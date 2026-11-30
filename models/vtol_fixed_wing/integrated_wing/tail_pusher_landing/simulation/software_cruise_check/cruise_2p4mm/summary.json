@@ -1,0 +1,108 @@
+{
+  "status": "completed",
+  "method": "D3Q19 regularized lattice Boltzmann, Smagorinsky subgrid viscosity; volumetric Cartesian flow",
+  "device": "Intel(R) Graphics",
+  "shape_xyz": [
+    160,
+    180,
+    75
+  ],
+  "dx_mm": 2.4,
+  "origin_xyz_mm": [
+    -72.0,
+    -216.0,
+    -90.0
+  ],
+  "solid_cells": 6190,
+  "solid_sha256": "42572efff00910b27720eeabb11fc640c5a9455a6f2619fd50360986dbfc64b9",
+  "span_m": 0.29,
+  "MAC_m": 0.03876749890494963,
+  "area_m2": 0.0110345,
+  "mu_Pa_s": 1.81e-05,
+  "rho_kg_m3": 1.225,
+  "speed_m_s": 14.0,
+  "alpha_deg": 7.0,
+  "Cs": 0.16,
+  "tau0": 0.5001319241982507,
+  "lattice_speed": 0.1,
+  "reference_cg_xyz_mm": [
+    12.0,
+    0.0,
+    4.5
+  ],
+  "molecular_Re_MAC": 36732.740675131834,
+  "warmup_s": 0.06,
+  "average_s": 0.040011428571428566,
+  "dt_s": 1.7142857142857142e-05,
+  "warmup_steps": 3500,
+  "average_steps": 2334,
+  "sample_stride": 8,
+  "samples": 292,
+  "maximum_diagnostic_mach": 0.2804272326074898,
+  "loads": {
+    "drag_N": {
+      "mean": 0.29004261054056685,
+      "rms_about_mean": 0.1613734846437475,
+      "first_half_mean": 0.20451529229911858,
+      "second_half_mean": 0.3755699287820151
+    },
+    "lift_N": {
+      "mean": -0.9260819261728592,
+      "rms_about_mean": 0.17870784406648338,
+      "first_half_mean": -1.0843453155665992,
+      "second_half_mean": -0.7678185367791193
+    },
+    "nose_up_Nm": {
+      "mean": -0.010345975598311134,
+      "rms_about_mean": 0.021580221940065623,
+      "first_half_mean": 0.008791018977883498,
+      "second_half_mean": -0.029482970174505765
+    },
+    "CD": {
+      "mean": 0.2189510246548621,
+      "rms_about_mean": 0.12181965177124322,
+      "first_half_mean": 0.15438708375650084,
+      "second_half_mean": 0.2835149655532234
+    },
+    "CL": {
+      "mean": -0.6990924067053104,
+      "rms_about_mean": 0.13490523168058846,
+      "first_half_mean": -0.8185642705412077,
+      "second_half_mean": -0.579620542869413
+    },
+    "Cm_cg": {
+      "mean": -0.20146000624178742,
+      "rms_about_mean": 0.42021669251321914,
+      "first_half_mean": 0.17118141458261157,
+      "second_half_mean": -0.5741014270661864
+    }
+  },
+  "sampled_slice_xyz_mm": [
+    186.0,
+    30.0,
+    4.799999999999997
+  ],
+  "wall_seconds": 194.90984540013596,
+  "boundary": "equilibrium farfield sides and inlet, previous-step zero-gradient outlet, stationary halfway bounce-back solids",
+  "constraints": "Under-resolved Cartesian body and boundary layers, fixed geometry only; no rotating propellers, transition or full-aircraft trim claim.",
+  "parts": [
+    {
+      "part_id": 0,
+      "label": "frame_including_wing_landing_legs_pusher_mount",
+      "ray_axis": "z",
+      "center_cells": 4828,
+      "added_thin_cells": 786,
+      "solid_cells_before_union": 5614
+    },
+    {
+      "part_id": 1,
+      "label": "bonded_tail_including_fins",
+      "ray_axis": "z",
+      "center_cells": 118,
+      "added_thin_cells": 458,
+      "solid_cells_before_union": 576
+    }
+  ],
+  "source_geometry_sha256": "668aac6bc736bc88d79572506514a31647b1bcf492526922063c1f273b09a02b",
+  "engine_sha256": "c8529cc70ad9317c3d8a924c8a09c7dc51148e9d458db8f080e7d744d716aca5"
+}

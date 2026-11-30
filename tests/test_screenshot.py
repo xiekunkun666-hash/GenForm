@@ -11,7 +11,7 @@ from genform.controller.common import _ViewAdapter
 from genform.document import DocumentError
 from genform.session import Session
 from genform.view.camera import Camera, VIEWS
-from genform.view.viewer.renderer import _Renderer
+from genform.view.viewer.renderer import SCENE_DATA, _Renderer
 from genform.view.viewer.screenshot import ScreenshotRequest
 from genform.view.viewer.viewing import ViewingMixin
 from genform.view.viewer import offscreen
@@ -41,9 +41,10 @@ class FakeViewport(QObject, ViewingMixin):
         self._shot_path = None
         self._camera = Camera()
         self._sketch = None
+        self._analysis_bounds = None
         self._model = {}
         self._data = {'geometry': {'sketch_points': np.zeros((0, 3))}, 'states': {},
-                      'planes': ([], []), 'drawing': ([], [], []), 'extras': []}
+                      'planes': ([], []), 'drawing': ([], [], []), 'extras': [], 'analysis': None}
         self._gl_dark = Mock(return_value=True)
         self._grid_matrix = Mock(return_value=None)
         self._render_options = Mock(return_value={'style': 'shaded_edges', 'face': (0.2, 0.4, 0.8)})
@@ -276,9 +277,7 @@ class CameraScreenshotTests(unittest.TestCase):
 class FakeItem(FakeViewport):
     def __init__(self, request=None):
         super().__init__()
-        self._versions = dict.fromkeys(('geometry', 'states', 'planes', 'drawing', 'extras'), 1)
-        self._data = {'geometry': {'sketch_points': np.zeros((0, 3))}, 'states': {},
-                      'planes': ([], []), 'drawing': ([], [], []), 'extras': []}
+        self._versions = dict.fromkeys(SCENE_DATA, 1)
         self._shot_path = self._shot_request = request
 
 
@@ -326,7 +325,7 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(events, ['read', 'bind', 'reset', 'reply'])
 
     def test_each_failed_upload_is_retained_and_retries_after_sync(self):
-        names = ('geometry', 'states', 'planes', 'drawing', 'extras')
+        names = SCENE_DATA
         for index, name in enumerate(names):
             with self.subTest(name=name):
                 self.renderer._versions = {}

@@ -1,0 +1,313 @@
+{
+  "status": "completed",
+  "source": {
+    "cloudwing_288.gasm": "eab0cc98ab8dc4bd80ebb166d433089581e27dd17db7226be9183ba1750d2019",
+    "control_check.json": "5c588598cf6a4f9d4036c8b6df692175e875495e8611560d4db9c9eb4930af5d",
+    "frame_pa12.stl": "e1cad76208b8ec3e17d995f4fac7c785be472f91d57f5d752c1adc2e4feb7b64",
+    "aileron_left_pa12.stl": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+    "aileron_right_pa12.stl": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+    "elevator_left_pa12.stl": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+    "elevator_right_pa12.stl": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+    "rudder_pa12.stl": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6"
+  },
+  "anchor_reports_sha256": {
+    "hover": "7b541f400e22ebcc29715dcf8c0d0bb6c061b9783f569731fb5c1fdfde9b356e",
+    "cruise": "2b0e61cde39473e3940744cf8070b3143f268c5fb1b30a19dfa93e513bd6608e"
+  },
+  "mass_g": 197.9397421589603,
+  "cg_xyz_mm": [
+    33.500485689612205,
+    -0.0005594738556040887,
+    4.272305452827529
+  ],
+  "weight_N": 1.941125772443168,
+  "method": "Loft camber vortex lattice with small-deflection boundary normals, steady lift-transfer equilibrium.",
+  "analytical_check": -0.5150362148004839,
+  "profile_CD_assumed": 0.07,
+  "reynolds_MAC": 77027.39825229747,
+  "grids": [
+    {
+      "panels": 240,
+      "case": {
+        "speed_m_s": 20.0,
+        "alpha_deg": 7.181779042455728,
+        "elevator_deg_trailing_edge_up": 5.888357084889084,
+        "pusher_thrust_N": 0.30565031223240696,
+        "residual": [
+          -6.909131972727208e-14,
+          -2.339785152231374e-13
+        ],
+        "mathematical_trim_found": true,
+        "static_margin_MAC": 0.12278138691101778,
+        "neutral_point_x_mm": 40.4874778224659,
+        "screen_angles": true,
+        "moment_response": {
+          "aileron_moment_Nm_per_deg": -0.0038221675465168886,
+          "rudder_moment_Nm_per_deg": -0.0006472401124702633
+        },
+        "lift_N": 1.9029140675414868,
+        "pitch_Nm": 0.002545362438493533,
+        "moments_xyz_Nm": [
+          1.056278120025461e-06,
+          0.002545362438493533,
+          1.3309769816672674e-07
+        ],
+        "side_N": 5.204170427930421e-18,
+        "induced_drag_N": 0.05605217351695099,
+        "drag_N": 0.3032523354836446,
+        "body_z_aero_N": 1.887984772506487,
+        "surface_lift_N": {
+          "wing_left": 0.9118088994015661,
+          "wing_right": 0.9118088994015675,
+          "tail_left": 0.03964813436917678,
+          "tail_right": 0.03964813436917591,
+          "fin": 0.0
+        },
+        "relative_boundary_residual": 5.329070518200751e-16
+      }
+    },
+    {
+      "panels": 372,
+      "case": {
+        "speed_m_s": 20.0,
+        "alpha_deg": 7.202798497049476,
+        "elevator_deg_trailing_edge_up": 5.848007749480623,
+        "pusher_thrust_N": 0.30621694629712526,
+        "residual": [
+          1.4390211956441769e-13,
+          -3.626242969587664e-13
+        ],
+        "mathematical_trim_found": true,
+        "static_margin_MAC": 0.11656549265893709,
+        "neutral_point_x_mm": 40.13375642111527,
+        "screen_angles": true,
+        "moment_response": {
+          "aileron_moment_Nm_per_deg": -0.0037128624554852107,
+          "rudder_moment_Nm_per_deg": -0.0006523634855386392
+        },
+        "lift_N": 1.902731773823978,
+        "pitch_Nm": 0.002550081193890319,
+        "moments_xyz_Nm": [
+          1.0561280370411797e-06,
+          0.002550081193890319,
+          1.3347240648723096e-07
+        ],
+        "side_N": -8.933825901280557e-17,
+        "induced_drag_N": 0.05660029733109062,
+        "drag_N": 0.30380045929778426,
+        "body_z_aero_N": 1.8877165153600748,
+        "surface_lift_N": {
+          "wing_left": 0.9102782844454378,
+          "wing_right": 0.910278284445436,
+          "tail_left": 0.0410876024665523,
+          "tail_right": 0.04108760246655255,
+          "fin": 0.0
+        },
+        "relative_boundary_residual": 1.6875389974302379e-15
+      }
+    }
+  ],
+  "fine_minus_coarse": {
+    "alpha_deg": 0.021019454593747433,
+    "elevator_deg_trailing_edge_up": -0.04034933540846097,
+    "static_margin_MAC": -0.006215894252080689
+  },
+  "reference_cruise": {
+    "speed_m_s": 20.0,
+    "alpha_deg": 7.202798497049476,
+    "elevator_deg_trailing_edge_up": 5.848007749480623,
+    "pusher_thrust_N": 0.30621694629712526,
+    "residual": [
+      1.4390211956441769e-13,
+      -3.626242969587664e-13
+    ],
+    "mathematical_trim_found": true,
+    "static_margin_MAC": 0.11656549265893709,
+    "neutral_point_x_mm": 40.13375642111527,
+    "screen_angles": true,
+    "moment_response": {
+      "aileron_moment_Nm_per_deg": -0.0037128624554852107,
+      "rudder_moment_Nm_per_deg": -0.0006523634855386392
+    },
+    "lift_N": 1.902731773823978,
+    "pitch_Nm": 0.002550081193890319,
+    "moments_xyz_Nm": [
+      1.0561280370411797e-06,
+      0.002550081193890319,
+      1.3347240648723096e-07
+    ],
+    "side_N": -8.933825901280557e-17,
+    "induced_drag_N": 0.05660029733109062,
+    "drag_N": 0.30380045929778426,
+    "body_z_aero_N": 1.8877165153600748,
+    "surface_lift_N": {
+      "wing_left": 0.9102782844454378,
+      "wing_right": 0.910278284445436,
+      "tail_left": 0.0410876024665523,
+      "tail_right": 0.04108760246655255,
+      "fin": 0.0
+    },
+    "relative_boundary_residual": 1.6875389974302379e-15
+  },
+  "cruise_viscous_cross_check": {
+    "speed_m_s": 20.0,
+    "alpha_deg": 7.202798497049476,
+    "elevator_deg_trailing_edge_up": 5.848007749480623,
+    "tested_at_thin_surface_trim_point": true,
+    "grids": [
+      {
+        "dx_mm": 3.6,
+        "lift_N": 0.056506400903957664,
+        "drag_N": 1.304176968274329,
+        "pitch_Nm": 0.06051818522033575,
+        "pusher_to_balance_drag_N": 1.3145506414937818,
+        "vertical_residual_N": -1.7197987888606718,
+        "pitch_residual_Nm": 0.04957100901118591
+      },
+      {
+        "dx_mm": 3.0,
+        "lift_N": 1.8149320635534616,
+        "drag_N": 1.5599789698564785,
+        "pitch_Nm": -0.02462368021512569,
+        "pusher_to_balance_drag_N": 1.5723873411559062,
+        "vertical_residual_N": 0.07095487526158761,
+        "pitch_residual_Nm": -0.03771804170211275
+      }
+    ],
+    "lift_changes_sign_across_grids": false,
+    "base_double_grid_screen_passed": false,
+    "supports_thin_surface_lift_handoff": false
+  },
+  "hover_download_used": true,
+  "lift_transfer": [
+    {
+      "speed_m_s": 0.0,
+      "alpha_deg": 0.0,
+      "elevator_deg": 0.0,
+      "rear_per_motor_N": 0.5136505704374391,
+      "front_per_motor_N": 0.7226857726518433,
+      "pusher_thrust_N": 0.0,
+      "wing_lift_fraction_command": 0.0,
+      "vertical_residual_N": 0.0,
+      "pitch_residual_Nm": 1.3877787807814457e-17,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 2.5,
+      "alpha_deg": 5.096940216089082,
+      "elevator_deg": 0.7310009686850779,
+      "rear_per_motor_N": 0.48177603606341163,
+      "front_per_motor_N": 0.6949635855231222,
+      "pusher_thrust_N": 0.17482157063231465,
+      "wing_lift_fraction_command": 0.015625,
+      "vertical_residual_N": 3.6900563271657916e-07,
+      "pitch_residual_Nm": 1.3877787807814457e-17,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 5.0,
+      "alpha_deg": 6.206709763227476,
+      "elevator_deg": 1.4620019373701558,
+      "rear_per_motor_N": 0.4402577362406895,
+      "front_per_motor_N": 0.6445436170979157,
+      "pusher_thrust_N": 0.21645856176811,
+      "wing_lift_fraction_command": 0.0625,
+      "vertical_residual_N": 8.130243145387794e-10,
+      "pitch_residual_Nm": 2.0816681711721685e-17,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 7.5,
+      "alpha_deg": 6.585247400601922,
+      "elevator_deg": 2.193002906055234,
+      "rear_per_motor_N": 0.38722403315730847,
+      "front_per_motor_N": 0.5763093138474161,
+      "pusher_thrust_N": 0.23502624686847706,
+      "wing_lift_fraction_command": 0.140625,
+      "vertical_residual_N": 2.2513102493348924e-11,
+      "pitch_residual_Nm": 1.3877787807814457e-17,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 10.0,
+      "alpha_deg": 6.781441979943385,
+      "elevator_deg": 2.9240038747403116,
+      "rear_per_motor_N": 0.3239313620291741,
+      "front_per_motor_N": 0.4916533417618119,
+      "pusher_thrust_N": 0.24909571100132144,
+      "wing_lift_fraction_command": 0.25,
+      "vertical_residual_N": 1.5292211941186906e-12,
+      "pitch_residual_Nm": 0.0,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 12.5,
+      "alpha_deg": 6.915122903275292,
+      "elevator_deg": 3.6550048434253894,
+      "rear_per_motor_N": 0.25199817553212545,
+      "front_per_motor_N": 0.391296646475218,
+      "pusher_thrust_N": 0.2625585399689378,
+      "wing_lift_fraction_command": 0.390625,
+      "vertical_residual_N": 1.0058620603103918e-13,
+      "pitch_residual_Nm": 1.3877787807814457e-17,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 15.0,
+      "alpha_deg": 7.022182774670535,
+      "elevator_deg": 4.386005812110468,
+      "rear_per_motor_N": 0.1730254376441964,
+      "front_per_motor_N": 0.2757119328951291,
+      "pusher_thrust_N": 0.2764338762802771,
+      "wing_lift_fraction_command": 0.5625,
+      "vertical_residual_N": -4.6629367034256575e-15,
+      "pitch_residual_Nm": 3.469446951953614e-18,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 17.5,
+      "alpha_deg": 7.116098490226575,
+      "elevator_deg": 5.1170067807955455,
+      "rear_per_motor_N": 0.08854189717931475,
+      "front_per_motor_N": 0.14521507968671243,
+      "pusher_thrust_N": 0.29098217535186194,
+      "wing_lift_fraction_command": 0.765625,
+      "vertical_residual_N": 5.892178078781285e-09,
+      "pitch_residual_Nm": 1.734723475976807e-18,
+      "within_nonnegative_screen": true
+    },
+    {
+      "speed_m_s": 20.0,
+      "alpha_deg": 7.202798497049476,
+      "elevator_deg": 5.848007749480623,
+      "rear_per_motor_N": -1.723582878782765e-13,
+      "front_per_motor_N": 1.723582878782765e-13,
+      "pusher_thrust_N": 0.30621694629712526,
+      "wing_lift_fraction_command": 1.0,
+      "vertical_residual_N": 2.793321129956894e-13,
+      "pitch_residual_Nm": 0.0,
+      "within_nonnegative_screen": true
+    }
+  ],
+  "hover_force_grid_check": {
+    "grid_fraction": 0.02919806171237764,
+    "time_window_fractions": [
+      0.007139835803039978,
+      0.02861143519824432
+    ],
+    "within_limits": true
+  },
+  "hover_moment_grid_check": {
+    "grid_fraction": 2.567437141121547,
+    "time_window_fractions": [
+      0.007742893895246421,
+      1.1313736553293232
+    ],
+    "within_limits": false
+  },
+  "limitations": [
+    "Linearized control boundary uses neutral lattice and +X wake: no separation, hinge gap, moving wake or true rotor blades.",
+    "Steady schedule only, not a time-domain transition, motor capacity, control-law or dynamic stability result.",
+    "Hover interference, when available, is linearly reduced with speed and scaled with total rotor thrust; not coupled flow."
+  ]
+}

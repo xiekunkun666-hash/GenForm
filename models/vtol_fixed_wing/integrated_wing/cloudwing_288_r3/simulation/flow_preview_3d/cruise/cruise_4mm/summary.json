@@ -1,0 +1,216 @@
+{
+  "status": "completed",
+  "method": "D3Q19 regularized lattice Boltzmann, Smagorinsky subgrid viscosity; volumetric Cartesian flow",
+  "device": "Intel(R) Graphics",
+  "shape_xyz": [
+    111,
+    95,
+    45
+  ],
+  "dx_mm": 4.0,
+  "origin_xyz_mm": [
+    -146.0,
+    -190.0,
+    -74.0
+  ],
+  "solid_cells": 2325,
+  "solid_sha256": "a5b8a0d8e6b35381e4e031094954e324d301721312b4db30121f8288b8ace705",
+  "mu_Pa_s": 1.81e-05,
+  "rho_kg_m3": 1.225,
+  "speed_m_s": 20.0,
+  "alpha_deg": 6.885465476571254,
+  "Cs": 0.16,
+  "tau0": 0.5000554081632653,
+  "lattice_speed": 0.1,
+  "warmup_s": 0.0671,
+  "average_s": 0.04474,
+  "dt_s": 2e-05,
+  "warmup_steps": 3355,
+  "average_steps": 2237,
+  "sample_stride": 16,
+  "samples": 140,
+  "sample_width_steps": 2,
+  "maximum_diagnostic_mach": 0.2642625902735025,
+  "loads": {
+    "drag_N": {
+      "mean": 1.3644803005132564,
+      "rms_about_mean": 0.012101728651571546,
+      "first_half_mean": 1.3623757856520418,
+      "second_half_mean": 1.3665848153744715
+    },
+    "lift_N": {
+      "mean": 0.7203076310660229,
+      "rms_about_mean": 0.05294670791773059,
+      "first_half_mean": 0.709905259678645,
+      "second_half_mean": 0.7307100024534008
+    },
+    "nose_up_Nm": {
+      "mean": 0.01571354397831074,
+      "rms_about_mean": 0.005032861670119167,
+      "first_half_mean": 0.015557265354196957,
+      "second_half_mean": 0.015869822602424526
+    },
+    "Fx_N": {
+      "mean": 1.2682852975714285,
+      "rms_about_mean": 0.012020359312802941,
+      "first_half_mean": 1.267443049285714,
+      "second_half_mean": 1.269127545857143
+    },
+    "Fy_N": {
+      "mean": -0.011192145975764284,
+      "rms_about_mean": 0.018615902634704116,
+      "first_half_mean": -0.008649766553457144,
+      "second_half_mean": -0.01373452539807143
+    },
+    "Fz_N": {
+      "mean": 0.8786933347928573,
+      "rms_about_mean": 0.0529652402530247,
+      "first_half_mean": 0.8681136877714286,
+      "second_half_mean": 0.8892729818142856
+    },
+    "Mx_Nm": {
+      "mean": -0.0010857291230929288,
+      "rms_about_mean": 0.0016648850949838576,
+      "first_half_mean": -0.0013767158711869999,
+      "second_half_mean": -0.000794742374998857
+    },
+    "My_Nm": {
+      "mean": 0.015713543978714283,
+      "rms_about_mean": 0.005032861670342229,
+      "first_half_mean": 0.015557265354571428,
+      "second_half_mean": 0.01586982260285714
+    },
+    "Mz_Nm": {
+      "mean": 0.0011790618488164285,
+      "rms_about_mean": 0.001386949164792681,
+      "first_half_mean": 0.001611303180212857,
+      "second_half_mean": 0.0007468205174199999
+    }
+  },
+  "sampled_slice_xyz_mm": [
+    204.0,
+    52.0,
+    12.0
+  ],
+  "wall_seconds": 57.17273460002616,
+  "boundary": "equilibrium farfield sides and inlet, previous-step zero-gradient outlet, stationary halfway bounce-back solids",
+  "constraints": "Under-resolved Cartesian body and boundary layers, fixed geometry only; no rotating propellers, transition or full-aircraft trim claim.",
+  "moment_reference_xyz_mm": [
+    35.19006409248552,
+    -0.0013432647231423512,
+    4.077961618526666
+  ],
+  "velocity_volume": "velocity_volume.npz",
+  "directory": "cruise_4mm",
+  "files": {
+    "history": "history.csv",
+    "slices": "slices.npz",
+    "diagnostics": "diagnostics.csv",
+    "masks": "masks.npz",
+    "summary": "summary.json"
+  },
+  "source_stl_sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+  "engine_sha256": "4b3404c652355c9d3ebaca367b45943593eb165465fdc8263b2bed0e4e262544",
+  "cell_count": 474525,
+  "bounds_xyz_mm": [
+    [
+      -146.0,
+      -190.0,
+      -74.0
+    ],
+    [
+      298.0,
+      190.0,
+      106.0
+    ]
+  ],
+  "thin_mask": {
+    "per_part": [
+      {
+        "part_id": 0,
+        "label": "0",
+        "ray_axis": "z",
+        "center_cells": 1660,
+        "added_thin_cells": 506,
+        "solid_cells_before_union": 2166
+      },
+      {
+        "part_id": 1,
+        "label": "1",
+        "ray_axis": "z",
+        "center_cells": 18,
+        "added_thin_cells": 23,
+        "solid_cells_before_union": 41
+      },
+      {
+        "part_id": 2,
+        "label": "2",
+        "ray_axis": "z",
+        "center_cells": 18,
+        "added_thin_cells": 23,
+        "solid_cells_before_union": 41
+      },
+      {
+        "part_id": 3,
+        "label": "3",
+        "ray_axis": "z",
+        "center_cells": 25,
+        "added_thin_cells": 6,
+        "solid_cells_before_union": 31
+      },
+      {
+        "part_id": 4,
+        "label": "4",
+        "ray_axis": "z",
+        "center_cells": 25,
+        "added_thin_cells": 6,
+        "solid_cells_before_union": 31
+      },
+      {
+        "part_id": 5,
+        "label": "5",
+        "ray_axis": "y",
+        "center_cells": 13,
+        "added_thin_cells": 2,
+        "solid_cells_before_union": 15
+      }
+    ],
+    "center_cells": 1759,
+    "added_thin_cells": 566,
+    "solid_cells_before_union": 2325,
+    "method": "Closed STL ray crossings paired along each part\u2019s thinnest axis; each missed subcell interval gets its midpoint voxel.",
+    "has_y_zero_cell_row": true,
+    "added_thin_sha256": "ce0e9ade5bb6996421dd4a4b08329b1e5ff56861d05942342ba092ac7a52b3b4",
+    "retained_voxel_volume_mm3": 148800.0,
+    "retained_voxel_volume_over_stl": 1.300635926393863,
+    "original_nominal_1_mm_wing_skin_in_cells": 0.25,
+    "powder_port_nominal_diameter_in_cells": [
+      1.11,
+      1.24,
+      1.3
+    ],
+    "upper_region_min_z_mm": 25.971997833251955,
+    "upper_region_solid_cells": 30,
+    "upper_region_y_zero_solid_cells": 30,
+    "y_mirror_mismatch_cells": 42
+  },
+  "wall_model": "retained",
+  "center_phase_xyz_cells": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "mesh_clearance_low_xyz_mm": [
+    92.6,
+    46.0,
+    48.0
+  ],
+  "mesh_clearance_high_xyz_mm": [
+    132.00000610351563,
+    46.0,
+    58.80000305175781
+  ],
+  "domain_freestream_x_transit_s": 0.022361274301525746,
+  "warmup_x_transits": 3.000723442465963,
+  "average_x_transits": 2.0007804294474987
+}

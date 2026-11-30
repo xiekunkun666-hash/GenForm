@@ -1,0 +1,236 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 6,
+  "upto": null,
+  "props": {
+    "name": "升力横梁",
+    "color": "#253d58",
+    "material": "尼龙 PA12"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "跨梁及双侧连接耳轮廓",
+      "params": {
+        "plane": "YZ",
+        "offset": -3.5,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                -57.5,
+                2
+              ],
+              [
+                -16,
+                2
+              ],
+              [
+                -15.2,
+                1.2
+              ],
+              [
+                -15.2,
+                -6
+              ],
+              [
+                -14.2,
+                -7
+              ],
+              [
+                -10.5,
+                -7
+              ],
+              [
+                -10.3,
+                -6.8
+              ],
+              [
+                -10.3,
+                2
+              ],
+              [
+                10.3,
+                2
+              ],
+              [
+                10.3,
+                -6.8
+              ],
+              [
+                10.5,
+                -7
+              ],
+              [
+                14.2,
+                -7
+              ],
+              [
+                15.2,
+                -6
+              ],
+              [
+                15.2,
+                1.2
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                57.5,
+                2
+              ],
+              [
+                58,
+                2.5
+              ],
+              [
+                58,
+                7.3
+              ],
+              [
+                57.5,
+                7.8
+              ],
+              [
+                46,
+                7.8
+              ],
+              [
+                42,
+                5.5
+              ],
+              [
+                -42,
+                5.5
+              ],
+              [
+                -46,
+                7.8
+              ],
+              [
+                -57.5,
+                7.8
+              ],
+              [
+                -58,
+                7.3
+              ],
+              [
+                -58,
+                2.5
+              ]
+            ]
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "跨梁及双侧连接耳",
+      "params": {
+        "sketch": "f1",
+        "distance": 9,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f3",
+      "type": "sketch",
+      "name": "侧板连接孔轮廓",
+      "params": {
+        "plane": "XZ",
+        "offset": -17,
+        "shapes": [
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": -4,
+            "r": 1.075
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f4",
+      "type": "extrude",
+      "name": "侧板连接孔",
+      "params": {
+        "sketch": "f3",
+        "distance": 34,
+        "end": "blind",
+        "op": "cut"
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f5",
+      "type": "sketch",
+      "name": "臂与中心座通孔轮廓",
+      "params": {
+        "plane": "XY",
+        "offset": 1.3,
+        "shapes": [
+          {
+            "type": "circle",
+            "cx": -1.5,
+            "cy": -52.0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": 2.5,
+            "cy": -52.0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": -1.5,
+            "cy": 52.0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": 2.5,
+            "cy": 52.0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": -1.5,
+            "cy": 0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": 2.5,
+            "cy": 0,
+            "r": 1.05
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f6",
+      "type": "extrude",
+      "name": "臂与中心座通孔",
+      "params": {
+        "sketch": "f5",
+        "distance": 7,
+        "end": "blind",
+        "op": "cut"
+      },
+      "suppressed": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "baseline_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "optimized_stl_sha256": "1f1bdf27d5bfbde037162fb88337359c1959a83ee9de6185237e48b940667684",
+  "mass_g": 125.0,
+  "prescribed_total_thrust_N": 1.22583125,
+  "grid_pairs": [
+    {
+      "dx_mm": 4.0,
+      "old_frame_downforce_N": 0.9961359545887665,
+      "new_frame_downforce_N": 0.31420818076169915,
+      "downforce_reduction_fraction": 0.6845729949669237,
+      "old_net_upward_aero_force_N": 0.22969529541123346,
+      "new_net_upward_aero_force_N": 0.9116230692383007,
+      "old_rear_disk_velocity_fraction_of_unobstructed": 0.6134177110046091,
+      "new_rear_disk_velocity_fraction_of_unobstructed": 0.897292379216187
+    },
+    {
+      "dx_mm": 3.2,
+      "old_frame_downforce_N": 0.9734819888775754,
+      "new_frame_downforce_N": 0.25366534802895435,
+      "downforce_reduction_fraction": 0.7394247136288259,
+      "old_net_upward_aero_force_N": 0.2523492611224245,
+      "new_net_upward_aero_force_N": 0.9721659019710456,
+      "old_rear_disk_velocity_fraction_of_unobstructed": 0.6394746752113736,
+      "new_rear_disk_velocity_fraction_of_unobstructed": 0.9016827578370988
+    }
+  ],
+  "baseline_screen_passed": false,
+  "optimized_screen_passed": false,
+  "note": "Axial disk CFD. Total prescribed thrust is matched; front/rear split follows each design\u2019s estimated CG. Compare trends, not motor capability or uncontrolled flight."
+}

@@ -1,0 +1,90 @@
+{
+  "source_stl": "carrera_open_frame_pa12.stl",
+  "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "stl_to_model_mm": [
+    -46.0,
+    -145.0,
+    -26.0
+  ],
+  "stl_volume_mm3": 82275.06296003574,
+  "stl_bounds_mm": [
+    [
+      -46.0,
+      -145.0,
+      -26.0
+    ],
+    [
+      166.0,
+      145.0,
+      39.0
+    ]
+  ],
+  "bare_frame_center_of_mass_mm": [
+    41.933918204601234,
+    0.000998840973058031,
+    4.328170733136712
+  ],
+  "source_fields": "models/vtol_fixed_wing/integrated_wing/carrera_open_frame_topo/simulation/landing/left_front_static_div3_fields.npz",
+  "source_fields_sha256": "835cd3796c6bc3ae4454ed80c5d66cb147eed8bf6c318b33c4bd6745a9cf4729",
+  "reference_report": "models/vtol_fixed_wing/integrated_wing/carrera_open_frame_topo/simulation/landing/left_front_impact_comparison.json",
+  "reference_report_sha256": "112eecf263fc0a65b7b348a2cc734c9c7971804bfe044b05ecce03502016f847",
+  "mass_g": 125.0,
+  "drop_height_mm": 20.0,
+  "duration_after_first_touch_ms": 6.0,
+  "reference_ritz_dofs": 54,
+  "peak_relative_changes_vs_fine_dt_signed": {
+    "peak_total_contact_N": -0.019120649571951136,
+    "peak_left_front_contact_N": -0.019120649571951136,
+    "peak_junction_p95_MPa": -0.01651127258885827,
+    "peak_junction_element_MPa": 0.012350931056530871
+  },
+  "peak_time_changes_ms_vs_fine_dt_signed": {
+    "peak_total_contact_N": -0.10048458035032981,
+    "peak_left_front_contact_N": -0.10048458035032981,
+    "peak_junction_p95_MPa": -0.022840079538778424,
+    "peak_junction_element_MPa": 0.05760360883570459
+  },
+  "first_release_change_ms_vs_fine_dt_signed": -0.010927855647976159,
+  "final_normal_impulse_relative_change_vs_fine_dt_signed": -0.01879720977017807,
+  "run": {
+    "steps": 8337,
+    "step_us": 0.7196833393306945,
+    "conservative_limit_us": 5.997790814383802,
+    "ritz_dofs": 70,
+    "maximum_ritz_frequency_Hz": 44605.18080020342,
+    "stress_sampling_us": 10.075566750629722,
+    "penalty_N_mm3": 60.0,
+    "peaks": {
+      "peak_total_contact_N": {
+        "value": 17.922457673260286,
+        "time_ms": 1.210507376754228
+      },
+      "peak_left_front_contact_N": {
+        "value": 17.922457673260286,
+        "time_ms": 1.210507376754228
+      },
+      "peak_junction_p95_MPa": {
+        "value": 2.6525757323114694,
+        "time_ms": 1.4307304785894206
+      },
+      "peak_junction_element_MPa": {
+        "value": 9.559801387924963,
+        "time_ms": 1.521410579345088
+      }
+    },
+    "contact_start_ms": {
+      "front_left": 0.0007196833393306944,
+      "front_right": null,
+      "rear_left": null,
+      "rear_right": null
+    },
+    "first_full_contact_release_ms": 5.173083843109032,
+    "maximum_penetration_mm": 0.1334711922435294,
+    "minimum_nonfoot_clearance_mm": 1.1633639600136831,
+    "maximum_relative_energy_error": 1.8197257511992317e-08,
+    "maximum_relative_vertical_momentum_error": 2.349881195571826e-10,
+    "final_normal_impulse_Ns": 0.04520543102392366
+  },
+  "runtime_seconds": 136.13108830014244,
+  "peak_committed_MiB": 1999.26171875
+}

@@ -1,0 +1,30 @@
+{
+  "mesh_mm": [
+    3,
+    2.4
+  ],
+  "within_screening_limits": false,
+  "loads": {
+    "drag_N": {
+      "coarse_mean": 0.43142128723448014,
+      "fine_mean": 0.29004261054056685,
+      "grid_relative_change": 0.4874410571274987,
+      "fine_window_relative_change": 0.5897569193853741,
+      "within_screening_limits": false
+    },
+    "lift_N": {
+      "coarse_mean": -1.2231553067759835,
+      "fine_mean": -0.9260819261728592,
+      "grid_relative_change": 0.3207852050744737,
+      "fine_window_relative_change": 0.34179133599503825,
+      "within_screening_limits": false
+    },
+    "nose_up_Nm": {
+      "coarse_mean": 0.0052349739587421035,
+      "fine_mean": -0.010345975598311134,
+      "grid_relative_change": 1.505991330541767,
+      "fine_window_relative_change": 3.699408411386266,
+      "within_screening_limits": false
+    }
+  }
+}

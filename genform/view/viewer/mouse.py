@@ -30,6 +30,8 @@ class MouseMixin:
 
     # ---- 拾取 ----
     def _pick(self, x, y):
+        if self._data['analysis'] is not None:
+            return None
         width, height = self.width(), self.height()
         hit, depth = picking.pick_depth(self._camera, x, y, width, height, self._model) if self._display['body'] else (None, np.inf)
         corners = self._model.get('vertices') if self.pick_vertices and self._display['body'] else None
@@ -113,7 +115,7 @@ class MouseMixin:
             self.zoomChanged.emit()
             event.accept()
             return
-        if self._handle is not None and self._sketch is None and event.button() == Qt.LeftButton:
+        if self._data['analysis'] is None and self._handle is not None and self._sketch is None and event.button() == Qt.LeftButton:
             _, head = self._handle_lines()                  # 按在箭头的头附近: 开始拖它
             origin, direction, reach = self._handle
             spots, _ = self._camera.project([head, origin + direction * reach], self.width(), self.height())
@@ -178,7 +180,7 @@ class MouseMixin:
             return
         if not dragging and abs(point.x() - x0) + abs(point.y() - y0) > CLICK_SLOP:
             dragging = self._press[5] = True
-            if button == Qt.LeftButton and not modifiers & Qt.AltModifier:
+            if button == Qt.LeftButton and not modifiers & Qt.AltModifier and self._data['analysis'] is None:
                 self._band = [x0, y0, point.x(), point.y()]     # 左键拖: 拉选择框
             else:
                 self._remember()
@@ -194,7 +196,7 @@ class MouseMixin:
             orbit = (button == Qt.MiddleButton and not shifted) or \
                     (button == Qt.LeftButton and modifiers & Qt.AltModifier)
             pan = button == Qt.MiddleButton and shifted
-            if orbit:
+            if orbit or (button == Qt.LeftButton and self._data['analysis'] is not None):
                 self._stop_glide()
                 self._camera.orbit(dx, dy, self._pivot, getattr(self, '_orbit_flip', None))
                 self._redraw()
@@ -215,6 +217,8 @@ class MouseMixin:
         press, self._press = self._press, None
         grabbed, self._joint_drag = self._joint_drag, None
         if press is None:
+            return
+        if self._data['analysis'] is not None and press[0] in (Qt.LeftButton, Qt.RightButton):
             return
         if grabbed is not None and press[5]:        # 拖过车门: 松手, 不算点选
             self.jointReleased.emit()
@@ -253,6 +257,8 @@ class MouseMixin:
 
     def _joint_grab(self, x, y):
         """按下的地方是不是一个跟着运动副动的零部件 (车门) → 拖它要的东西; 不是 None。"""
+        if self._data['analysis'] is not None:
+            return None
         extras = self._data.get('extras') or ()
         if not any(part.get('pick') is not None for part in extras):
             return None

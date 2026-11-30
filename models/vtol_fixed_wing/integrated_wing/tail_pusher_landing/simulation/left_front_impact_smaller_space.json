@@ -1,0 +1,49 @@
+{
+  "steps": 7198,
+  "step_us": 0.8335648791330925,
+  "conservative_limit_us": 6.946763791989424,
+  "ritz_dofs": 38,
+  "maximum_ritz_frequency_Hz": 39317.98790464551,
+  "stress_sampling_us": 10.002778549597108,
+  "penalty_N_mm3": 60.0,
+  "peaks": {
+    "peak_total_contact_N": {
+      "value": 13.921149842751506,
+      "time_ms": 0.8535704362322867
+    },
+    "peak_left_front_contact_N": {
+      "value": 13.921149842751506,
+      "time_ms": 0.8535704362322867
+    },
+    "peak_junction_p95_MPa": {
+      "value": 3.862215885324245,
+      "time_ms": 2.7607668796888025
+    },
+    "peak_junction_element_MPa": {
+      "value": 7.1014622698327585,
+      "time_ms": 2.800777993887191
+    }
+  },
+  "contact_start_ms": {
+    "front_left": 0.0008335648791330925,
+    "front_right": null,
+    "rear_left": null,
+    "rear_right": null
+  },
+  "first_full_contact_release_ms": 5.518199499861073,
+  "maximum_penetration_mm": 0.1469553701459646,
+  "minimum_nonfoot_clearance_mm": 0.4506951887451258,
+  "maximum_relative_energy_error": 6.220829546829661e-08,
+  "maximum_relative_vertical_momentum_error": 5.086867127750254e-11,
+  "final_normal_impulse_Ns": 0.040028051021357855,
+  "provenance": {
+    "source_step_sha256": "5e8655bfcb614916a87fcda462f085f234fa29b3f5b764a7cecae0c96452506a",
+    "source_stl_sha256": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+    "mass_g": 100.0,
+    "PA12_E_MPa": 1500.0,
+    "PA12_nu": 0.39,
+    "PA12_density_g_cm3": 1.01,
+    "refine_divisions": 2,
+    "drop_mm": 20.0
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 2,
+  "upto": null,
+  "props": {
+    "name": "Ø50.8 尾桨扫掠参考（不打印）",
+    "color": "#e2a34d",
+    "material": "轻质翼面参考"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "Ø50.8 尾桨扫掠参考（不打印）轮廓",
+      "params": {
+        "plane": "YZ",
+        "offset": 176.0,
+        "shapes": [
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 12.6,
+            "r": 25.4
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "Ø50.8 尾桨扫掠参考（不打印）",
+      "params": {
+        "sketch": "f1",
+        "distance": 4.0,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    }
+  ]
+}

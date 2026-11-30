@@ -11,7 +11,7 @@ import sys
 
 
 def run(argv):
-    from PySide6.QtCore import QUrl, qInstallMessageHandler
+    from PySide6.QtCore import QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtGui import QGuiApplication, QIcon, QSurfaceFormat
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
     from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
@@ -92,6 +92,9 @@ def run(argv):
     context.setContextProperty('app', controller)
     context.setContextProperty('sim', controller.sim)
     context.setContextProperty('drawing', controller.drawing)
+    from .vtol_analysis import VtolAnalysis
+    vtol_analysis = VtolAnalysis(controller)
+    context.setContextProperty('vtolAnalysis', vtol_analysis)
     context.setContextProperty('apiText', api_text)
     qml_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'qml')
     engine.load(QUrl.fromLocalFile(os.path.join(qml_dir, 'Main.qml')))
@@ -106,6 +109,8 @@ def run(argv):
 
     if len(argv) > 1 and os.path.isfile(argv[1]):
         controller.openDocument(argv[1])
+    if len(argv) in (4, 5) and argv[2] == '--impact-report':
+        QTimer.singleShot(0, lambda: vtol_analysis.open_impact_report(argv[3], play=argv[4:] == ['--play']))
 
     code = application.exec()
     # 收尾保险: 窗口关了以后要是 8 秒还没退干净 (卡在某个销毁顺序上), 把各线程的调用栈写进日志并强制结束,
@@ -118,5 +123,6 @@ def run(argv):
         threading.Timer(8, lambda: os._exit(code)).start()
     if server is not None:
         server.close()
+    vtol_analysis.shutdown()
     session.close()
     return code

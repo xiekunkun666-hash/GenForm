@@ -1,0 +1,283 @@
+{
+  "source_step_sha256": "5e8655bfcb614916a87fcda462f085f234fa29b3f5b764a7cecae0c96452506a",
+  "source_stl_sha256": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+  "mass_g": 100.0,
+  "PA12_E_MPa": 1500.0,
+  "PA12_nu": 0.39,
+  "PA12_density_g_cm3": 1.01,
+  "mesh": {
+    "method": "Center-sampled STL; conforming local block refinement",
+    "voxel_count": 34517,
+    "detached_voxels_discarded": 4,
+    "detached_volume_mm3": 6.911999999999999,
+    "grid_volume_mm3": 59700.45599999999,
+    "refine_divisions": 2,
+    "local_spacing_mm": 0.6,
+    "grid_origin_mm": [
+      -28.0644001,
+      -147.6,
+      -29.4044
+    ],
+    "regional_column_volume_l1_error": 0.02428743263382759,
+    "grid_centroid_mm": [
+      27.957925156601704,
+      -0.03664265478950611,
+      2.5278268091220117
+    ],
+    "fine_voxels": 10071,
+    "transition_voxels": 56,
+    "refinement_box_mm": [
+      [
+        -23.2644001,
+        -43.2,
+        -27.0044
+      ],
+      [
+        -8.864400100000001,
+        -18.0,
+        7.795599999999997
+      ]
+    ],
+    "cad_volume_mm3": 61137.59424291821,
+    "cad_bounds_mm": [
+      [
+        -25.5000001,
+        -145.0000001,
+        -26.0
+      ],
+      [
+        166.0,
+        145.0000001,
+        19.3
+      ]
+    ],
+    "cad_centroid_mm": [
+      28.818713459008336,
+      4.838267530543735e-06,
+      2.324298555883903
+    ],
+    "stl_volume_mm3": 61131.51742744953,
+    "stl_to_step_translation_mm": [
+      -25.501802161102354,
+      -145.0000002,
+      -26.0
+    ],
+    "base_spacing_mm": 1.2,
+    "nodes": 67759,
+    "tets": 261510,
+    "junction_tets": 29796,
+    "root_zone_mm": [
+      [
+        -23,
+        -37,
+        -8
+      ],
+      [
+        -10,
+        -19,
+        6
+      ]
+    ],
+    "minimum_mean_ratio": 0.6872296635790208,
+    "relative_volume_error": 0.023506620774249476,
+    "equipment_mass_g": 21.702539440000038,
+    "front_left_support_area_mm2": 74.31959939999997
+  },
+  "drop_height_mm": 20.0,
+  "velocity_at_first_touch_m_s": 0.6263114241333938,
+  "duration_after_first_touch_ms": 6.0,
+  "floor_normal_model_xyz": [
+    0.06958737431666467,
+    0.06958737431666467,
+    0.9951458157835087
+  ],
+  "floor_contact": "Rigid plane, frictionless unilateral penalty contact on four soles",
+  "method": "Contact-loaded shifted block Ritz reduction of the locally refined 3D finite element mesh; explicit central differences",
+  "initial_sole_gaps_mm": {
+    "front_left": 0.0,
+    "front_right": 5.135548224569856,
+    "rear_left": 4.8015288278498645,
+    "rear_right": 9.89532462782972
+  },
+  "runs": {
+    "base_dt": {
+      "steps": 3624,
+      "step_us": 1.6556291390728477,
+      "conservative_limit_us": 6.900320208434145,
+      "ritz_dofs": 54,
+      "maximum_ritz_frequency_Hz": 39670.55085490569,
+      "stress_sampling_us": 9.933774834437086,
+      "penalty_N_mm3": 60.0,
+      "peaks": {
+        "peak_total_contact_N": {
+          "value": 13.143678126330382,
+          "time_ms": 0.9933774834437087
+        },
+        "peak_left_front_contact_N": {
+          "value": 13.143678126330382,
+          "time_ms": 0.9933774834437087
+        },
+        "peak_junction_p95_MPa": {
+          "value": 2.8772368155533155,
+          "time_ms": 1.26158940397351
+        },
+        "peak_junction_element_MPa": {
+          "value": 6.886280439108723,
+          "time_ms": 1.470198675496689
+        }
+      },
+      "contact_start_ms": {
+        "front_left": 0.001655629139072848,
+        "front_right": null,
+        "rear_left": null,
+        "rear_right": null
+      },
+      "first_full_contact_release_ms": 5.304635761589404,
+      "maximum_penetration_mm": 0.14099837333177798,
+      "minimum_nonfoot_clearance_mm": 0.4569673018965892,
+      "maximum_relative_energy_error": 1.761247091047732e-07,
+      "maximum_relative_vertical_momentum_error": 6.28655588952808e-11,
+      "final_normal_impulse_Ns": 0.030115858597942278
+    },
+    "fine_dt": {
+      "steps": 7247,
+      "step_us": 0.8279287981233614,
+      "conservative_limit_us": 6.900320208434145,
+      "ritz_dofs": 54,
+      "maximum_ritz_frequency_Hz": 39670.55085490569,
+      "stress_sampling_us": 9.935145577480336,
+      "penalty_N_mm3": 60.0,
+      "peaks": {
+        "peak_total_contact_N": {
+          "value": 13.132108003074764,
+          "time_ms": 0.9959983441424037
+        },
+        "peak_left_front_contact_N": {
+          "value": 13.132108003074764,
+          "time_ms": 0.9959983441424037
+        },
+        "peak_junction_p95_MPa": {
+          "value": 2.8771141138520986,
+          "time_ms": 1.2617634883400026
+        },
+        "peak_junction_element_MPa": {
+          "value": 6.886321458443029,
+          "time_ms": 1.4704015454670898
+        }
+      },
+      "contact_start_ms": {
+        "front_left": 0.0008279287981233614,
+        "front_right": null,
+        "rear_left": null,
+        "rear_right": null
+      },
+      "first_full_contact_release_ms": 5.303711880778253,
+      "maximum_penetration_mm": 0.14105651080009027,
+      "minimum_nonfoot_clearance_mm": 0.45693574140270815,
+      "maximum_relative_energy_error": 6.957597005604446e-08,
+      "maximum_relative_vertical_momentum_error": 2.2435494055035528e-10,
+      "final_normal_impulse_Ns": 0.030115892945624678
+    },
+    "stiffer_floor": {
+      "steps": 8141,
+      "step_us": 0.7370101953077018,
+      "conservative_limit_us": 6.142315885387367,
+      "ritz_dofs": 54,
+      "maximum_ritz_frequency_Hz": 39670.55085490569,
+      "stress_sampling_us": 10.318142734307823,
+      "penalty_N_mm3": 120.0,
+      "peaks": {
+        "peak_total_contact_N": {
+          "value": 13.419737681227435,
+          "time_ms": 0.8880972853457807
+        },
+        "peak_left_front_contact_N": {
+          "value": 13.419737681227435,
+          "time_ms": 0.8880972853457807
+        },
+        "peak_junction_p95_MPa": {
+          "value": 2.884259266104083,
+          "time_ms": 1.1762682717110922
+        },
+        "peak_junction_element_MPa": {
+          "value": 6.792650496607381,
+          "time_ms": 1.3723129836629406
+        }
+      },
+      "contact_start_ms": {
+        "front_left": 0.0007370101953077018,
+        "front_right": null,
+        "rear_left": null,
+        "rear_right": null
+      },
+      "first_full_contact_release_ms": 5.090529418990296,
+      "maximum_penetration_mm": 0.11158384143312967,
+      "minimum_nonfoot_clearance_mm": 0.4863889087282267,
+      "maximum_relative_energy_error": 6.623839903616899e-08,
+      "maximum_relative_vertical_momentum_error": 4.5090874079520105e-10,
+      "final_normal_impulse_Ns": 0.02989745428518193
+    },
+    "smaller_space": {
+      "steps": 7198,
+      "step_us": 0.8335648791330925,
+      "conservative_limit_us": 6.946763791989424,
+      "ritz_dofs": 38,
+      "maximum_ritz_frequency_Hz": 39317.98790464551,
+      "stress_sampling_us": 10.002778549597108,
+      "penalty_N_mm3": 60.0,
+      "peaks": {
+        "peak_total_contact_N": {
+          "value": 13.921149842751506,
+          "time_ms": 0.8535704362322867
+        },
+        "peak_left_front_contact_N": {
+          "value": 13.921149842751506,
+          "time_ms": 0.8535704362322867
+        },
+        "peak_junction_p95_MPa": {
+          "value": 3.862215885324245,
+          "time_ms": 2.7607668796888025
+        },
+        "peak_junction_element_MPa": {
+          "value": 7.1014622698327585,
+          "time_ms": 2.800777993887191
+        }
+      },
+      "contact_start_ms": {
+        "front_left": 0.0008335648791330925,
+        "front_right": null,
+        "rear_left": null,
+        "rear_right": null
+      },
+      "first_full_contact_release_ms": 5.518199499861073,
+      "maximum_penetration_mm": 0.1469553701459646,
+      "minimum_nonfoot_clearance_mm": 0.4506951887451258,
+      "maximum_relative_energy_error": 6.220829546829661e-08,
+      "maximum_relative_vertical_momentum_error": 5.086867127750254e-11,
+      "final_normal_impulse_Ns": 0.040028051021357855
+    }
+  },
+  "relative_peak_changes_vs_fine_dt": {
+    "base_dt": {
+      "peak_total_contact_N": 0.0008810560538269237,
+      "peak_left_front_contact_N": 0.0008810560538269237,
+      "peak_junction_p95_MPa": 4.2647492021991035e-05,
+      "peak_junction_element_MPa": 5.956639485050722e-06
+    },
+    "stiffer_floor": {
+      "peak_total_contact_N": 0.021902780428345925,
+      "peak_left_front_contact_N": 0.021902780428345925,
+      "peak_junction_p95_MPa": 0.0024834441628795315,
+      "peak_junction_element_MPa": 0.013602467209950229
+    },
+    "smaller_space": {
+      "peak_total_contact_N": 0.06008493377392225,
+      "peak_left_front_contact_N": 0.06008493377392225,
+      "peak_junction_p95_MPa": 0.34239231830579614,
+      "peak_junction_element_MPa": 0.031241761321780064
+    }
+  },
+  "peak_sensitivity_screening_limit": 0.15,
+  "all_variations_within_screening_limit": false,
+  "limitations": "Small-strain isotropic linear structural transient; no plasticity, fracture, friction, material rate effects or thrust. Gravity and initial fall velocity point along plane normal. Surface stair steps and the truncated vibration basis can affect local peaks. Only the simulated first-touch time window is covered."
+}

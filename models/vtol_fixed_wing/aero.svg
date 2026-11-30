@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="810" viewBox="0 0 1160 810" role="img" aria-labelledby="title desc">
+<title id="title">Fixed-wing VTOL lifting-surface aerodynamics</title>
+<desc id="desc">Computed lift curve, induced drag polar and wing plus horizontal tail span loads at the untrimmed weight-matching angle.</desc>
+<style>text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#13253b}.title{font-size:30px;font-weight:700}.subtitle{font-size:15px;fill:#445a71}.heading{font-size:19px;font-weight:700}.tick{font-size:12px;fill:#445a71}.axis-label{font-size:13px;font-weight:600}.grid{stroke:#e1e8f0;stroke-width:1}.axis{fill:none;stroke:#8ba0b5;stroke-width:1}.stat{font-size:16px;font-weight:700}.note{font-size:13px;fill:#445a71}</style>
+<rect width="1160" height="810" fill="#f2f6fb"/>
+<text class="title" x="36" y="46">Fixed-wing VTOL | Lifting-surface aerodynamics</text>
+<text class="subtitle" x="36" y="73">Coupled 3D vortex lattice  •  14 m/s  •  Air density 1.225 kg/m³  •  Wing + horizontal tail</text>
+<rect x="36" y="92" width="1088" height="53" rx="10" fill="#e2edf8"/>
+<circle cx="56" cy="118" r="5.5" fill="#f49a37" stroke="#7c4009"/>
+<text class="stat" x="71" y="123">70 g lift target: α 5.36° (no trim)</text>
+<text class="stat" x="451" y="123">Cₗ 0.518</text>
+<text class="stat" x="575" y="123">Cᴅᵢ 0.0115</text>
+<text class="stat" x="738" y="123">Lift slope 5.55 rad⁻¹</text>
+<rect x="36" y="162" width="534" height="307" rx="12" fill="white"/>
+<rect x="590" y="162" width="534" height="307" rx="12" fill="white"/>
+<rect x="36" y="486" width="1088" height="254" rx="12" fill="white"/>
+<text class="heading" x="57" y="195">01  Lift curve</text>
+<text class="heading" x="611" y="195">02  Induced drag polar</text>
+<text class="heading" x="57" y="521">03  Span load at the lift target</text>
+<path d="M 704 515 h 20" stroke="#195f9e" stroke-width="3"/>
+<text class="note" x="731" y="520">Main wing</text>
+<path d="M 829 515 h 20" stroke="#007e78" stroke-width="3"/>
+<text class="note" x="856" y="520">Horizontal tail</text>
+<path class="grid" d="M 119.00 219 v 192"/>
+<text class="tick" x="119.00" y="431" text-anchor="middle">-4</text>
+<path class="grid" d="M 188.00 219 v 192"/>
+<text class="tick" x="188.00" y="431" text-anchor="middle">-2</text>
+<path class="grid" d="M 257.00 219 v 192"/>
+<text class="tick" x="257.00" y="431" text-anchor="middle">0</text>
+<path class="grid" d="M 326.00 219 v 192"/>
+<text class="tick" x="326.00" y="431" text-anchor="middle">2</text>
+<path class="grid" d="M 395.00 219 v 192"/>
+<text class="tick" x="395.00" y="431" text-anchor="middle">4</text>
+<path class="grid" d="M 464.00 219 v 192"/>
+<text class="tick" x="464.00" y="431" text-anchor="middle">6</text>
+<path class="grid" d="M 533.00 219 v 192"/>
+<text class="tick" x="533.00" y="431" text-anchor="middle">8</text>
+<path class="grid" d="M 119 411.00 h 414"/>
+<text class="tick" x="109" y="415.00" text-anchor="end">-0.4</text>
+<path class="grid" d="M 119 379.00 h 414"/>
+<text class="tick" x="109" y="383.00" text-anchor="end">-0.2</text>
+<path class="grid" d="M 119 347.00 h 414"/>
+<text class="tick" x="109" y="351.00" text-anchor="end">0</text>
+<path class="grid" d="M 119 315.00 h 414"/>
+<text class="tick" x="109" y="319.00" text-anchor="end">0.2</text>
+<path class="grid" d="M 119 283.00 h 414"/>
+<text class="tick" x="109" y="287.00" text-anchor="end">0.4</text>
+<path class="grid" d="M 119 251.00 h 414"/>
+<text class="tick" x="109" y="255.00" text-anchor="end">0.6</text>
+<path class="grid" d="M 119 219.00 h 414"/>
+<text class="tick" x="109" y="223.00" text-anchor="end">0.8</text>
+<path class="axis" d="M 119 219 v 192 h 414"/>
+<text class="axis-label" x="326.0" y="452" text-anchor="middle">Angle of attack α (deg)</text>
+<text class="axis-label" transform="translate(65 315.0) rotate(-90)" text-anchor="middle">Lift coefficient Cₗ</text>
+<polyline fill="none" stroke="#195f9e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="119.00,408.95 136.25,401.21 153.50,393.48 170.75,385.74 188.00,377.99 205.25,370.25 222.50,362.50 239.75,354.75 257.00,347.00 274.25,339.25 291.50,331.50 308.75,323.75 326.00,316.01 343.25,308.26 360.50,300.52 377.75,292.79 395.00,285.05 412.25,277.32 429.50,269.60 446.75,261.88 464.00,254.17 481.25,246.47 498.50,238.77 515.75,231.09 533.00,223.41"/>
+<circle cx="441.83" cy="264.09" r="5.5" fill="#f49a37" stroke="#7c4009" stroke-width="1.25"/>
+<path class="grid" d="M 673.00 219 v 192"/>
+<text class="tick" x="673.00" y="431" text-anchor="middle">-0.4</text>
+<path class="grid" d="M 742.00 219 v 192"/>
+<text class="tick" x="742.00" y="431" text-anchor="middle">-0.2</text>
+<path class="grid" d="M 811.00 219 v 192"/>
+<text class="tick" x="811.00" y="431" text-anchor="middle">0</text>
+<path class="grid" d="M 880.00 219 v 192"/>
+<text class="tick" x="880.00" y="431" text-anchor="middle">0.2</text>
+<path class="grid" d="M 949.00 219 v 192"/>
+<text class="tick" x="949.00" y="431" text-anchor="middle">0.4</text>
+<path class="grid" d="M 1018.00 219 v 192"/>
+<text class="tick" x="1018.00" y="431" text-anchor="middle">0.6</text>
+<path class="grid" d="M 1087.00 219 v 192"/>
+<text class="tick" x="1087.00" y="431" text-anchor="middle">0.8</text>
+<path class="grid" d="M 673 411.00 h 414"/>
+<text class="tick" x="663" y="415.00" text-anchor="end">0</text>
+<path class="grid" d="M 673 379.00 h 414"/>
+<text class="tick" x="663" y="383.00" text-anchor="end">0.005</text>
+<path class="grid" d="M 673 347.00 h 414"/>
+<text class="tick" x="663" y="351.00" text-anchor="end">0.01</text>
+<path class="grid" d="M 673 315.00 h 414"/>
+<text class="tick" x="663" y="319.00" text-anchor="end">0.015</text>
+<path class="grid" d="M 673 283.00 h 414"/>
+<text class="tick" x="663" y="287.00" text-anchor="end">0.02</text>
+<path class="grid" d="M 673 251.00 h 414"/>
+<text class="tick" x="663" y="255.00" text-anchor="end">0.025</text>
+<path class="grid" d="M 673 219.00 h 414"/>
+<text class="tick" x="663" y="223.00" text-anchor="end">0.03</text>
+<path class="axis" d="M 673 219 v 192 h 414"/>
+<text class="axis-label" x="880.0" y="452" text-anchor="middle">Lift coefficient Cₗ</text>
+<text class="axis-label" transform="translate(619 315.0) rotate(-90)" text-anchor="middle">Induced drag coefficient Cᴅᵢ</text>
+<polyline fill="none" stroke="#195f9e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="677.43,369.93 694.10,379.54 710.78,387.88 727.47,394.94 744.17,400.72 760.87,405.22 777.58,408.43 794.29,410.36 811.00,411.00 827.71,410.36 844.42,408.43 861.13,405.22 877.83,400.72 894.53,394.94 911.22,387.88 927.90,379.54 944.57,369.93 961.24,359.04 977.89,346.89 994.53,333.46 1011.16,318.78 1027.77,302.84 1044.36,285.64 1060.94,267.20 1077.50,247.52"/>
+<circle cx="989.78" cy="337.43" r="5.5" fill="#f49a37" stroke="#7c4009" stroke-width="1.25"/>
+<path class="grid" d="M 119.00 543 v 141"/>
+<text class="tick" x="119.00" y="704" text-anchor="middle">-0.8</text>
+<path class="grid" d="M 240.00 543 v 141"/>
+<text class="tick" x="240.00" y="704" text-anchor="middle">-0.6</text>
+<path class="grid" d="M 361.00 543 v 141"/>
+<text class="tick" x="361.00" y="704" text-anchor="middle">-0.4</text>
+<path class="grid" d="M 482.00 543 v 141"/>
+<text class="tick" x="482.00" y="704" text-anchor="middle">-0.2</text>
+<path class="grid" d="M 603.00 543 v 141"/>
+<text class="tick" x="603.00" y="704" text-anchor="middle">0</text>
+<path class="grid" d="M 724.00 543 v 141"/>
+<text class="tick" x="724.00" y="704" text-anchor="middle">0.2</text>
+<path class="grid" d="M 845.00 543 v 141"/>
+<text class="tick" x="845.00" y="704" text-anchor="middle">0.4</text>
+<path class="grid" d="M 966.00 543 v 141"/>
+<text class="tick" x="966.00" y="704" text-anchor="middle">0.6</text>
+<path class="grid" d="M 1087.00 543 v 141"/>
+<text class="tick" x="1087.00" y="704" text-anchor="middle">0.8</text>
+<path class="grid" d="M 119 684.00 h 968"/>
+<text class="tick" x="109" y="688.00" text-anchor="end">0</text>
+<path class="grid" d="M 119 543.00 h 968"/>
+<text class="tick" x="109" y="547.00" text-anchor="end">10</text>
+<path class="axis" d="M 119 543 v 141 h 968"/>
+<text class="axis-label" x="603.0" y="725" text-anchor="middle">Span station y (m)</text>
+<text class="axis-label" transform="translate(65 613.5) rotate(-90)" text-anchor="middle">Lift per span (N/m)</text>
+<polyline fill="none" stroke="#195f9e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="515.28,684.00 515.33,681.41 515.54,679.53 515.96,677.55 516.59,675.59 517.43,673.68 518.48,671.84 519.73,670.09 521.18,668.43 522.83,666.86 524.67,665.39 526.69,664.01 528.91,662.72 531.30,661.51 533.86,660.37 536.59,659.30 539.48,658.30 542.53,657.35 545.72,656.44 549.05,655.59 552.50,654.77 556.08,653.99 559.77,653.25 563.57,652.55 567.46,651.89 571.44,651.26 575.49,650.69 579.61,650.16 583.79,649.68 588.01,649.27 592.26,648.93 596.55,648.66 600.85,648.50 605.15,648.50 609.45,648.66 613.74,648.93 617.99,649.27 622.21,649.68 626.39,650.16 630.51,650.69 634.56,651.26 638.54,651.89 642.43,652.55 646.23,653.25 649.92,653.99 653.50,654.77 656.95,655.59 660.28,656.44 663.47,657.35 666.52,658.30 669.41,659.30 672.14,660.37 674.70,661.51 677.09,662.72 679.31,664.01 681.33,665.39 683.17,666.86 684.82,668.43 686.27,670.09 687.52,671.84 688.57,673.68 689.41,675.59 690.04,677.55 690.46,679.53 690.67,681.41 690.73,684.00"/>
+<polyline fill="none" stroke="#007e78" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="559.14,684.00 559.20,682.67 559.44,681.71 559.93,680.71 560.66,679.74 561.63,678.82 562.83,677.97 564.25,677.18 565.89,676.47 567.73,675.83 569.78,675.25 572.01,674.74 574.41,674.29 576.97,673.88 579.68,673.52 582.52,673.21 585.47,672.93 588.52,672.70 591.66,672.51 594.85,672.35 598.09,672.24 601.36,672.17 604.64,672.17 607.91,672.24 611.15,672.35 614.34,672.51 617.48,672.70 620.53,672.93 623.48,673.21 626.32,673.52 629.03,673.88 631.59,674.29 633.99,674.74 636.22,675.25 638.27,675.83 640.11,676.47 641.75,677.18 643.17,677.97 644.37,678.82 645.34,679.74 646.07,680.71 646.56,681.71 646.80,682.67 646.86,684.00"/>
+<text class="note" x="36" y="765">Main-wing reference area and chord. Fixed controls; matching lift to weight does not trim pitching moment.</text>
+<text class="note" x="36" y="786">Attached inviscid flow only; no stall, profile drag, proprotors, fuselage or vertical fins.</text>
+</svg>

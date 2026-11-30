@@ -1,0 +1,48 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "尾推版 PA12 主翼与机架",
+      "file": "tail_pusher_frame.step",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "轻质尾翼总成（底座胶接尾梁）",
+      "file": "bonded_tail.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Ø50.8 尾桨扫掠参考（不打印）",
+      "file": "prop_sweep_reference.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

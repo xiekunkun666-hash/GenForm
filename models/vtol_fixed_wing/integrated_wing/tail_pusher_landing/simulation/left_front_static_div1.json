@@ -1,0 +1,115 @@
+{
+  "source_step_sha256": "5e8655bfcb614916a87fcda462f085f234fa29b3f5b764a7cecae0c96452506a",
+  "source_stl_sha256": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+  "mass_g": 100.0,
+  "PA12_E_MPa": 1500.0,
+  "PA12_nu": 0.39,
+  "PA12_density_g_cm3": 1.01,
+  "total_applied_force_N": [
+    0.0,
+    0.0,
+    -2.9419949999990718
+  ],
+  "fixture_reactions_N": {
+    "front_left": [
+      -6.57795951042317e-09,
+      4.7435798622430525e-09,
+      2.9419950056427955
+    ]
+  },
+  "relative_force_balance_error": 3.357932100311446e-09,
+  "relative_moment_balance_error": 2.1234393384216354e-09,
+  "relative_free_residual": 2.0603650300383484e-08,
+  "cg_iterations": null,
+  "max_displacement_mm": 9.154101610278301,
+  "observed_patch": "equipment_tray",
+  "observed_patch_displacement_xyz_mm": [
+    -0.31610970358782803,
+    -0.1501894455750524,
+    -2.091214610455944
+  ],
+  "whole_frame_peak_von_mises_MPa": 6.29350971454522,
+  "peak_centroid_xyz_mm": [
+    -13.9644001,
+    -25.800000000000004,
+    0.8956000000000008
+  ],
+  "target_zone_p95_von_mises_MPa": 3.4662976423605514,
+  "target_zone_peak_von_mises_MPa": 6.29350971454522,
+  "target_zone_peak_centroid_xyz_mm": [
+    -13.9644001,
+    -25.800000000000004,
+    0.8956000000000008
+  ],
+  "mesh": {
+    "method": "center-sampled print STL, six conforming tetrahedra per grid cell",
+    "voxel_count": 34517,
+    "detached_voxels_discarded": 4,
+    "detached_volume_mm3": 6.911999999999916,
+    "grid_volume_mm3": 59645.37599999996,
+    "refine_divisions": 1,
+    "local_spacing_mm": 1.2,
+    "refinement_box_mm": null,
+    "grid_origin_mm": [
+      -28.0644001,
+      -147.6,
+      -29.4044
+    ],
+    "regional_column_volume_l1_error": 0.02428743263382759,
+    "grid_centroid_mm": [
+      28.00013042118809,
+      -0.004641191297031558,
+      2.5501325491789055
+    ],
+    "cad_volume_mm3": 61137.59424291821,
+    "cad_bounds_mm": [
+      [
+        -25.5000001,
+        -145.0000001,
+        -26.0
+      ],
+      [
+        166.0,
+        145.0000001,
+        19.3
+      ]
+    ],
+    "cad_centroid_mm": [
+      28.818713459008336,
+      4.838267530543735e-06,
+      2.324298555883903
+    ],
+    "stl_volume_mm3": 61131.51742744953,
+    "stl_to_step_translation_mm": [
+      -25.501802161102354,
+      -145.0000002,
+      -26.0
+    ],
+    "base_spacing_mm": 1.2,
+    "nodes": 56920,
+    "tets": 207102,
+    "junction_tets": 3660,
+    "root_zone_mm": [
+      [
+        -23,
+        -37,
+        -8
+      ],
+      [
+        -10,
+        -19,
+        6
+      ]
+    ],
+    "minimum_mean_ratio": 0.7559526299369197,
+    "relative_volume_error": 0.02440753944273988,
+    "equipment_mass_g": 21.75817024000004,
+    "front_left_support_area_mm2": 72.40031927999996
+  },
+  "max_displacement_xyz_mm": [
+    166.3355999,
+    7.199999999999989,
+    18.5956
+  ],
+  "full_left_gear_p95_MPa": 3.6095609061898015
+}

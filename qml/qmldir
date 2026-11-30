@@ -15,6 +15,9 @@ ContextBar 1.0 ContextBar.qml
 SettingsDialog 1.0 SettingsDialog.qml
 MeasurePanel 1.0 MeasurePanel.qml
 SimPanel 1.0 SimPanel.qml
+VtolParameters 1.0 VtolParameters.qml
+VtolResults 1.0 VtolResults.qml
+VtolPlaybackBar 1.0 VtolPlaybackBar.qml
 SketchProps 1.0 SketchProps.qml
 ProgressCard 1.0 ProgressCard.qml
 NewDialog 1.0 NewDialog.qml

@@ -1,0 +1,282 @@
+{
+  "print_envelope_mm": [
+    212.0,
+    290.0,
+    65.0
+  ],
+  "print_box_mm": [
+    400,
+    400,
+    400
+  ],
+  "connected_shells": 1,
+  "estimated_PA12_g": 83.71503273333175,
+  "bare_frame_center_of_mass_mm": [
+    42.37982721022758,
+    0.0009907019935914696,
+    4.322859802985643
+  ],
+  "open_deck_through_window_mm": [
+    28.0,
+    23.6
+  ],
+  "joint_overlap_before_cuts_mm3": {
+    "nose_rail_to_rail": 117.88897695427174,
+    "wing_to_rail_0": 1178.035777338158,
+    "wing_to_rail_1": 1178.035777338158,
+    "tray_0_to_rail_0": 369.56042912482667,
+    "tray_0_to_rail_1": 369.5612099547388,
+    "tray_1_to_rail_0": 353.8213884217205,
+    "tray_1_to_rail_1": 353.8207771615252,
+    "horizontal_tail_to_rails": 767.8588085218813,
+    "vertical_tail_to_horizontal_tail": 332.6580667313868,
+    "pusher_to_rails": 56.7872373363461,
+    "lift_pad_-18_-52": 1250.744026235293,
+    "landing_leg_-18_-52": 331.8055669476336,
+    "lift_pad_51_-52": 805.6711958341527,
+    "landing_leg_51_-52": 248.89500875822665,
+    "lift_pad_-18_52": 1250.7504647508001,
+    "landing_leg_-18_52": 331.8027647464505,
+    "lift_pad_51_52": 805.6765454927809,
+    "landing_leg_51_52": 248.89548552496152
+  },
+  "landing_soles": [
+    {
+      "xy_mm": [
+        -17.0,
+        -37.0
+      ],
+      "contact_mm2": 65.31242672653458
+    },
+    {
+      "xy_mm": [
+        -17.0,
+        37.0
+      ],
+      "contact_mm2": 65.31242672653457
+    },
+    {
+      "xy_mm": [
+        52.0,
+        -37.0
+      ],
+      "contact_mm2": 65.31242672653457
+    },
+    {
+      "xy_mm": [
+        52.0,
+        37.0
+      ],
+      "contact_mm2": 65.31242672653457
+    }
+  ],
+  "landing_root_overlap_after_cuts_mm3": {
+    "-18_-52": 331.8055669476336,
+    "51_-52": 240.01238987713734,
+    "-18_52": 331.8027647464505,
+    "51_52": 240.01030778155197
+  },
+  "motor_seat_areas_mm2": [
+    148.79490888815488,
+    148.82823599665602,
+    148.79820727667985,
+    148.82873041157134,
+    156.1295515113271
+  ],
+  "tail_prop_static_ground_clearance_mm": 13.200000000000001,
+  "powder_ports": [
+    {
+      "channel": [
+        -1,
+        0
+      ],
+      "xy_mm": [
+        4.360107843046357,
+        -37.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 50.262586710679415
+    },
+    {
+      "channel": [
+        -1,
+        0
+      ],
+      "xy_mm": [
+        21.817,
+        -108.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 23.18839047603537
+    },
+    {
+      "channel": [
+        -1,
+        1
+      ],
+      "xy_mm": [
+        33.93054685864306,
+        -43.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 32.32746794031644
+    },
+    {
+      "channel": [
+        -1,
+        1
+      ],
+      "xy_mm": [
+        36.51283550132502,
+        -97.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 13.569506313889148
+    },
+    {
+      "channel": [
+        -1,
+        2
+      ],
+      "xy_mm": [
+        134.1148247209111,
+        -22.0
+      ],
+      "diameter_mm": 3.9,
+      "port_channel_overlap_mm3": 15.32825949071766
+    },
+    {
+      "channel": [
+        -1,
+        2
+      ],
+      "xy_mm": [
+        136.308357895665,
+        -33.0
+      ],
+      "diameter_mm": 3.9,
+      "port_channel_overlap_mm3": 11.371705008498719
+    },
+    {
+      "channel": [
+        1,
+        0
+      ],
+      "xy_mm": [
+        4.360107843046357,
+        37.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 50.262586710679415
+    },
+    {
+      "channel": [
+        1,
+        0
+      ],
+      "xy_mm": [
+        21.817,
+        108.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 23.188390476035373
+    },
+    {
+      "channel": [
+        1,
+        1
+      ],
+      "xy_mm": [
+        33.93054685864306,
+        43.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 32.32746794031644
+    },
+    {
+      "channel": [
+        1,
+        1
+      ],
+      "xy_mm": [
+        36.51283550132502,
+        97.0
+      ],
+      "diameter_mm": 4.4,
+      "port_channel_overlap_mm3": 13.569506313889152
+    },
+    {
+      "channel": [
+        1,
+        2
+      ],
+      "xy_mm": [
+        134.1148247209111,
+        22.0
+      ],
+      "diameter_mm": 3.9,
+      "port_channel_overlap_mm3": 15.328259490717665
+    },
+    {
+      "channel": [
+        1,
+        2
+      ],
+      "xy_mm": [
+        136.308357895665,
+        33.0
+      ],
+      "diameter_mm": 3.9,
+      "port_channel_overlap_mm3": 11.37170500849872
+    }
+  ],
+  "gauge_intersections_mm3": {
+    "powder_port_-1_0_37": 0.0,
+    "powder_port_-1_0_108": 0.0,
+    "powder_port_-1_1_43": 0.0,
+    "powder_port_-1_1_97": 0.0,
+    "powder_port_-1_2_22": 0.0,
+    "powder_port_-1_2_33": 0.0,
+    "tray_slot_-1_0": 0.0,
+    "tray_slot_-1_1": 0.0,
+    "powder_port_1_0_37": 0.0,
+    "powder_port_1_0_108": 0.0,
+    "powder_port_1_1_43": 0.0,
+    "powder_port_1_1_97": 0.0,
+    "powder_port_1_2_22": 0.0,
+    "powder_port_1_2_33": 0.0,
+    "tray_slot_1_0": 0.0,
+    "tray_slot_1_1": 0.0,
+    "lift_hole_0_0": 0.0,
+    "lift_hole_0_1": 0.0,
+    "lift_hole_0_2": 0.0,
+    "lift_hole_0_3": 0.0,
+    "lift_prop_0": 0.0,
+    "lift_hole_1_0": 0.0,
+    "lift_hole_1_1": 0.0,
+    "lift_hole_1_2": 0.0,
+    "lift_hole_1_3": 0.0,
+    "lift_prop_1": 0.0,
+    "lift_hole_2_0": 0.0,
+    "lift_hole_2_1": 0.0,
+    "lift_hole_2_2": 0.0,
+    "lift_hole_2_3": 0.0,
+    "lift_prop_2": 0.0,
+    "lift_hole_3_0": 0.0,
+    "lift_hole_3_1": 0.0,
+    "lift_hole_3_2": 0.0,
+    "lift_hole_3_3": 0.0,
+    "lift_prop_3": 0.0,
+    "tail_hole_0": 0.0,
+    "tail_hole_1": 0.0,
+    "tail_hole_2": 0.0,
+    "tail_hole_3": 0.0,
+    "tail_hole_4": 0.0,
+    "tail_prop": 0.0,
+    "tail_motor": 0.0,
+    "open_deck_window": 0.0
+  },
+  "new_shape_simulated": false,
+  "triangles": 108394,
+  "stl_sha256": "5c6fa6640c38da2d1be4b60aa33ab51b0c7f3008ce74a711ab154ed56736f02e"
+}

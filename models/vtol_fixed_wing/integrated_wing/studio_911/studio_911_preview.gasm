@@ -1,0 +1,48 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "一体主翼、机架和起落脚",
+      "file": "../tail_pusher_landing/tail_pusher_frame.stl",
+      "move": [
+        -25.5000001,
+        -145.0000001,
+        -26.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "911 快背整流壳",
+      "file": "studio_911_coupe_preview.stl",
+      "move": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "鸭尾平尾和双垂尾",
+      "file": "studio_911_ducktail_preview.stl",
+      "move": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

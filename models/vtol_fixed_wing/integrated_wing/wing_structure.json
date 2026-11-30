@@ -1,0 +1,2146 @@
+{
+  "method": "Euler\u2013Bernoulli vertical bending; 2-D Saint-Venant Prandtl torsion, not 3-D FEA",
+  "source": "models\\vtol_fixed_wing\\integrated_wing\\cad\\integrated_wing_frame.step",
+  "section_source": "fused STEP envelope-filtered",
+  "assumptions": {
+    "semispan_mm": 145.0,
+    "fixed_root_y_abs_mm": 9.35,
+    "mass_g": 100.0,
+    "young_mpa": 1500.0,
+    "poisson": 0.39,
+    "shear_modulus_mpa": 539.5683453237409,
+    "elliptical_loading": "Full span lift = mass times gravity times load factor, all assigned to main wing",
+    "load_fraction_from_le": 0.25,
+    "elastic_axis_fraction_from_le_assumed": 0.4,
+    "pod_exclusion_half_width_mm": 11,
+    "pod_y_abs_mm": 52.0,
+    "step_curve_tolerance_mm": 0.012,
+    "torsion_mesh_initial_size_mm": 0.75,
+    "torsion_mesh_max_refinements": 3,
+    "torsion_j_relative_change_tolerance": 0.02,
+    "interpolation": "Linear station interpolation of I, stress factor and J, nearest station held at uncovered ends",
+    "twist_scope": "Only modeled lift eccentricity; no pitching moment, no measured shear center, no bend\u2013twist coupling",
+    "twist_sign": "Right-hand rotation about the local outboard axis: positive lowers trailing edge on +y and raises it on -y; null when any station lacks converged J"
+  },
+  "limitations": [
+    "Linear isotropic bulk PA12 estimate; print-dependent strength, creep, fatigue and manufacturing defects not assessed.",
+    "No concentrated motor loads, wing weight relief, chordwise bending loads, local buckling or transverse shear deflection.",
+    "Fixed-root idealization: chassis compliance, connection/load transfer and stress concentrations at the fused interface are not evaluated.",
+    "Unsampled features can change stress and especially torsion; even when powder openings are sampled, station interpolation is not a bound.",
+    "Mesh refinement measures section discretization only, not STEP polygon sampling error or spanwise model validity."
+  ],
+  "rejected_step_stations": [
+    {
+      "y_mm": 9.35,
+      "reason": "Expected one connected wing section, found 0"
+    },
+    {
+      "y_mm": 42,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": 48,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": 52,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": 57,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": 61,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": -9.35,
+      "reason": "Expected one connected wing section, found 0"
+    },
+    {
+      "y_mm": -42,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": -48,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": -52,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": -57,
+      "reason": "Inside requested motor-pod exclusion band"
+    },
+    {
+      "y_mm": -61,
+      "reason": "Inside requested motor-pod exclusion band"
+    }
+  ],
+  "sides": {
+    "positive": {
+      "coverage": {
+        "root_property_extrapolation_mm": 2.0,
+        "tip_property_extrapolation_mm": 0.5,
+        "largest_sample_gap_mm": 27.0,
+        "section_torsion_converged_at_all_stations": true
+      },
+      "sections": [
+        {
+          "y_mm": 11.35,
+          "area_mm2": 212.8221965229116,
+          "centroid_xz_mm": [
+            19.797097400997526,
+            4.500000000000001
+          ],
+          "ixx_mm4": 572.9056056718031,
+          "izz_mm4": 24408.18921198089,
+          "ixz_mm4": 2.6384820254558386e-12,
+          "vertical_bending_i_mm4": 572.9056056718031,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.005980449558232804,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2208.54995798004,
+            "last_relative_change": 0.0071750193581307554,
+            "refinements": [
+              {
+                "j_mm4": 2192.703569278134,
+                "triangles": 1226
+              },
+              {
+                "j_mm4": 2208.54995798004,
+                "triangles": 4904
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 14.35,
+          "area_mm2": 209.38031414573592,
+          "centroid_xz_mm": [
+            19.813365140458764,
+            4.500000000000001
+          ],
+          "ixx_mm4": 554.3656463742363,
+          "izz_mm4": 23635.416180711443,
+          "ixz_mm4": 2.4750571962310155e-12,
+          "vertical_bending_i_mm4": 554.3656463742363,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006129793490403884,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2136.993683428417,
+            "last_relative_change": 0.007301483187377254,
+            "refinements": [
+              {
+                "j_mm4": 2121.390459977333,
+                "triangles": 1192
+              },
+              {
+                "j_mm4": 2136.993683428417,
+                "triangles": 4768
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 14.5,
+          "area_mm2": 209.20895651747304,
+          "centroid_xz_mm": [
+            19.814178497102407,
+            4.500000000000003
+          ],
+          "ixx_mm4": 553.4506214922616,
+          "izz_mm4": 23597.265136819653,
+          "ixz_mm4": 2.6290081223123707e-12,
+          "vertical_bending_i_mm4": 553.4506214922616,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006137390566108156,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2133.480148674806,
+            "last_relative_change": 0.007282118704014826,
+            "refinements": [
+              {
+                "j_mm4": 2117.943892979497,
+                "triangles": 1182
+              },
+              {
+                "j_mm4": 2133.480148674806,
+                "triangles": 4728
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 16,
+          "area_mm2": 207.49923804272672,
+          "centroid_xz_mm": [
+            19.82231190266539,
+            4.500000000000002
+          ],
+          "ixx_mm4": 544.3625558388622,
+          "izz_mm4": 23218.287648462356,
+          "ixz_mm4": 2.5934809855243657e-12,
+          "vertical_bending_i_mm4": 544.3625558388622,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.00621405626437736,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2098.3756222484376,
+            "last_relative_change": 0.007385465849210595,
+            "refinements": [
+              {
+                "j_mm4": 2082.8781407515057,
+                "triangles": 1166
+              },
+              {
+                "j_mm4": 2098.3756222484376,
+                "triangles": 4664
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 18,
+          "area_mm2": 204.73610572761987,
+          "centroid_xz_mm": [
+            19.8461901328623,
+            4.507948539747811
+          ],
+          "ixx_mm4": 527.0499857041261,
+          "izz_mm4": 22704.87322652983,
+          "ixz_mm4": -8.80680182902838,
+          "vertical_bending_i_mm4": 527.0465697080234,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006363941847052863,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2030.9614252587205,
+            "last_relative_change": 0.0072609067912053635,
+            "refinements": [
+              {
+                "j_mm4": 2016.2148036533833,
+                "triangles": 1257
+              },
+              {
+                "j_mm4": 2030.9614252587205,
+                "triangles": 5028
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 18.35,
+          "area_mm2": 201.78766113191645,
+          "centroid_xz_mm": [
+            19.912953081176976,
+            4.547300505377556
+          ],
+          "ixx_mm4": 499.9672421536233,
+          "izz_mm4": 22528.854805713887,
+          "ixz_mm4": -50.02263534469105,
+          "vertical_bending_i_mm4": 499.8561728574515,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006771517278045082,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 1912.6297374849294,
+            "last_relative_change": 0.008407445036234012,
+            "refinements": [
+              {
+                "j_mm4": 1896.5494080923581,
+                "triangles": 1245
+              },
+              {
+                "j_mm4": 1912.6297374849294,
+                "triangles": 4980
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 19.5,
+          "area_mm2": 184.19685611383804,
+          "centroid_xz_mm": [
+            20.282556963802328,
+            4.774059559487382
+          ],
+          "ixx_mm4": 375.67954723133744,
+          "izz_mm4": 21483.548084950093,
+          "ixz_mm4": -234.98019845533952,
+          "vertical_bending_i_mm4": 373.1094087491939,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.009745025169280065,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 1337.1565892547283,
+            "last_relative_change": 0.01149831746917082,
+            "refinements": [
+              {
+                "j_mm4": 1321.7815382854837,
+                "triangles": 1114
+              },
+              {
+                "j_mm4": 1337.1565892547283,
+                "triangles": 4456
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 20.5,
+          "area_mm2": 163.3621756138777,
+          "centroid_xz_mm": [
+            20.596130318145597,
+            5.015207159291834
+          ],
+          "ixx_mm4": 280.6405963692289,
+          "izz_mm4": 20135.88063529778,
+          "ixz_mm4": -328.1046610493624,
+          "vertical_bending_i_mm4": 275.2942859419807,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.014145152211705262,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 849.2864698507346,
+            "last_relative_change": 0.01606069291421181,
+            "refinements": [
+              {
+                "j_mm4": 835.646340662267,
+                "triangles": 1003
+              },
+              {
+                "j_mm4": 849.2864698507346,
+                "triangles": 4012
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 21.5,
+          "area_mm2": 140.40542478208505,
+          "centroid_xz_mm": [
+            20.860757949784464,
+            5.237330405648248
+          ],
+          "ixx_mm4": 221.675839977275,
+          "izz_mm4": 18560.539522828163,
+          "ixz_mm4": -346.86111251476456,
+          "vertical_bending_i_mm4": 215.1936668040758,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.019155877700717784,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 482.72983090881996,
+            "last_relative_change": 0.007293556736697055,
+            "refinements": [
+              {
+                "j_mm4": 466.6735458409037,
+                "triangles": 856
+              },
+              {
+                "j_mm4": 479.2090134985903,
+                "triangles": 3424
+              },
+              {
+                "j_mm4": 482.72983090881996,
+                "triangles": 13696
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 22.5,
+          "area_mm2": 117.43217782788287,
+          "centroid_xz_mm": [
+            21.22691929962363,
+            5.37747039166151
+          ],
+          "ixx_mm4": 199.8460208399837,
+          "izz_mm4": 16957.747599979473,
+          "ixz_mm4": -343.2986926663432,
+          "vertical_bending_i_mm4": 192.89615962217889,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.022124551208257646,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 254.85572383785978,
+            "last_relative_change": 0.011880644354522905,
+            "refinements": [
+              {
+                "j_mm4": 240.88558845136143,
+                "triangles": 706
+              },
+              {
+                "j_mm4": 251.82787362122767,
+                "triangles": 2824
+              },
+              {
+                "j_mm4": 254.85572383785978,
+                "triangles": 11296
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 23.35,
+          "area_mm2": 111.34424403295355,
+          "centroid_xz_mm": [
+            21.33964417782588,
+            4.961712926469539
+          ],
+          "ixx_mm4": 343.83462102695967,
+          "izz_mm4": 16437.86537940219,
+          "ixz_mm4": -172.19392599567755,
+          "vertical_bending_i_mm4": 342.03081332654136,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.011234208082069173,
+          "enclosed_hole_areas_mm2": [
+            41.5605076110722,
+            46.31825607780548
+          ],
+          "torsion": {
+            "j_mm4": 1159.2060094768563,
+            "last_relative_change": 0.010154898610080098,
+            "refinements": [
+              {
+                "j_mm4": 1147.4343899824232,
+                "triangles": 699
+              },
+              {
+                "j_mm4": 1159.2060094768563,
+                "triangles": 2796
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 23.5,
+          "area_mm2": 111.1770949223812,
+          "centroid_xz_mm": [
+            21.343321439447468,
+            4.855697760294992
+          ],
+          "ixx_mm4": 364.934826279428,
+          "izz_mm4": 16401.574314452853,
+          "ixz_mm4": -132.60228509280188,
+          "vertical_bending_i_mm4": 363.8627727268408,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.010223025918582625,
+          "enclosed_hole_areas_mm2": [
+            41.56050761107219,
+            46.318256077805465
+          ],
+          "torsion": {
+            "j_mm4": 1286.834744281449,
+            "last_relative_change": 0.008768494602003813,
+            "refinements": [
+              {
+                "j_mm4": 1275.5511407725462,
+                "triangles": 695
+              },
+              {
+                "j_mm4": 1286.834744281449,
+                "triangles": 2780
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 24,
+          "area_mm2": 110.62043780130853,
+          "centroid_xz_mm": [
+            21.35563462547037,
+            4.500000000000044
+          ],
+          "ixx_mm4": 393.9753996272712,
+          "izz_mm4": 16280.908410520953,
+          "ixz_mm4": -4.250052162054393e-11,
+          "vertical_bending_i_mm4": 393.9753996272712,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.008395963718201456,
+          "enclosed_hole_areas_mm2": [
+            41.56050761107006,
+            46.31825607780539
+          ],
+          "torsion": {
+            "j_mm4": 1463.6281455284823,
+            "last_relative_change": 0.007060927468412966,
+            "refinements": [
+              {
+                "j_mm4": 1453.2935733521779,
+                "triangles": 673
+              },
+              {
+                "j_mm4": 1463.6281455284823,
+                "triangles": 2692
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 29.35,
+          "area_mm2": 108.2538745736704,
+          "centroid_xz_mm": [
+            21.345586125580304,
+            4.499999999999999
+          ],
+          "ixx_mm4": 373.4082306267316,
+          "izz_mm4": 15394.610853387727,
+          "ixz_mm4": 2.112680400993365e-12,
+          "vertical_bending_i_mm4": 373.4082306267316,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.008724275293763812,
+          "enclosed_hole_areas_mm2": [
+            39.9235776232337,
+            44.41430183200887
+          ],
+          "torsion": {
+            "j_mm4": 1387.4336730451016,
+            "last_relative_change": 0.007194515511185277,
+            "refinements": [
+              {
+                "j_mm4": 1377.4517599636379,
+                "triangles": 677
+              },
+              {
+                "j_mm4": 1387.4336730451016,
+                "triangles": 2708
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 33,
+          "area_mm2": 106.65075828949904,
+          "centroid_xz_mm": [
+            21.338861447259593,
+            4.5
+          ],
+          "ixx_mm4": 359.80647121133916,
+          "izz_mm4": 14810.864045285853,
+          "ixz_mm4": 2.3625545964023327e-12,
+          "vertical_bending_i_mm4": 359.80647121133916,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.00895910713495458,
+          "enclosed_hole_areas_mm2": [
+            38.8249440774974,
+            43.136940670708135
+          ],
+          "torsion": {
+            "j_mm4": 1337.1402000148291,
+            "last_relative_change": 0.007133447987936473,
+            "refinements": [
+              {
+                "j_mm4": 1327.6017799454444,
+                "triangles": 681
+              },
+              {
+                "j_mm4": 1337.1402000148291,
+                "triangles": 2724
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 38,
+          "area_mm2": 104.46978998499786,
+          "centroid_xz_mm": [
+            21.329824492248758,
+            4.499999999999999
+          ],
+          "ixx_mm4": 341.73024439332596,
+          "izz_mm4": 14038.100779461816,
+          "ixz_mm4": 2.103206497849896e-12,
+          "vertical_bending_i_mm4": 341.73024439332596,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.00929602963853601,
+          "enclosed_hole_areas_mm2": [
+            37.34386334807071,
+            41.41556694893934
+          ],
+          "torsion": {
+            "j_mm4": 1270.1579490262184,
+            "last_relative_change": 0.007217266669527386,
+            "refinements": [
+              {
+                "j_mm4": 1260.9908803956762,
+                "triangles": 673
+              },
+              {
+                "j_mm4": 1270.1579490262184,
+                "triangles": 2692
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 65,
+          "area_mm2": 92.99384043467154,
+          "centroid_xz_mm": [
+            21.28466196579659,
+            4.499999999999999
+          ],
+          "ixx_mm4": 254.73364550037792,
+          "izz_mm4": 10369.765534591783,
+          "ixz_mm4": 1.2878587085651816e-12,
+          "vertical_bending_i_mm4": 254.73364550037792,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.011478496142174924,
+          "enclosed_hole_areas_mm2": [
+            29.82340949332708,
+            32.68821313422349
+          ],
+          "torsion": {
+            "j_mm4": 947.3079273752504,
+            "last_relative_change": 0.008270772182157349,
+            "refinements": [
+              {
+                "j_mm4": 939.4729593215781,
+                "triangles": 598
+              },
+              {
+                "j_mm4": 947.3079273752504,
+                "triangles": 2392
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 72,
+          "area_mm2": 90.10158554195621,
+          "centroid_xz_mm": [
+            21.274000142519785,
+            4.499999999999999
+          ],
+          "ixx_mm4": 234.9540063725814,
+          "izz_mm4": 9548.162690744492,
+          "ixz_mm4": 1.3109513474773848e-12,
+          "vertical_bending_i_mm4": 234.9540063725814,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.012165890979490258,
+          "enclosed_hole_areas_mm2": [
+            28.00516328102109,
+            30.582046519430094
+          ],
+          "torsion": {
+            "j_mm4": 873.7768547533163,
+            "last_relative_change": 0.008792323208521679,
+            "refinements": [
+              {
+                "j_mm4": 866.0943262341997,
+                "triangles": 565
+              },
+              {
+                "j_mm4": 873.7768547533163,
+                "triangles": 2260
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 81.9,
+          "area_mm2": 86.0694522450648,
+          "centroid_xz_mm": [
+            21.259695120395296,
+            4.499999999999995
+          ],
+          "ixx_mm4": 208.8139367360854,
+          "izz_mm4": 8469.873148207713,
+          "ixz_mm4": 1.0439057026208805e-12,
+          "vertical_bending_i_mm4": 208.8139367360854,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.013244999775788618,
+          "enclosed_hole_areas_mm2": [
+            25.526086689408285,
+            27.71332844565889
+          ],
+          "torsion": {
+            "j_mm4": 776.6655036165032,
+            "last_relative_change": 0.009226850713683607,
+            "refinements": [
+              {
+                "j_mm4": 769.4993269601658,
+                "triangles": 563
+              },
+              {
+                "j_mm4": 776.6655036165032,
+                "triangles": 2252
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 82.5,
+          "area_mm2": 81.35401319233229,
+          "centroid_xz_mm": [
+            21.442099451923838,
+            4.614515408528241
+          ],
+          "ixx_mm4": 186.31461982818675,
+          "izz_mm4": 8299.67109224906,
+          "ixz_mm4": -34.221047308825725,
+          "vertical_bending_i_mm4": 186.17352025136057,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.015560621865457789,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 72.02222305514383,
+            "last_relative_change": 0.007011961937603017,
+            "refinements": [
+              {
+                "j_mm4": 63.089513371124355,
+                "triangles": 556
+              },
+              {
+                "j_mm4": 69.70705412444914,
+                "triangles": 2224
+              },
+              {
+                "j_mm4": 71.5172059684196,
+                "triangles": 8896
+              },
+              {
+                "j_mm4": 72.02222305514383,
+                "triangles": 35584
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 83.2,
+          "area_mm2": 78.30271810838931,
+          "centroid_xz_mm": [
+            21.565728767370192,
+            4.691746256441821
+          ],
+          "ixx_mm4": 170.69513102914723,
+          "izz_mm4": 8153.960353969543,
+          "ixz_mm4": -57.0134354778827,
+          "vertical_bending_i_mm4": 170.2964864829534,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017514707998556703,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 70.34647464948566,
+            "last_relative_change": 0.006839433008942846,
+            "refinements": [
+              {
+                "j_mm4": 61.88992697060389,
+                "triangles": 539
+              },
+              {
+                "j_mm4": 68.14750976624327,
+                "triangles": 2156
+              },
+              {
+                "j_mm4": 69.8653446487052,
+                "triangles": 8624
+              },
+              {
+                "j_mm4": 70.34647464948566,
+                "triangles": 34496
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 84,
+          "area_mm2": 77.13958587544467,
+          "centroid_xz_mm": [
+            21.605229506427023,
+            4.716320396357023
+          ],
+          "ixx_mm4": 164.5442658855713,
+          "izz_mm4": 8048.256321020478,
+          "ixz_mm4": -64.01506709420205,
+          "vertical_bending_i_mm4": 164.03509611616767,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.018290834300008958,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.40096598014556,
+            "last_relative_change": 0.00693844815140304,
+            "refinements": [
+              {
+                "j_mm4": 60.958241636925855,
+                "triangles": 536
+              },
+              {
+                "j_mm4": 67.2007531722366,
+                "triangles": 2144
+              },
+              {
+                "j_mm4": 68.91943097603503,
+                "triangles": 8576
+              },
+              {
+                "j_mm4": 69.40096598014556,
+                "triangles": 34304
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 84.8,
+          "area_mm2": 77.65960926586635,
+          "centroid_xz_mm": [
+            21.56579641302514,
+            4.69193293887614
+          ],
+          "ixx_mm4": 167.17646008536394,
+          "izz_mm4": 7990.626326155024,
+          "ixz_mm4": -56.586752676321474,
+          "vertical_bending_i_mm4": 166.7757329774062,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017802232969348665,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.18522303896054,
+            "last_relative_change": 0.0069443327817919395,
+            "refinements": [
+              {
+                "j_mm4": 60.755537992061434,
+                "triangles": 535
+              },
+              {
+                "j_mm4": 66.99020386673604,
+                "triangles": 2140
+              },
+              {
+                "j_mm4": 68.7047778265955,
+                "triangles": 8560
+              },
+              {
+                "j_mm4": 69.18522303896054,
+                "triangles": 34240
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 85.5,
+          "area_mm2": 80.14633582519798,
+          "centroid_xz_mm": [
+            21.440539429739907,
+            4.614704923843486
+          ],
+          "ixx_mm4": 179.3685052974508,
+          "izz_mm4": 7993.293079751985,
+          "ixz_mm4": -33.748851179393704,
+          "vertical_bending_i_mm4": 179.2260127171632,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.016009843335047378,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.84901348839288,
+            "last_relative_change": 0.007065079046887382,
+            "refinements": [
+              {
+                "j_mm4": 61.128222880789835,
+                "triangles": 558
+              },
+              {
+                "j_mm4": 67.58605985638542,
+                "triangles": 2232
+              },
+              {
+                "j_mm4": 69.35552468675029,
+                "triangles": 8928
+              },
+              {
+                "j_mm4": 69.84901348839288,
+                "triangles": 35712
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 86.1,
+          "area_mm2": 84.37950042526457,
+          "centroid_xz_mm": [
+            21.253907047397792,
+            4.500000000000001
+          ],
+          "ixx_mm4": 198.3536705222264,
+          "izz_mm4": 8040.838247606061,
+          "ixz_mm4": 9.260740322739973e-13,
+          "vertical_bending_i_mm4": 198.3536705222264,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.013745245720998655,
+          "enclosed_hole_areas_mm2": [
+            24.507077789984983,
+            26.535232608293498
+          ],
+          "torsion": {
+            "j_mm4": 737.8819138579897,
+            "last_relative_change": 0.009145631911162485,
+            "refinements": [
+              {
+                "j_mm4": 731.1335174799405,
+                "triangles": 569
+              },
+              {
+                "j_mm4": 737.8819138579897,
+                "triangles": 2276
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 98,
+          "area_mm2": 79.65811158853124,
+          "centroid_xz_mm": [
+            21.238444041569412,
+            4.499999999999999
+          ],
+          "ixx_mm4": 170.67471359398132,
+          "izz_mm4": 6912.511448311429,
+          "ixz_mm4": 8.08242361927114e-13,
+          "vertical_bending_i_mm4": 170.67471359398132,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.0153216109591456,
+          "enclosed_hole_areas_mm2": [
+            21.725744280397116,
+            23.323261342180036
+          ],
+          "torsion": {
+            "j_mm4": 635.0036131126833,
+            "last_relative_change": 0.009733975957254953,
+            "refinements": [
+              {
+                "j_mm4": 628.8225032098744,
+                "triangles": 555
+              },
+              {
+                "j_mm4": 635.0036131126833,
+                "triangles": 2220
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 112,
+          "area_mm2": 74.22997615315518,
+          "centroid_xz_mm": [
+            21.222090053414746,
+            4.499999999999996
+          ],
+          "ixx_mm4": 141.64827164199588,
+          "izz_mm4": 5740.291663853555,
+          "ixz_mm4": 5.033011044967377e-13,
+          "vertical_bending_i_mm4": 141.64827164199588,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017535991456772763,
+          "enclosed_hole_areas_mm2": [
+            18.653932978484246,
+            19.78287452122514
+          ],
+          "torsion": {
+            "j_mm4": 527.1223534394015,
+            "last_relative_change": 0.010270472285138173,
+            "refinements": [
+              {
+                "j_mm4": 521.7085579175254,
+                "triangles": 535
+              },
+              {
+                "j_mm4": 527.1223534394015,
+                "triangles": 2140
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 125,
+          "area_mm2": 69.31195939062812,
+          "centroid_xz_mm": [
+            21.20876965638512,
+            4.5000000000000036
+          ],
+          "ixx_mm4": 117.90876568663923,
+          "izz_mm4": 4790.0233572123825,
+          "ixz_mm4": 2.0901798810276284e-13,
+          "vertical_bending_i_mm4": 117.90876568663923,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.020034441335959042,
+          "enclosed_hole_areas_mm2": [
+            15.995473241255356,
+            16.72614858809754
+          ],
+          "torsion": {
+            "j_mm4": 438.7111482334352,
+            "last_relative_change": 0.01144561400669242,
+            "refinements": [
+              {
+                "j_mm4": 433.6898297703225,
+                "triangles": 499
+              },
+              {
+                "j_mm4": 438.7111482334352,
+                "triangles": 1996
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 136,
+          "area_mm2": 65.24261815361598,
+          "centroid_xz_mm": [
+            21.198969561365278,
+            4.499999999999996
+          ],
+          "ixx_mm4": 100.08562072361849,
+          "izz_mm4": 4081.414194136734,
+          "ixz_mm4": 9.562720985438014e-14,
+          "vertical_bending_i_mm4": 100.08562072361849,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.022573209796179536,
+          "enclosed_hole_areas_mm2": [
+            13.89187405769192,
+            14.313263380676506
+          ],
+          "torsion": {
+            "j_mm4": 372.3272035294161,
+            "last_relative_change": 0.01250562230668117,
+            "refinements": [
+              {
+                "j_mm4": 367.67102014757444,
+                "triangles": 467
+              },
+              {
+                "j_mm4": 372.3272035294161,
+                "triangles": 1868
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 142,
+          "area_mm2": 63.058545173310286,
+          "centroid_xz_mm": [
+            21.19421442877725,
+            4.500000000000003
+          ],
+          "ixx_mm4": 91.19244206259471,
+          "izz_mm4": 3729.2851099716345,
+          "ixz_mm4": 2.2500519965736514e-14,
+          "vertical_bending_i_mm4": 91.19244206259471,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.024158596617705433,
+          "enclosed_hole_areas_mm2": [
+            12.800813928360606,
+            13.064207321130093
+          ],
+          "torsion": {
+            "j_mm4": 339.2405249376068,
+            "last_relative_change": 0.012924281336266366,
+            "refinements": [
+              {
+                "j_mm4": 334.85608495265046,
+                "triangles": 461
+              },
+              {
+                "j_mm4": 339.2405249376068,
+                "triangles": 1844
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": 144.5,
+          "area_mm2": 62.155924701188766,
+          "centroid_xz_mm": [
+            21.19235924333833,
+            4.5
+          ],
+          "ixx_mm4": 87.65334240140899,
+          "izz_mm4": 3589.39913535524,
+          "ixz_mm4": 7.253457094217689e-15,
+          "vertical_bending_i_mm4": 87.65334240140899,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.02486700724780058,
+          "enclosed_hole_areas_mm2": [
+            12.357946709297112,
+            12.557738784756877
+          ],
+          "torsion": {
+            "j_mm4": 326.06163026168986,
+            "last_relative_change": 0.013205255224387069,
+            "refinements": [
+              {
+                "j_mm4": 321.7559032152045,
+                "triangles": 465
+              },
+              {
+                "j_mm4": 326.06163026168986,
+                "triangles": 1860
+              }
+            ],
+            "converged": true
+          }
+        }
+      ],
+      "load_cases": [
+        {
+          "load_factor_g": 2,
+          "total_vertical_elliptical_lift_n": 1.96133,
+          "root_shear_n": 0.9002062756972538,
+          "root_bending_moment_n_mm": 51.55709446342544,
+          "root_torque_about_local_outboard_axis_n_mm": 5.236995456226314,
+          "root_skin_normal_stress_mpa_abs": 0.30833460280755964,
+          "peak_skin_normal_stress_mpa_abs": 0.895168101887457,
+          "peak_skin_stress_y_abs_mm": 22.5,
+          "tip_bending_deflection_up_mm": 0.4212186736522514,
+          "tip_twist_about_local_outboard_axis_deg": 0.03551833739973541
+        },
+        {
+          "load_factor_g": 3,
+          "total_vertical_elliptical_lift_n": 2.941995,
+          "root_shear_n": 1.3503094135458806,
+          "root_bending_moment_n_mm": 77.33564169513816,
+          "root_torque_about_local_outboard_axis_n_mm": 7.855493184339471,
+          "root_skin_normal_stress_mpa_abs": 0.46250190421133947,
+          "peak_skin_normal_stress_mpa_abs": 1.3427521528311857,
+          "peak_skin_stress_y_abs_mm": 22.5,
+          "tip_bending_deflection_up_mm": 0.6318280104783772,
+          "tip_twist_about_local_outboard_axis_deg": 0.0532775060996031
+        }
+      ]
+    },
+    "negative": {
+      "coverage": {
+        "root_property_extrapolation_mm": 2.0,
+        "tip_property_extrapolation_mm": 0.5,
+        "largest_sample_gap_mm": 27.0,
+        "section_torsion_converged_at_all_stations": true
+      },
+      "sections": [
+        {
+          "y_mm": -11.35,
+          "area_mm2": 212.82219652291226,
+          "centroid_xz_mm": [
+            19.797097400997615,
+            4.5
+          ],
+          "ixx_mm4": 572.9056056718032,
+          "izz_mm4": 24408.189211981382,
+          "ixz_mm4": -4.7369515717340014e-14,
+          "vertical_bending_i_mm4": 572.9056056718032,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.005980449558232803,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2208.54995798004,
+            "last_relative_change": 0.0071750193581307554,
+            "refinements": [
+              {
+                "j_mm4": 2192.703569278134,
+                "triangles": 1226
+              },
+              {
+                "j_mm4": 2208.54995798004,
+                "triangles": 4904
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -14.35,
+          "area_mm2": 209.38031414573672,
+          "centroid_xz_mm": [
+            19.81336514045885,
+            4.499999999999998
+          ],
+          "ixx_mm4": 554.3656463742367,
+          "izz_mm4": 23635.416180711927,
+          "ixz_mm4": -2.5579538487363607e-13,
+          "vertical_bending_i_mm4": 554.3656463742367,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006129793490403882,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2136.9936834284154,
+            "last_relative_change": 0.007301483187379601,
+            "refinements": [
+              {
+                "j_mm4": 2121.3904599773264,
+                "triangles": 1192
+              },
+              {
+                "j_mm4": 2136.9936834284154,
+                "triangles": 4768
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -14.5,
+          "area_mm2": 209.2089565174737,
+          "centroid_xz_mm": [
+            19.8141784971025,
+            4.500000000000004
+          ],
+          "ixx_mm4": 553.4506214922615,
+          "izz_mm4": 23597.265136820133,
+          "ixz_mm4": -1.4921397450962104e-13,
+          "vertical_bending_i_mm4": 553.4506214922615,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006137390566108162,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2133.4801486748042,
+            "last_relative_change": 0.007282118704012701,
+            "refinements": [
+              {
+                "j_mm4": 2117.9438929794997,
+                "triangles": 1182
+              },
+              {
+                "j_mm4": 2133.4801486748042,
+                "triangles": 4728
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -16,
+          "area_mm2": 207.4992380427274,
+          "centroid_xz_mm": [
+            19.82231190266548,
+            4.500000000000001
+          ],
+          "ixx_mm4": 544.3625558388622,
+          "izz_mm4": 23218.287648462832,
+          "ixz_mm4": -3.600083194517841e-13,
+          "vertical_bending_i_mm4": 544.3625558388622,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006214056264377359,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2098.375622248436,
+            "last_relative_change": 0.007385465849208868,
+            "refinements": [
+              {
+                "j_mm4": 2082.8781407515075,
+                "triangles": 1166
+              },
+              {
+                "j_mm4": 2098.375622248436,
+                "triangles": 4664
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -18,
+          "area_mm2": 204.73610572761626,
+          "centroid_xz_mm": [
+            19.84619013286242,
+            4.507948539747882
+          ],
+          "ixx_mm4": 527.0499857040783,
+          "izz_mm4": 22704.873226530344,
+          "ixz_mm4": -8.806801829048938,
+          "vertical_bending_i_mm4": 527.0465697079754,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.006363941847053299,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 2030.9614252586205,
+            "last_relative_change": 0.007260906791182211,
+            "refinements": [
+              {
+                "j_mm4": 2016.214803653331,
+                "triangles": 1257
+              },
+              {
+                "j_mm4": 2030.9614252586205,
+                "triangles": 5028
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -18.35,
+          "area_mm2": 201.78766113189423,
+          "centroid_xz_mm": [
+            19.912953081177186,
+            4.54730050537794
+          ],
+          "ixx_mm4": 499.9672421533606,
+          "izz_mm4": 22528.85480571465,
+          "ixz_mm4": -50.0226353447868,
+          "vertical_bending_i_mm4": 499.8561728571883,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.0067715172780494475,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 1912.6297374848116,
+            "last_relative_change": 0.008407445036219312,
+            "refinements": [
+              {
+                "j_mm4": 1896.5494080922695,
+                "triangles": 1245
+              },
+              {
+                "j_mm4": 1912.6297374848116,
+                "triangles": 4980
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -19.5,
+          "area_mm2": 184.19685611382695,
+          "centroid_xz_mm": [
+            20.282556963802485,
+            4.774059559487598
+          ],
+          "ixx_mm4": 375.679547231199,
+          "izz_mm4": 21483.548084950344,
+          "ixz_mm4": -234.98019845540242,
+          "vertical_bending_i_mm4": 373.1094087490542,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.009745025169284325,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 1337.154546046705,
+            "last_relative_change": 0.011504263889254086,
+            "refinements": [
+              {
+                "j_mm4": 1321.771567288268,
+                "triangles": 1114
+              },
+              {
+                "j_mm4": 1337.154546046705,
+                "triangles": 4456
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -20.5,
+          "area_mm2": 163.36217561388617,
+          "centroid_xz_mm": [
+            20.59613031814514,
+            5.015207159291614
+          ],
+          "ixx_mm4": 280.64059636937867,
+          "izz_mm4": 20135.880635297865,
+          "ixz_mm4": -328.10466104908517,
+          "vertical_bending_i_mm4": 275.29428594213954,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.014145152211696063,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 849.2865135839849,
+            "last_relative_change": 0.016060428418861194,
+            "refinements": [
+              {
+                "j_mm4": 835.6466083254651,
+                "triangles": 1003
+              },
+              {
+                "j_mm4": 849.2865135839849,
+                "triangles": 4012
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -21.5,
+          "area_mm2": 140.40542478208468,
+          "centroid_xz_mm": [
+            20.860757949784617,
+            5.237330405648275
+          ],
+          "ixx_mm4": 221.67583997725853,
+          "izz_mm4": 18560.539522828578,
+          "ixz_mm4": -346.8611125147955,
+          "vertical_bending_i_mm4": 215.19366680405832,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.0191558777007195,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 482.72983090881985,
+            "last_relative_change": 0.007293556736698116,
+            "refinements": [
+              {
+                "j_mm4": 466.67354584090214,
+                "triangles": 856
+              },
+              {
+                "j_mm4": 479.2090134985897,
+                "triangles": 3424
+              },
+              {
+                "j_mm4": 482.72983090881985,
+                "triangles": 13696
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -22.5,
+          "area_mm2": 117.43217782787325,
+          "centroid_xz_mm": [
+            21.22691929962413,
+            5.377470391661869
+          ],
+          "ixx_mm4": 199.84602083980653,
+          "izz_mm4": 16957.74759997972,
+          "ixz_mm4": -343.2986926665322,
+          "vertical_bending_i_mm4": 192.89615962199414,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.022124551208281024,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 254.85572383785433,
+            "last_relative_change": 0.011880644354521153,
+            "refinements": [
+              {
+                "j_mm4": 240.88558845135717,
+                "triangles": 706
+              },
+              {
+                "j_mm4": 251.82787362122272,
+                "triangles": 2824
+              },
+              {
+                "j_mm4": 254.85572383785433,
+                "triangles": 11296
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -23.35,
+          "area_mm2": 111.34424403295421,
+          "centroid_xz_mm": [
+            21.339644177826024,
+            4.96171292646954
+          ],
+          "ixx_mm4": 343.8346210269599,
+          "izz_mm4": 16437.865379402596,
+          "ixz_mm4": -172.1939259956879,
+          "vertical_bending_i_mm4": 342.0308133265414,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.011234208082069186,
+          "enclosed_hole_areas_mm2": [
+            41.56050761107219,
+            46.31825607780548
+          ],
+          "torsion": {
+            "j_mm4": 1159.2060094768544,
+            "last_relative_change": 0.01015489861007933,
+            "refinements": [
+              {
+                "j_mm4": 1147.4343899824223,
+                "triangles": 699
+              },
+              {
+                "j_mm4": 1159.2060094768544,
+                "triangles": 2796
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -23.5,
+          "area_mm2": 111.17709492238185,
+          "centroid_xz_mm": [
+            21.34332143944763,
+            4.85569776029499
+          ],
+          "ixx_mm4": 364.9348262794284,
+          "izz_mm4": 16401.574314453257,
+          "ixz_mm4": -132.60228509281006,
+          "vertical_bending_i_mm4": 363.86277272684106,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.01022302591858262,
+          "enclosed_hole_areas_mm2": [
+            41.5605076110722,
+            46.318256077805465
+          ],
+          "torsion": {
+            "j_mm4": 1286.8347442814456,
+            "last_relative_change": 0.008768494602000833,
+            "refinements": [
+              {
+                "j_mm4": 1275.5511407725467,
+                "triangles": 695
+              },
+              {
+                "j_mm4": 1286.8347442814456,
+                "triangles": 2780
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -24,
+          "area_mm2": 110.62043780130924,
+          "centroid_xz_mm": [
+            21.355634625470515,
+            4.50000000000004
+          ],
+          "ixx_mm4": 393.97539962727126,
+          "izz_mm4": 16280.908410521364,
+          "ixz_mm4": -4.525505895950725e-11,
+          "vertical_bending_i_mm4": 393.97539962727126,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.008395963718201446,
+          "enclosed_hole_areas_mm2": [
+            41.56050761107006,
+            46.31825607780539
+          ],
+          "torsion": {
+            "j_mm4": 1463.628145528481,
+            "last_relative_change": 0.00706092746841173,
+            "refinements": [
+              {
+                "j_mm4": 1453.2935733521783,
+                "triangles": 673
+              },
+              {
+                "j_mm4": 1463.628145528481,
+                "triangles": 2692
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -29.35,
+          "area_mm2": 108.25387457367114,
+          "centroid_xz_mm": [
+            21.345586125580446,
+            4.499999999999994
+          ],
+          "ixx_mm4": 373.40823062673155,
+          "izz_mm4": 15394.61085338812,
+          "ixz_mm4": -3.102703279485771e-13,
+          "vertical_bending_i_mm4": 373.40823062673155,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.008724275293763824,
+          "enclosed_hole_areas_mm2": [
+            39.9235776232337,
+            44.41430183200887
+          ],
+          "torsion": {
+            "j_mm4": 1387.4336730451023,
+            "last_relative_change": 0.007194515511185272,
+            "refinements": [
+              {
+                "j_mm4": 1377.4517599636386,
+                "triangles": 677
+              },
+              {
+                "j_mm4": 1387.4336730451023,
+                "triangles": 2708
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -33,
+          "area_mm2": 106.65075828949972,
+          "centroid_xz_mm": [
+            21.338861447259745,
+            4.499999999999998
+          ],
+          "ixx_mm4": 359.80647121133927,
+          "izz_mm4": 14810.86404528624,
+          "ixz_mm4": -8.408089039827849e-14,
+          "vertical_bending_i_mm4": 359.80647121133927,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.00895910713495458,
+          "enclosed_hole_areas_mm2": [
+            38.8249440774974,
+            43.136940670708135
+          ],
+          "torsion": {
+            "j_mm4": 1337.1402000148291,
+            "last_relative_change": 0.007133447987937153,
+            "refinements": [
+              {
+                "j_mm4": 1327.6017799454435,
+                "triangles": 681
+              },
+              {
+                "j_mm4": 1337.1402000148291,
+                "triangles": 2724
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -38,
+          "area_mm2": 104.46978998499854,
+          "centroid_xz_mm": [
+            21.32982449224891,
+            4.499999999999998
+          ],
+          "ixx_mm4": 341.730244393326,
+          "izz_mm4": 14038.100779462186,
+          "ixz_mm4": -1.5039821240255455e-13,
+          "vertical_bending_i_mm4": 341.730244393326,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.009296029638536008,
+          "enclosed_hole_areas_mm2": [
+            37.34386334807071,
+            41.41556694893934
+          ],
+          "torsion": {
+            "j_mm4": 1270.157949026219,
+            "last_relative_change": 0.00721726666952774,
+            "refinements": [
+              {
+                "j_mm4": 1260.9908803956764,
+                "triangles": 673
+              },
+              {
+                "j_mm4": 1270.157949026219,
+                "triangles": 2692
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -65,
+          "area_mm2": 92.9938404346722,
+          "centroid_xz_mm": [
+            21.284661965796776,
+            4.499999999999999
+          ],
+          "ixx_mm4": 254.73364550037792,
+          "izz_mm4": 10369.765534592098,
+          "ixz_mm4": -8.194926219099821e-13,
+          "vertical_bending_i_mm4": 254.73364550037792,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.011478496142174919,
+          "enclosed_hole_areas_mm2": [
+            29.82340949332708,
+            32.68821313422349
+          ],
+          "torsion": {
+            "j_mm4": 947.3079273752539,
+            "last_relative_change": 0.008270772182161398,
+            "refinements": [
+              {
+                "j_mm4": 939.4729593215777,
+                "triangles": 598
+              },
+              {
+                "j_mm4": 947.3079273752539,
+                "triangles": 2392
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -72,
+          "area_mm2": 90.1015855419569,
+          "centroid_xz_mm": [
+            21.274000142519945,
+            4.499999999999999
+          ],
+          "ixx_mm4": 234.95400637258146,
+          "izz_mm4": 9548.162690744794,
+          "ixz_mm4": -1.0267342531733448e-12,
+          "vertical_bending_i_mm4": 234.95400637258146,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.01216589097949025,
+          "enclosed_hole_areas_mm2": [
+            28.00516328102109,
+            30.582046519430094
+          ],
+          "torsion": {
+            "j_mm4": 873.7768547533154,
+            "last_relative_change": 0.008792323208520386,
+            "refinements": [
+              {
+                "j_mm4": 866.0943262341999,
+                "triangles": 565
+              },
+              {
+                "j_mm4": 873.7768547533154,
+                "triangles": 2260
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -81.9,
+          "area_mm2": 86.06945224506543,
+          "centroid_xz_mm": [
+            21.25969512039548,
+            4.5
+          ],
+          "ixx_mm4": 208.81393673608542,
+          "izz_mm4": 8469.873148207993,
+          "ixz_mm4": -1.1433816856272945e-12,
+          "vertical_bending_i_mm4": 208.81393673608542,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.013244999775788593,
+          "enclosed_hole_areas_mm2": [
+            25.526086689408285,
+            27.7133284456589
+          ],
+          "torsion": {
+            "j_mm4": 776.6655036165012,
+            "last_relative_change": 0.009226850713679093,
+            "refinements": [
+              {
+                "j_mm4": 769.4993269601673,
+                "triangles": 563
+              },
+              {
+                "j_mm4": 776.6655036165012,
+                "triangles": 2252
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -82.5,
+          "area_mm2": 81.35401319228959,
+          "centroid_xz_mm": [
+            21.44209945192471,
+            4.614515408529279
+          ],
+          "ixx_mm4": 186.31461982802094,
+          "izz_mm4": 8299.671092249175,
+          "ixz_mm4": -34.221047308932846,
+          "vertical_bending_i_mm4": 186.17352025119388,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.015560621865477686,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 72.02222305512761,
+            "last_relative_change": 0.007011961937601438,
+            "refinements": [
+              {
+                "j_mm4": 63.08951337111189,
+                "triangles": 556
+              },
+              {
+                "j_mm4": 69.7070541244339,
+                "triangles": 2224
+              },
+              {
+                "j_mm4": 71.51720596840362,
+                "triangles": 8896
+              },
+              {
+                "j_mm4": 72.02222305512761,
+                "triangles": 35584
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -83.2,
+          "area_mm2": 78.30271810866246,
+          "centroid_xz_mm": [
+            21.565728767346847,
+            4.691746256432141
+          ],
+          "ixx_mm4": 170.69513103118496,
+          "izz_mm4": 8153.960353977422,
+          "ixz_mm4": -57.01343547341801,
+          "vertical_bending_i_mm4": 170.29648648505395,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017514707998374977,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 70.34647464957412,
+            "last_relative_change": 0.006839433008938286,
+            "refinements": [
+              {
+                "j_mm4": 61.88992697069021,
+                "triangles": 539
+              },
+              {
+                "j_mm4": 68.14750976633105,
+                "triangles": 2156
+              },
+              {
+                "j_mm4": 69.86534464879338,
+                "triangles": 8624
+              },
+              {
+                "j_mm4": 70.34647464957412,
+                "triangles": 34496
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -84,
+          "area_mm2": 77.13958587552591,
+          "centroid_xz_mm": [
+            21.605229506483813,
+            4.716320396353454
+          ],
+          "ixx_mm4": 164.54426588645535,
+          "izz_mm4": 8048.256320971967,
+          "ixz_mm4": -64.01506710239822,
+          "vertical_bending_i_mm4": 164.03509611691828,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.018290834299940925,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.40096788426389,
+            "last_relative_change": 0.006938368343327339,
+            "refinements": [
+              {
+                "j_mm4": 60.95834317412465,
+                "triangles": 536
+              },
+              {
+                "j_mm4": 67.20078134771101,
+                "triangles": 2144
+              },
+              {
+                "j_mm4": 68.91943840569944,
+                "triangles": 8576
+              },
+              {
+                "j_mm4": 69.40096788426389,
+                "triangles": 34304
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -84.8,
+          "area_mm2": 77.65960926538115,
+          "centroid_xz_mm": [
+            21.565796413053487,
+            4.69193293889123
+          ],
+          "ixx_mm4": 167.1764600825049,
+          "izz_mm4": 7990.626326144707,
+          "ixz_mm4": -56.58675268165965,
+          "vertical_bending_i_mm4": 166.77573297447103,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017802232969703832,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.18522303877585,
+            "last_relative_change": 0.006944332781782339,
+            "refinements": [
+              {
+                "j_mm4": 60.75553799190057,
+                "triangles": 535
+              },
+              {
+                "j_mm4": 66.99020386655855,
+                "triangles": 2140
+              },
+              {
+                "j_mm4": 68.70477782641275,
+                "triangles": 8560
+              },
+              {
+                "j_mm4": 69.18522303877585,
+                "triangles": 34240
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -85.5,
+          "area_mm2": 80.14633582533865,
+          "centroid_xz_mm": [
+            21.440539429734716,
+            4.614704923839747
+          ],
+          "ixx_mm4": 179.36850529811556,
+          "izz_mm4": 7993.2930797550935,
+          "ixz_mm4": -33.748851178329154,
+          "vertical_bending_i_mm4": 179.22601271783702,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.01600984333496217,
+          "enclosed_hole_areas_mm2": [],
+          "torsion": {
+            "j_mm4": 69.84901348845708,
+            "last_relative_change": 0.0070650790468928925,
+            "refinements": [
+              {
+                "j_mm4": 61.12822288083859,
+                "triangles": 558
+              },
+              {
+                "j_mm4": 67.58605985644546,
+                "triangles": 2232
+              },
+              {
+                "j_mm4": 69.35552468681364,
+                "triangles": 8928
+              },
+              {
+                "j_mm4": 69.84901348845708,
+                "triangles": 35712
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -86.1,
+          "area_mm2": 84.3795004252653,
+          "centroid_xz_mm": [
+            21.253907047397963,
+            4.499999999999997
+          ],
+          "ixx_mm4": 198.35367052222634,
+          "izz_mm4": 8040.838247606338,
+          "ixz_mm4": -1.2475946202054426e-12,
+          "vertical_bending_i_mm4": 198.35367052222634,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.013745245720998668,
+          "enclosed_hole_areas_mm2": [
+            24.507077789984983,
+            26.535232608293498
+          ],
+          "torsion": {
+            "j_mm4": 737.85083427789,
+            "last_relative_change": 0.009264235284709666,
+            "refinements": [
+              {
+                "j_mm4": 731.0152105441204,
+                "triangles": 567
+              },
+              {
+                "j_mm4": 737.85083427789,
+                "triangles": 2268
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -98,
+          "area_mm2": 79.65811158853195,
+          "centroid_xz_mm": [
+            21.238444041569586,
+            4.5
+          ],
+          "ixx_mm4": 170.67471359398138,
+          "izz_mm4": 6912.511448311686,
+          "ixz_mm4": -1.2582527612418441e-12,
+          "vertical_bending_i_mm4": 170.67471359398138,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.015321610959145592,
+          "enclosed_hole_areas_mm2": [
+            21.725744280397116,
+            23.323261342180036
+          ],
+          "torsion": {
+            "j_mm4": 635.0036131126838,
+            "last_relative_change": 0.009733975957254946,
+            "refinements": [
+              {
+                "j_mm4": 628.8225032098749,
+                "triangles": 555
+              },
+              {
+                "j_mm4": 635.0036131126838,
+                "triangles": 2220
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -112,
+          "area_mm2": 74.22997615315587,
+          "centroid_xz_mm": [
+            21.222090053414913,
+            4.4999999999999964
+          ],
+          "ixx_mm4": 141.6482716419959,
+          "izz_mm4": 5740.291663853788,
+          "ixz_mm4": -1.4252303041454675e-12,
+          "vertical_bending_i_mm4": 141.6482716419959,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.017535991456772742,
+          "enclosed_hole_areas_mm2": [
+            18.653932978484246,
+            19.782874521225143
+          ],
+          "torsion": {
+            "j_mm4": 527.1223534394022,
+            "last_relative_change": 0.010270472285137297,
+            "refinements": [
+              {
+                "j_mm4": 521.7085579175265,
+                "triangles": 535
+              },
+              {
+                "j_mm4": 527.1223534394022,
+                "triangles": 2140
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -125,
+          "area_mm2": 69.3119593906288,
+          "centroid_xz_mm": [
+            21.208769656385307,
+            4.500000000000003
+          ],
+          "ixx_mm4": 117.90876568663928,
+          "izz_mm4": 4790.023357212589,
+          "ixz_mm4": -1.6274389243638627e-12,
+          "vertical_bending_i_mm4": 117.90876568663928,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.020034441335959035,
+          "enclosed_hole_areas_mm2": [
+            15.995473241255352,
+            16.726148588097537
+          ],
+          "torsion": {
+            "j_mm4": 438.7103959174578,
+            "last_relative_change": 0.011450611767249036,
+            "refinements": [
+              {
+                "j_mm4": 433.68689349555086,
+                "triangles": 495
+              },
+              {
+                "j_mm4": 438.7103959174578,
+                "triangles": 1980
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -136,
+          "area_mm2": 65.24261815361668,
+          "centroid_xz_mm": [
+            21.198969561365463,
+            4.499999999999997
+          ],
+          "ixx_mm4": 100.08562072361852,
+          "izz_mm4": 4081.4141941369257,
+          "ixz_mm4": -1.6453505224944818e-12,
+          "vertical_bending_i_mm4": 100.08562072361852,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.022573209796179494,
+          "enclosed_hole_areas_mm2": [
+            13.89187405769192,
+            14.313263380676505
+          ],
+          "torsion": {
+            "j_mm4": 372.327203529416,
+            "last_relative_change": 0.01250562230668041,
+            "refinements": [
+              {
+                "j_mm4": 367.6710201475746,
+                "triangles": 467
+              },
+              {
+                "j_mm4": 372.327203529416,
+                "triangles": 1868
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -142,
+          "area_mm2": 63.058545173310996,
+          "centroid_xz_mm": [
+            21.194214428777425,
+            4.499999999999998
+          ],
+          "ixx_mm4": 91.19244206259476,
+          "izz_mm4": 3729.285109971817,
+          "ixz_mm4": -1.649051265909899e-12,
+          "vertical_bending_i_mm4": 91.19244206259476,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.024158596617705395,
+          "enclosed_hole_areas_mm2": [
+            12.800813928360606,
+            13.06420732113009
+          ],
+          "torsion": {
+            "j_mm4": 339.2405249376063,
+            "last_relative_change": 0.012924281336265378,
+            "refinements": [
+              {
+                "j_mm4": 334.85608495265035,
+                "triangles": 461
+              },
+              {
+                "j_mm4": 339.2405249376063,
+                "triangles": 1844
+              }
+            ],
+            "converged": true
+          }
+        },
+        {
+          "y_mm": -144.5,
+          "area_mm2": 62.15592470118948,
+          "centroid_xz_mm": [
+            21.192359243338537,
+            4.500000000000002
+          ],
+          "ixx_mm4": 87.65334240140909,
+          "izz_mm4": 3589.3991353554215,
+          "ixz_mm4": -1.7331321563081776e-12,
+          "vertical_bending_i_mm4": 87.65334240140909,
+          "max_skin_stress_per_n_mm_moment_per_mm3": 0.02486700724780059,
+          "enclosed_hole_areas_mm2": [
+            12.357946709297112,
+            12.557738784756877
+          ],
+          "torsion": {
+            "j_mm4": 326.06163026168986,
+            "last_relative_change": 0.01320525522438794,
+            "refinements": [
+              {
+                "j_mm4": 321.7559032152042,
+                "triangles": 465
+              },
+              {
+                "j_mm4": 326.06163026168986,
+                "triangles": 1860
+              }
+            ],
+            "converged": true
+          }
+        }
+      ],
+      "load_cases": [
+        {
+          "load_factor_g": 2,
+          "total_vertical_elliptical_lift_n": 1.96133,
+          "root_shear_n": 0.9002062756972538,
+          "root_bending_moment_n_mm": 51.55709446342544,
+          "root_torque_about_local_outboard_axis_n_mm": -5.236995456226314,
+          "root_skin_normal_stress_mpa_abs": 0.3083346028075596,
+          "peak_skin_normal_stress_mpa_abs": 0.8951681018884028,
+          "peak_skin_stress_y_abs_mm": 22.5,
+          "tip_bending_deflection_up_mm": 0.4212186736522619,
+          "tip_twist_about_local_outboard_axis_deg": -0.0355183993820467
+        },
+        {
+          "load_factor_g": 3,
+          "total_vertical_elliptical_lift_n": 2.941995,
+          "root_shear_n": 1.3503094135458806,
+          "root_bending_moment_n_mm": 77.33564169513816,
+          "root_torque_about_local_outboard_axis_n_mm": -7.855493184339471,
+          "root_skin_normal_stress_mpa_abs": 0.4625019042113394,
+          "peak_skin_normal_stress_mpa_abs": 1.3427521528326043,
+          "peak_skin_stress_y_abs_mm": 22.5,
+          "tip_bending_deflection_up_mm": 0.6318280104783931,
+          "tip_twist_about_local_outboard_axis_deg": -0.05327759907307004
+        }
+      ]
+    }
+  }
+}

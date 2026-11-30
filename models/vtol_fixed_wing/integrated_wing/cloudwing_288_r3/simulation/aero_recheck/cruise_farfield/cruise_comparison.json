@@ -1,0 +1,769 @@
+{
+  "status": "completed",
+  "case": "Cloudwing 288 PA12 printed assembly",
+  "source": {
+    "source_stl": "frame_pa12.stl",
+    "source_stl_sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+    "verified_input_sha256": {
+      "cloudwing_288_r3.gasm": "1004bc10987f2ba42f89e53f15dcb880662709d359999bdc1c73391f5256f7a0",
+      "control_check.json": "09ba5fdb3bd9e3ab6c4a657807911bbfc8dc0186a62e6823d3bf5bfcae27b176",
+      "frame_pa12.stl": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+      "aileron_left_pa12.stl": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+      "aileron_right_pa12.stl": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+      "elevator_left_pa12.stl": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+      "elevator_right_pa12.stl": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+      "rudder_pa12.stl": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6"
+    },
+    "assembly_parts": [
+      "frame",
+      "aileron_left",
+      "aileron_right",
+      "elevator_left",
+      "elevator_right",
+      "rudder"
+    ],
+    "parts": {
+      "frame": {
+        "stl": "frame_pa12.stl",
+        "sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+        "triangle_count": 134634
+      },
+      "aileron_left": {
+        "stl": "aileron_left_pa12.stl",
+        "sha256": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+        "triangle_count": 3082
+      },
+      "aileron_right": {
+        "stl": "aileron_right_pa12.stl",
+        "sha256": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+        "triangle_count": 3144
+      },
+      "elevator_left": {
+        "stl": "elevator_left_pa12.stl",
+        "sha256": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+        "triangle_count": 2428
+      },
+      "elevator_right": {
+        "stl": "elevator_right_pa12.stl",
+        "sha256": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+        "triangle_count": 2450
+      },
+      "rudder": {
+        "stl": "rudder_pa12.stl",
+        "sha256": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6",
+        "triangle_count": 2474
+      }
+    },
+    "elevator_deg_trailing_edge_up": 4.521875369352189,
+    "stl_volume_mm3": 108583.07610646989,
+    "stl_bounds_mm": [
+      [
+        -53.4,
+        -144.0,
+        -26.0
+      ],
+      [
+        165.99999389648437,
+        144.0,
+        47.19999694824219
+      ]
+    ],
+    "stl_to_model_mm": [
+      -53.4,
+      -144.0,
+      -26.0
+    ],
+    "bare_frame_center_of_mass_mm": [
+      44.90698463617066,
+      -0.0013194502798219033,
+      5.389861053445122
+    ],
+    "lift_rotor_centers_xyz_mm": [
+      [
+        -14.5,
+        -65.0,
+        15.5
+      ],
+      [
+        -14.5,
+        65.0,
+        15.5
+      ],
+      [
+        101.7,
+        -65.0,
+        15.5
+      ],
+      [
+        101.7,
+        65.0,
+        15.5
+      ]
+    ],
+    "powder_ports": [
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          34.84315546060516,
+          -36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 33.343472204663264
+      },
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          37.43540480012014,
+          -48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 28.99158407834576
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          40.816557811307845,
+          -77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.529471147602607
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          43.030806443315356,
+          -113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 19.718208422127542
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          131.40495771239534,
+          -20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 23.703690977281546
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          134.8631412701931,
+          -37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 18.01497981719458
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          34.84315546060516,
+          36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 33.343472204663264
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          37.43540480012014,
+          48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 28.991584078345763
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          40.816557811307845,
+          77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.529471147602614
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          43.030806443315356,
+          113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 19.718208422127542
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          131.40495771239534,
+          20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 23.703690977281546
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          134.8631412701931,
+          37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 18.014979817194575
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          61.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 113.52937068114262
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          110.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 81.44569889700438
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          142.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 77.32616605330806
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          15.63,
+          -0.42
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 57.362970913174024
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          31.58,
+          0.38
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 79.87885909992129
+      }
+    ],
+    "loaded_components": [
+      {
+        "name": "frame",
+        "mass_g": 109.66890135122956,
+        "center_mm": [
+          44.90698998918219,
+          -0.0013192927656419193,
+          5.389861369652064
+        ]
+      },
+      {
+        "name": "aileron_left",
+        "mass_g": 1.5273338476910208,
+        "center_mm": [
+          57.48805729940962,
+          -110.09036171084729,
+          6.961455485142887
+        ]
+      },
+      {
+        "name": "aileron_right",
+        "mass_g": 1.5273338476910197,
+        "center_mm": [
+          57.48805729940966,
+          110.09036171084736,
+          6.961455485142895
+        ]
+      },
+      {
+        "name": "elevator_left",
+        "mass_g": 1.1192281762790255,
+        "center_mm": [
+          150.88334221400115,
+          -29.2209105678678,
+          11.798318566359747
+        ]
+      },
+      {
+        "name": "elevator_right",
+        "mass_g": 1.1192281762790317,
+        "center_mm": [
+          150.88334221400032,
+          29.22091056786763,
+          11.79831856635968
+        ]
+      },
+      {
+        "name": "rudder",
+        "mass_g": 0.5875990200991082,
+        "center_mm": [
+          151.98230957711553,
+          -0.19302691120844448,
+          28.665235385175063
+        ]
+      },
+      {
+        "name": "front_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "front_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "tail_motor",
+        "mass_g": 4.5,
+        "center_mm": [
+          171.0,
+          0.0,
+          12.6
+        ]
+      },
+      {
+        "name": "battery",
+        "mass_g": 40.0,
+        "center_mm": [
+          -20.1,
+          0.0,
+          -1.2000000000000002
+        ]
+      },
+      {
+        "name": "flight_electronics",
+        "mass_g": 6.0,
+        "center_mm": [
+          22.75,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "pins_and_links",
+        "mass_g": 2.0,
+        "center_mm": [
+          76.0,
+          0.0,
+          4.0
+        ]
+      },
+      {
+        "name": "aileron_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          -88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "aileron_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "elevator_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          -15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "elevator_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "rudder_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          48.5,
+          0.0,
+          -12.9
+        ]
+      }
+    ],
+    "design_folder": "cloudwing_288_r3",
+    "triangle_count": 148212,
+    "envelope_xyz_mm": [
+      219.39999389648438,
+      288.0,
+      73.19999694824219
+    ],
+    "powder_port_count": 17,
+    "powder_port_diameters_mm": [
+      4.44,
+      4.96,
+      5.2
+    ],
+    "example_loaded_mass_g": 192.14962441926875
+  },
+  "mesh_mm": [
+    3.0
+  ],
+  "speed_m_s": 20.0,
+  "alpha_deg": 6.885465476571254,
+  "wall_model": "retained",
+  "crossflow_pad_scale": 1.6,
+  "elevator_deg_trailing_edge_up": 4.521875369352189,
+  "axes": {
+    "model": "X aft, Y span, Z up",
+    "freestream_unit_xyz": [
+      0.9927877857338951,
+      0.0,
+      0.11988499696621573
+    ],
+    "lift_unit_xyz": [
+      -0.11988499696621573,
+      0.0,
+      0.9927877857338951
+    ],
+    "drag": "positive along freestream",
+    "nose_up": "+My",
+    "positive_alpha": "nose up; incoming flow has a positive model Z component"
+  },
+  "moment_reference": {
+    "type": "example loaded CG",
+    "xyz_mm": [
+      35.19006409248552,
+      -0.0013432647231423512,
+      4.077961618526666
+    ]
+  },
+  "runs": [
+    {
+      "status": "completed",
+      "method": "D3Q19 regularized lattice Boltzmann, Smagorinsky subgrid viscosity; volumetric Cartesian flow",
+      "device": "Intel(R) Graphics",
+      "shape_xyz": [
+        148,
+        145,
+        79
+      ],
+      "dx_mm": 3.0,
+      "origin_xyz_mm": [
+        -145.5,
+        -217.5,
+        -100.5
+      ],
+      "solid_cells": 5022,
+      "solid_sha256": "8205ce8ac369eee6eb7b666654e63d3d1d19beea86a1fc7c0b1b8f8242cf11dd",
+      "mu_Pa_s": 1.81e-05,
+      "rho_kg_m3": 1.225,
+      "speed_m_s": 20.0,
+      "alpha_deg": 6.885465476571254,
+      "Cs": 0.16,
+      "tau0": 0.5000738775510204,
+      "lattice_speed": 0.1,
+      "warmup_s": 0.09000000000000001,
+      "average_s": 0.09000000000000001,
+      "dt_s": 1.5000000000000002e-05,
+      "warmup_steps": 6000,
+      "average_steps": 6000,
+      "sample_stride": 16,
+      "samples": 375,
+      "maximum_diagnostic_mach": 0.2620423863819041,
+      "loads": {
+        "drag_N": {
+          "mean": 0.6206217461935676,
+          "rms_about_mean": 0.16183827614870122,
+          "first_half_mean": 0.5140891681757994,
+          "second_half_mean": 0.7277240171419121
+        },
+        "lift_N": {
+          "mean": -0.8319620641263404,
+          "rms_about_mean": 0.7297422877813541,
+          "first_half_mean": -1.392945380824517,
+          "second_half_mean": -0.2679788366436817
+        },
+        "nose_up_Nm": {
+          "mean": -0.01906378319369382,
+          "rms_about_mean": 0.06309144601410226,
+          "first_half_mean": 0.02531827037920845,
+          "second_half_mean": -0.06368317395147792
+        },
+        "Fx_N": {
+          "mean": 0.7158854587226666,
+          "rms_about_mean": 0.10222685917086083,
+          "first_half_mean": 0.6773746997127661,
+          "second_half_mean": 0.7546021576203209
+        },
+        "Fy_N": {
+          "mean": -0.00020289954396346605,
+          "rms_about_mean": 0.06764927261290618,
+          "first_half_mean": 0.026347336775000004,
+          "second_half_mean": -0.026895115736290377
+        },
+        "Fz_N": {
+          "mean": -0.7515585394354747,
+          "rms_about_mean": 0.7404492579542561,
+          "first_half_mean": -1.3212675820851063,
+          "second_half_mean": -0.17880292436525666
+        },
+        "Mx_Nm": {
+          "mean": -0.005149531053844532,
+          "rms_about_mean": 0.028515551030247277,
+          "first_half_mean": 0.016820107857842024,
+          "second_half_mean": -0.027236654665593583
+        },
+        "My_Nm": {
+          "mean": -0.019063783193973335,
+          "rms_about_mean": 0.06309144601281959,
+          "first_half_mean": 0.025318270378776597,
+          "second_half_mean": -0.06368317395160428
+        },
+        "Mz_Nm": {
+          "mean": -0.0011753212161157334,
+          "rms_about_mean": 0.008147643636004695,
+          "first_half_mean": -0.0011539674120984041,
+          "second_half_mean": -0.001196789211598396
+        }
+      },
+      "sampled_slice_xyz_mm": [
+        207.0,
+        51.0,
+        12.0
+      ],
+      "wall_seconds": 381.45129769993946,
+      "boundary": "equilibrium farfield sides and inlet, previous-step zero-gradient outlet, stationary halfway bounce-back solids",
+      "constraints": "Under-resolved Cartesian body and boundary layers, fixed geometry only; no rotating propellers, transition or full-aircraft trim claim.",
+      "moment_reference_xyz_mm": [
+        35.19006409248552,
+        -0.0013432647231423512,
+        4.077961618526666
+      ],
+      "directory": "cruise_3mm",
+      "files": {
+        "history": "history.csv",
+        "slices": "slices.npz",
+        "diagnostics": "diagnostics.csv",
+        "masks": "masks.npz",
+        "summary": "summary.json"
+      },
+      "source_stl_sha256": "1f274bb7b3a6248f12bc239419385e78c7e9315e17414997460ac0a5fefe3f16",
+      "engine_sha256": "eaf60ece6f6a01a31d3d6091513f51b083fed7d630fa13d73a81dc9d8e18209c",
+      "cell_count": 1695340,
+      "bounds_xyz_mm": [
+        [
+          -145.5,
+          -217.5,
+          -100.5
+        ],
+        [
+          298.5,
+          217.5,
+          136.5
+        ]
+      ],
+      "thin_mask": {
+        "per_part": [
+          {
+            "part_id": 0,
+            "label": "0",
+            "ray_axis": "z",
+            "center_cells": 3809,
+            "added_thin_cells": 905,
+            "solid_cells_before_union": 4714
+          },
+          {
+            "part_id": 1,
+            "label": "1",
+            "ray_axis": "z",
+            "center_cells": 61,
+            "added_thin_cells": 22,
+            "solid_cells_before_union": 83
+          },
+          {
+            "part_id": 2,
+            "label": "2",
+            "ray_axis": "z",
+            "center_cells": 61,
+            "added_thin_cells": 22,
+            "solid_cells_before_union": 83
+          },
+          {
+            "part_id": 3,
+            "label": "3",
+            "ray_axis": "z",
+            "center_cells": 44,
+            "added_thin_cells": 12,
+            "solid_cells_before_union": 56
+          },
+          {
+            "part_id": 4,
+            "label": "4",
+            "ray_axis": "z",
+            "center_cells": 44,
+            "added_thin_cells": 12,
+            "solid_cells_before_union": 56
+          },
+          {
+            "part_id": 5,
+            "label": "5",
+            "ray_axis": "y",
+            "center_cells": 28,
+            "added_thin_cells": 2,
+            "solid_cells_before_union": 30
+          }
+        ],
+        "center_cells": 4047,
+        "added_thin_cells": 975,
+        "solid_cells_before_union": 5022,
+        "method": "Closed STL ray crossings paired along each part\u2019s thinnest axis; each missed subcell interval gets its midpoint voxel.",
+        "has_y_zero_cell_row": true,
+        "added_thin_sha256": "c4f42b565b8b2ddccc1f9c018640c6af8f0a18a002edfda5dd7a03b038ee71d0",
+        "retained_voxel_volume_mm3": 135594.0,
+        "retained_voxel_volume_over_stl": 1.1852044879264076,
+        "original_nominal_1_mm_wing_skin_in_cells": 0.3333333333333333,
+        "powder_port_nominal_diameter_in_cells": [
+          1.4800000000000002,
+          1.6533333333333333,
+          1.7333333333333334
+        ],
+        "upper_region_min_z_mm": 25.971997833251955,
+        "upper_region_solid_cells": 56,
+        "upper_region_y_zero_solid_cells": 54,
+        "y_mirror_mismatch_cells": 16
+      },
+      "wall_model": "retained",
+      "center_phase_xyz_cells": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_clearance_low_xyz_mm": [
+        92.1,
+        73.5,
+        74.5
+      ],
+      "mesh_clearance_high_xyz_mm": [
+        132.50000610351563,
+        73.5,
+        89.30000305175781
+      ],
+      "domain_freestream_x_transit_s": 0.022361274301525746,
+      "warmup_x_transits": 4.024815347569846,
+      "average_x_transits": 4.024815347569846
+    }
+  ],
+  "preview": "flow_preview.png",
+  "loads": {
+    "drag_N": {
+      "time_windows": [
+        {
+          "dx_mm": 3.0,
+          "first_half_mean": 0.5140891681757994,
+          "second_half_mean": 0.7277240171419121,
+          "delta_N": 0.21363484896611273,
+          "relative_change": 0.3442271404061976,
+          "within_limit": false
+        }
+      ],
+      "grid_pairs": [],
+      "within_screening_limits": null
+    },
+    "lift_N": {
+      "time_windows": [
+        {
+          "dx_mm": 3.0,
+          "first_half_mean": -1.392945380824517,
+          "second_half_mean": -0.2679788366436817,
+          "delta_N": 1.1249665441808352,
+          "relative_change": 1.3521849044429501,
+          "within_limit": false
+        }
+      ],
+      "grid_pairs": [],
+      "within_screening_limits": null
+    },
+    "nose_up_Nm": {
+      "time_windows": [
+        {
+          "dx_mm": 3.0,
+          "first_half_mean": 0.02531827037920845,
+          "second_half_mean": -0.06368317395147792,
+          "delta_Nm": -0.08900144433068637,
+          "relative_change": 4.668613959065978,
+          "within_limit": false
+        }
+      ],
+      "grid_pairs": [],
+      "within_screening_limits": null
+    }
+  },
+  "within_screening_limits": null,
+  "window_coverage": [
+    {
+      "dx_mm": 3.0,
+      "within_limits": true
+    }
+  ],
+  "physical_checks": {
+    "positive_mean_drag": [
+      {
+        "dx_mm": 3.0,
+        "drag_N": 0.6206217461935676,
+        "within_limits": true
+      }
+    ]
+  },
+  "screening_limits": {
+    "grid_relative_change": 0.15,
+    "half_window_relative_change": 0.1,
+    "force_denominator_floor_N": 0.01,
+    "rule": "Absolute delta divided by fine-grid mean magnitude or the run mean magnitude for time halves, with a dimensional denominator floor. Time checked on each grid.",
+    "moment_denominator_floor_Nm": 0.0005,
+    "minimum_warmup_x_transits": 3.0,
+    "minimum_average_x_transits": 2.0
+  },
+  "limitations": [
+    "Fixed print geometry only: no rotating propellers, motor bodies, installed equipment or full-aircraft trim.",
+    "Halfway bounce-back at lattice links. Wall positions, thin skins, powder ports and internal channels are under-resolved; nominal port diameters do not prove lattice flow-through.",
+    "Grid and time-window comparisons are screening, not uncertainty bounds or a convergence proof. Farfield placement sensitivity, boundary-layer resolution and transition are not validated."
+  ]
+}

@@ -1,0 +1,956 @@
+{
+  "source_stl": "carrera_open_frame_pa12.stl",
+  "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "stl_to_model_mm": [
+    -46.0,
+    -145.0,
+    -26.0
+  ],
+  "stl_volume_mm3": 82275.06296003574,
+  "stl_bounds_mm": [
+    [
+      -46.0,
+      -145.0,
+      -26.0
+    ],
+    [
+      166.0,
+      145.0,
+      39.0
+    ]
+  ],
+  "bare_frame_center_of_mass_mm": [
+    41.933918204601234,
+    0.000998840973058031,
+    4.328170733136712
+  ],
+  "mass_g": 125.0,
+  "PA12_E_MPa": 1500.0,
+  "PA12_nu": 0.39,
+  "PA12_density_g_cm3": 1.01,
+  "cases": [
+    {
+      "total_applied_force_N": [
+        0.0,
+        0.0,
+        -3.6774937499997145
+      ],
+      "fixture_reactions_N": {
+        "front_left": [
+          -5.9750493441868e-09,
+          -4.1121071492344896e-08,
+          3.6774938062233993
+        ]
+      },
+      "relative_force_balance_error": 1.9011902639823996e-08,
+      "relative_moment_balance_error": 1.1831972064842375e-08,
+      "relative_free_residual": 4.121286190528299e-08,
+      "cg_iterations": null,
+      "max_displacement_mm": 11.189873649361846,
+      "observed_patch": "equipment_front_crossbar",
+      "observed_patch_displacement_xyz_mm": [
+        0.03072538744647569,
+        0.6057270791469794,
+        -1.6428258533946545
+      ],
+      "whole_frame_peak_von_mises_MPa": 15.468685437319856,
+      "peak_centroid_xyz_mm": [
+        -15.1406,
+        -32.17500000000001,
+        -16.948100000000004
+      ],
+      "target_zone_p95_von_mises_MPa": 2.8959682741027613,
+      "target_zone_peak_von_mises_MPa": 6.983328719233543,
+      "target_zone_peak_centroid_xyz_mm": [
+        -19.690600000000003,
+        -32.33750000000001,
+        -7.523100000000001
+      ],
+      "case": "front_left_first_3g",
+      "solver": "CHOLMOD sparse Cholesky with spatial nested dissection",
+      "mesh": {
+        "method": "Center-sampled STL; conforming local block refinement around the upper left-front leg",
+        "voxel_count": 37539,
+        "detached_voxels_discarded": 0,
+        "detached_volume_mm3": 0.0,
+        "grid_volume_mm3": 82484.991875,
+        "refine_divisions": 2,
+        "local_spacing_mm": 0.65,
+        "grid_origin_mm": [
+          -48.7781,
+          -148.20000000000002,
+          -29.2981
+        ],
+        "regional_column_volume_l1_error": 0.034702692788164076,
+        "grid_centroid_mm": [
+          41.606412077370514,
+          -0.006988979707192442,
+          4.398714353014499
+        ],
+        "fine_voxels": 6043,
+        "transition_voxels": 183,
+        "refinement_box_mm": [
+          [
+            -22.778100000000002,
+            -36.40000000000002,
+            -16.2981
+          ],
+          [
+            -11.0781,
+            -22.10000000000001,
+            5.8019
+          ]
+        ],
+        "source_stl": "carrera_open_frame_pa12.stl",
+        "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+        "stl_to_model_mm": [
+          -46.0,
+          -145.0,
+          -26.0
+        ],
+        "stl_volume_mm3": 82275.06296003574,
+        "stl_bounds_mm": [
+          [
+            -46.0,
+            -145.0,
+            -26.0
+          ],
+          [
+            166.0,
+            145.0,
+            39.0
+          ]
+        ],
+        "bare_frame_center_of_mass_mm": [
+          41.933918204601234,
+          0.000998840973058031,
+          4.328170733136712
+        ],
+        "mass_g": 125.0,
+        "PA12_E_MPa": 1500.0,
+        "PA12_nu": 0.39,
+        "PA12_density_g_cm3": 1.01,
+        "nodes": 69805,
+        "tets": 261114,
+        "base_spacing_mm": 1.3,
+        "relative_volume_error": 0.0025515497334380743,
+        "integrated_tet_volume_mm3": 82484.99187500002,
+        "minimum_mean_ratio": 0.6872296635790199,
+        "junction_tets": 25422,
+        "junction_volume_mm3": 1163.5861250000003,
+        "root_zone_mm": [
+          [
+            -22.4,
+            -35.0,
+            -8.0
+          ],
+          [
+            -11.5,
+            -22.8,
+            5.4
+          ]
+        ],
+        "front_left_support_area_mm2": 64.21999999999997,
+        "patches": {
+          "front_left": {
+            "area_mm2": 64.21999999999997,
+            "reference_stl_area_mm2": 65.31243345802066,
+            "relative_area_error": 0.016726270943844934,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              -16.9281,
+              -36.7421052631579,
+              -25.398099999999996
+            ],
+            "centroid_shift_mm": 0.6587585567521895,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "front_right": {
+            "area_mm2": 64.21999999999991,
+            "reference_stl_area_mm2": 65.31240573385729,
+            "relative_area_error": 0.016725853558492987,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              -16.928099999999997,
+              36.74210526315789,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.6587585567519604,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "rear_left": {
+            "area_mm2": 64.21999999999996,
+            "reference_stl_area_mm2": 65.312412779429,
+            "relative_area_error": 0.01672595962911827,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              51.971900000000005,
+              -36.742105263157896,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.655425751165496,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "rear_right": {
+            "area_mm2": 64.2199999999999,
+            "reference_stl_area_mm2": 65.31238505523652,
+            "relative_area_error": 0.016725542243063996,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              51.97190000000002,
+              36.74210526315788,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.6554257511655049,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "front_left_lift_motor": {
+            "area_mm2": 155.47999999999993,
+            "reference_stl_area_mm2": 148.6822878081584,
+            "relative_area_error": 0.04571971747308923,
+            "facets": 184,
+            "nodes": 122,
+            "centroid_model_mm": [
+              -18.03027391304347,
+              -52.00000000000002,
+              11.001899999999996
+            ],
+            "centroid_shift_mm": 0.20416137913963253,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "front_right_lift_motor": {
+            "area_mm2": 155.48000000000016,
+            "reference_stl_area_mm2": 148.68530340353027,
+            "relative_area_error": 0.04569850846676604,
+            "facets": 184,
+            "nodes": 122,
+            "centroid_model_mm": [
+              -18.030273913043473,
+              51.999999999999986,
+              11.001899999999996
+            ],
+            "centroid_shift_mm": 0.20416070460453814,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "rear_left_lift_motor": {
+            "area_mm2": 155.48000000000002,
+            "reference_stl_area_mm2": 148.71592208530637,
+            "relative_area_error": 0.045483212690660135,
+            "facets": 184,
+            "nodes": 120,
+            "centroid_model_mm": [
+              50.86972608695652,
+              -52.000000000000014,
+              11.001899999999997
+            ],
+            "centroid_shift_mm": 0.24034534969372248,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "rear_right_lift_motor": {
+            "area_mm2": 155.48000000000016,
+            "reference_stl_area_mm2": 148.71647915948415,
+            "relative_area_error": 0.04547929643535187,
+            "facets": 184,
+            "nodes": 120,
+            "centroid_model_mm": [
+              50.86972608695655,
+              51.999999999999986,
+              11.001899999999997
+            ],
+            "centroid_shift_mm": 0.24033866468500054,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "equipment_front_crossbar": {
+            "area_mm2": 158.43999999999994,
+            "reference_stl_area_mm2": 160.00000000000006,
+            "relative_area_error": 0.009750000000000703,
+            "facets": 211,
+            "nodes": 151,
+            "centroid_model_mm": [
+              -11.005630926533696,
+              -5.547961876716536e-15,
+              -2.1665997412269644
+            ],
+            "centroid_shift_mm": 0.36306214220345434,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -2.48,
+            "mesh_plane_coordinate_mm": null,
+            "area_definition": "XY projection of the upper crossbar bearing surface"
+          },
+          "equipment_rear_crossbar": {
+            "area_mm2": 158.43999999999994,
+            "reference_stl_area_mm2": 160.00000000000003,
+            "relative_area_error": 0.009750000000000592,
+            "facets": 238,
+            "nodes": 174,
+            "centroid_model_mm": [
+              34.99929207270892,
+              -5.365117380069145e-15,
+              -2.116251981822773
+            ],
+            "centroid_shift_mm": 0.4132600343079603,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -2.48,
+            "mesh_plane_coordinate_mm": null,
+            "area_definition": "XY projection of the upper crossbar bearing surface"
+          },
+          "pusher_motor": {
+            "area_mm2": 158.86000000000007,
+            "reference_stl_area_mm2": 156.12954316558898,
+            "relative_area_error": 0.017488405967570175,
+            "facets": 188,
+            "nodes": 129,
+            "centroid_model_mm": [
+              165.72190000000012,
+              -1.0829671402235564e-14,
+              12.619985106382979
+            ],
+            "centroid_shift_mm": 0.2788176135264706,
+            "normal_axis": "x",
+            "nominal_plane_coordinate_mm": 166.0,
+            "mesh_plane_coordinate_mm": 165.7219,
+            "area_definition": "planar interface area"
+          }
+        },
+        "mass_distribution": {
+          "printed_structure_mass_g": 83.09781358963609,
+          "equipment_mass_g": 23.902186410363903,
+          "unscaled_FEA_volume_mass_g": 83.30984179375002,
+          "FEA_mass_scale": 0.9974549441032569,
+          "total_nodal_mass_g": 124.99999999999999,
+          "aircraft_cg_model_mm": [
+            39.48416374939223,
+            -0.004646151463226314,
+            4.176651966824884
+          ],
+          "method": "Volume-lumped PA12 mass scaled to the verified STL mass; area-lumped motors and equal equipment mass on each crossbar.",
+          "components": {
+            "printed_frame": {
+              "mass_g": 83.09781358963609,
+              "centroid_model_mm": [
+                41.6064120773747,
+                -0.0069889797073531545,
+                4.398714353015547
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -2.4447335209164143
+              ]
+            },
+            "front_left_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                -18.03027391304347,
+                -52.00000000000002,
+                11.001899999999996
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "front_right_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                -18.030273913043473,
+                51.999999999999986,
+                11.001899999999996
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "rear_left_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                50.86972608695652,
+                -52.000000000000014,
+                11.001899999999997
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "rear_right_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                50.86972608695655,
+                51.999999999999986,
+                11.001899999999997
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "pusher_motor": {
+              "mass_g": 6.0,
+              "centroid_model_mm": [
+                165.72190000000012,
+                -1.0829671402235564e-14,
+                12.619985106382979
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.1765197
+              ]
+            },
+            "equipment_front_crossbar": {
+              "mass_g": 11.951093205181952,
+              "centroid_model_mm": [
+                -11.005630926533696,
+                -5.547961876716536e-15,
+                -2.1665997412269644
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.3516005645417928
+              ]
+            },
+            "equipment_rear_crossbar": {
+              "mass_g": 11.951093205181952,
+              "centroid_model_mm": [
+                34.99929207270892,
+                -5.365117380069145e-15,
+                -2.116251981822773
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.3516005645417928
+              ]
+            }
+          }
+        },
+        "mesh_and_assembly_seconds": 76.01110929995775
+      },
+      "max_displacement_xyz_mm": [
+        155.3219,
+        49.39999999999998,
+        14.901900000000001
+      ],
+      "crossbar_displacements_xyz_mm": {
+        "equipment_front_crossbar": [
+          0.03072538744647569,
+          0.6057270791469794,
+          -1.6428258533946545
+        ],
+        "equipment_rear_crossbar": [
+          0.030507544636261184,
+          1.1170564578136564,
+          -3.342866973156544
+        ]
+      },
+      "solve_seconds": 27.604331200011075,
+      "fields": "left_front_static_div2_fields.npz"
+    },
+    {
+      "total_applied_force_N": [
+        0.0,
+        0.0,
+        -3.6774937500019944
+      ],
+      "fixture_reactions_N": {
+        "front_left": [
+          -7.656982603521101e-09,
+          -4.040599560495295e-08,
+          3.6774938072694106
+        ]
+      },
+      "relative_force_balance_error": 1.9168659638443806e-08,
+      "relative_moment_balance_error": 1.2424122632006353e-08,
+      "relative_free_residual": 4.249954675784543e-08,
+      "cg_iterations": null,
+      "max_displacement_mm": 11.261247617347111,
+      "observed_patch": "equipment_front_crossbar",
+      "observed_patch_displacement_xyz_mm": [
+        0.023147836813182814,
+        0.6027328402475156,
+        -1.6397777662129178
+      ],
+      "whole_frame_peak_von_mises_MPa": 17.25011300212021,
+      "peak_centroid_xyz_mm": [
+        -15.6281,
+        -31.741666666666674,
+        -16.189766666666667
+      ],
+      "target_zone_p95_von_mises_MPa": 3.025614910864923,
+      "target_zone_peak_von_mises_MPa": 7.609599649795723,
+      "target_zone_peak_centroid_xyz_mm": [
+        -20.71976666666667,
+        -32.39166666666668,
+        -7.8481000000000005
+      ],
+      "case": "front_left_first_3g",
+      "solver": "CHOLMOD sparse Cholesky with spatial nested dissection",
+      "mesh": {
+        "method": "Center-sampled STL; conforming local block refinement around the upper left-front leg",
+        "voxel_count": 37539,
+        "detached_voxels_discarded": 0,
+        "detached_volume_mm3": 0.0,
+        "grid_volume_mm3": 82481.32003703703,
+        "refine_divisions": 3,
+        "local_spacing_mm": 0.43333333333333335,
+        "grid_origin_mm": [
+          -48.7781,
+          -148.20000000000002,
+          -29.2981
+        ],
+        "regional_column_volume_l1_error": 0.034702692788164076,
+        "grid_centroid_mm": [
+          41.60897251560592,
+          -0.005879576146746044,
+          4.398463962223402
+        ],
+        "fine_voxels": 20350,
+        "transition_voxels": 183,
+        "refinement_box_mm": [
+          [
+            -22.778100000000002,
+            -36.40000000000002,
+            -16.2981
+          ],
+          [
+            -11.0781,
+            -22.10000000000001,
+            5.8019
+          ]
+        ],
+        "source_stl": "carrera_open_frame_pa12.stl",
+        "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+        "stl_to_model_mm": [
+          -46.0,
+          -145.0,
+          -26.0
+        ],
+        "stl_volume_mm3": 82275.06296003574,
+        "stl_bounds_mm": [
+          [
+            -46.0,
+            -145.0,
+            -26.0
+          ],
+          [
+            166.0,
+            145.0,
+            39.0
+          ]
+        ],
+        "bare_frame_center_of_mass_mm": [
+          41.933918204601234,
+          0.000998840973058031,
+          4.328170733136712
+        ],
+        "mass_g": 125.0,
+        "PA12_E_MPa": 1500.0,
+        "PA12_nu": 0.39,
+        "PA12_density_g_cm3": 1.01,
+        "nodes": 86122,
+        "tets": 349252,
+        "base_spacing_mm": 1.3,
+        "relative_volume_error": 0.0025069209257424507,
+        "integrated_tet_volume_mm3": 82481.32003703696,
+        "minimum_mean_ratio": 0.4891744072436443,
+        "junction_tets": 86190,
+        "junction_volume_mm3": 1168.8853703703708,
+        "root_zone_mm": [
+          [
+            -22.4,
+            -35.0,
+            -8.0
+          ],
+          [
+            -11.5,
+            -22.8,
+            5.4
+          ]
+        ],
+        "front_left_support_area_mm2": 64.21999999999997,
+        "patches": {
+          "front_left": {
+            "area_mm2": 64.21999999999997,
+            "reference_stl_area_mm2": 65.31243345802066,
+            "relative_area_error": 0.016726270943844934,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              -16.9281,
+              -36.7421052631579,
+              -25.398099999999996
+            ],
+            "centroid_shift_mm": 0.6587585567521895,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "front_right": {
+            "area_mm2": 64.21999999999991,
+            "reference_stl_area_mm2": 65.31240573385729,
+            "relative_area_error": 0.016725853558492987,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              -16.928099999999997,
+              36.74210526315789,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.6587585567519604,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "rear_left": {
+            "area_mm2": 64.21999999999996,
+            "reference_stl_area_mm2": 65.312412779429,
+            "relative_area_error": 0.01672595962911827,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              51.971900000000005,
+              -36.742105263157896,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.655425751165496,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "rear_right": {
+            "area_mm2": 64.2199999999999,
+            "reference_stl_area_mm2": 65.31238505523652,
+            "relative_area_error": 0.016725542243063996,
+            "facets": 76,
+            "nodes": 52,
+            "centroid_model_mm": [
+              51.97190000000002,
+              36.74210526315788,
+              -25.398099999999992
+            ],
+            "centroid_shift_mm": 0.6554257511655049,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -26.0,
+            "mesh_plane_coordinate_mm": -25.3981,
+            "area_definition": "planar interface area"
+          },
+          "front_left_lift_motor": {
+            "area_mm2": 155.47999999999993,
+            "reference_stl_area_mm2": 148.6822878081584,
+            "relative_area_error": 0.04571971747308923,
+            "facets": 184,
+            "nodes": 122,
+            "centroid_model_mm": [
+              -18.03027391304347,
+              -52.00000000000002,
+              11.001899999999996
+            ],
+            "centroid_shift_mm": 0.20416137913963253,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "front_right_lift_motor": {
+            "area_mm2": 155.48000000000016,
+            "reference_stl_area_mm2": 148.68530340353027,
+            "relative_area_error": 0.04569850846676604,
+            "facets": 184,
+            "nodes": 122,
+            "centroid_model_mm": [
+              -18.030273913043473,
+              51.999999999999986,
+              11.001899999999996
+            ],
+            "centroid_shift_mm": 0.20416070460453814,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "rear_left_lift_motor": {
+            "area_mm2": 155.48000000000002,
+            "reference_stl_area_mm2": 148.71592208530637,
+            "relative_area_error": 0.045483212690660135,
+            "facets": 184,
+            "nodes": 120,
+            "centroid_model_mm": [
+              50.86972608695652,
+              -52.000000000000014,
+              11.001899999999997
+            ],
+            "centroid_shift_mm": 0.24034534969372248,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "rear_right_lift_motor": {
+            "area_mm2": 155.48000000000016,
+            "reference_stl_area_mm2": 148.71647915948415,
+            "relative_area_error": 0.04547929643535187,
+            "facets": 184,
+            "nodes": 120,
+            "centroid_model_mm": [
+              50.86972608695655,
+              51.999999999999986,
+              11.001899999999997
+            ],
+            "centroid_shift_mm": 0.24033866468500054,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": 10.8,
+            "mesh_plane_coordinate_mm": 11.001900000000001,
+            "area_definition": "planar interface area"
+          },
+          "equipment_front_crossbar": {
+            "area_mm2": 158.43999999999994,
+            "reference_stl_area_mm2": 160.00000000000006,
+            "relative_area_error": 0.009750000000000703,
+            "facets": 211,
+            "nodes": 151,
+            "centroid_model_mm": [
+              -11.005630926533696,
+              -5.547961876716536e-15,
+              -2.1665997412269644
+            ],
+            "centroid_shift_mm": 0.36306214220345434,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -2.48,
+            "mesh_plane_coordinate_mm": null,
+            "area_definition": "XY projection of the upper crossbar bearing surface"
+          },
+          "equipment_rear_crossbar": {
+            "area_mm2": 158.43999999999994,
+            "reference_stl_area_mm2": 160.00000000000003,
+            "relative_area_error": 0.009750000000000592,
+            "facets": 238,
+            "nodes": 174,
+            "centroid_model_mm": [
+              34.99929207270892,
+              -5.365117380069145e-15,
+              -2.116251981822773
+            ],
+            "centroid_shift_mm": 0.4132600343079603,
+            "normal_axis": "z",
+            "nominal_plane_coordinate_mm": -2.48,
+            "mesh_plane_coordinate_mm": null,
+            "area_definition": "XY projection of the upper crossbar bearing surface"
+          },
+          "pusher_motor": {
+            "area_mm2": 158.86000000000007,
+            "reference_stl_area_mm2": 156.12954316558898,
+            "relative_area_error": 0.017488405967570175,
+            "facets": 188,
+            "nodes": 129,
+            "centroid_model_mm": [
+              165.72190000000012,
+              -1.0829671402235564e-14,
+              12.619985106382979
+            ],
+            "centroid_shift_mm": 0.2788176135264706,
+            "normal_axis": "x",
+            "nominal_plane_coordinate_mm": 166.0,
+            "mesh_plane_coordinate_mm": 165.7219,
+            "area_definition": "planar interface area"
+          }
+        },
+        "mass_distribution": {
+          "printed_structure_mass_g": 83.09781358963609,
+          "equipment_mass_g": 23.902186410363903,
+          "unscaled_FEA_volume_mass_g": 83.30613323740732,
+          "FEA_mass_scale": 0.9974993480110576,
+          "total_nodal_mass_g": 125.00000000000009,
+          "aircraft_cg_model_mm": [
+            39.48586588394805,
+            -0.003908639381125225,
+            4.1764855114061135
+          ],
+          "method": "Volume-lumped PA12 mass scaled to the verified STL mass; area-lumped motors and equal equipment mass on each crossbar.",
+          "components": {
+            "printed_frame": {
+              "mass_g": 83.09781358963609,
+              "centroid_model_mm": [
+                41.608972515610596,
+                -0.005879576146882838,
+                4.398463962223551
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -2.4447335209164143
+              ]
+            },
+            "front_left_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                -18.03027391304347,
+                -52.00000000000002,
+                11.001899999999996
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "front_right_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                -18.030273913043473,
+                51.999999999999986,
+                11.001899999999996
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "rear_left_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                50.86972608695652,
+                -52.000000000000014,
+                11.001899999999997
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "rear_right_lift_motor": {
+              "mass_g": 3.0,
+              "centroid_model_mm": [
+                50.86972608695655,
+                51.999999999999986,
+                11.001899999999997
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.08825985
+              ]
+            },
+            "pusher_motor": {
+              "mass_g": 6.0,
+              "centroid_model_mm": [
+                165.72190000000012,
+                -1.0829671402235564e-14,
+                12.619985106382979
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.1765197
+              ]
+            },
+            "equipment_front_crossbar": {
+              "mass_g": 11.951093205181952,
+              "centroid_model_mm": [
+                -11.005630926533696,
+                -5.547961876716536e-15,
+                -2.1665997412269644
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.3516005645417928
+              ]
+            },
+            "equipment_rear_crossbar": {
+              "mass_g": 11.951093205181952,
+              "centroid_model_mm": [
+                34.99929207270892,
+                -5.365117380069145e-15,
+                -2.116251981822773
+              ],
+              "static_3g_force_model_N": [
+                0.0,
+                0.0,
+                -0.3516005645417928
+              ]
+            }
+          }
+        },
+        "mesh_and_assembly_seconds": 81.87057669996284
+      },
+      "max_displacement_xyz_mm": [
+        155.3219,
+        49.39999999999998,
+        14.901900000000001
+      ],
+      "crossbar_displacements_xyz_mm": {
+        "equipment_front_crossbar": [
+          0.023147836813182814,
+          0.6027328402475156,
+          -1.6397777662129178
+        ],
+        "equipment_rear_crossbar": [
+          0.023073957394168287,
+          1.1271038141838727,
+          -3.3597641408284122
+        ]
+      },
+      "solve_seconds": 73.6698950000573,
+      "fields": "left_front_static_div3_fields.npz"
+    }
+  ],
+  "acceleration_model_m_s2": [
+    0.0,
+    0.0,
+    -29.41995
+  ],
+  "successive_relative_changes": [
+    {
+      "max_displacement_mm": 0.006338016036102294,
+      "target_zone_p95_von_mises_MPa": 0.042849681992445016,
+      "target_zone_peak_von_mises_MPa": 0.0823001155624517
+    }
+  ],
+  "screening_limit": 0.15,
+  "within_screening_limit": true,
+  "screened_metrics": [
+    "max_displacement_mm",
+    "target_zone_p95_von_mises_MPa"
+  ],
+  "limitations": "Small-strain isotropic linear 3g inertial load with all translations fixed on the left-front sole only. Only the upper left-front leg and junction are refined; all soles and the rest of the frame use the same stair-step base grid. Junction stress and element peaks are screening results, not material allowables."
+}

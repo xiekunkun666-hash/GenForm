@@ -1,0 +1,20 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "Carrera 四桨优化 · 一体开架",
+      "file": "carrera_open_frame_finish.stl",
+      "move": [
+        -46.0,
+        -145.0,
+        -26.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

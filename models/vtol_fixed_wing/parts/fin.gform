@@ -1,0 +1,58 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 2,
+  "upto": null,
+  "props": {
+    "name": "垂尾参考",
+    "color": "#bad8e8",
+    "material": "轻质翼面参考"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "垂直安定面参考轮廓",
+      "params": {
+        "plane": "XZ",
+        "offset": -0.43,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                139,
+                14.3
+              ],
+              [
+                157,
+                14.3
+              ],
+              [
+                156,
+                30.8
+              ],
+              [
+                147,
+                30.8
+              ]
+            ]
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "垂直安定面参考",
+      "params": {
+        "sketch": "f1",
+        "distance": 0.86,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    }
+  ]
+}

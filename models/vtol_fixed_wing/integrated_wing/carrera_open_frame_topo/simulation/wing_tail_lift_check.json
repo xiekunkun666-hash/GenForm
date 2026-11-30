@@ -1,0 +1,193 @@
+{
+  "source_stl": "carrera_open_frame_pa12.stl",
+  "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "stl_to_model_mm": [
+    -46.0,
+    -145.0,
+    -26.0
+  ],
+  "stl_volume_mm3": 82275.06296003574,
+  "stl_bounds_mm": [
+    [
+      -46.0,
+      -145.0,
+      -26.0
+    ],
+    [
+      166.0,
+      145.0,
+      39.0
+    ]
+  ],
+  "bare_frame_center_of_mass_mm": [
+    41.933918204601234,
+    0.000998840973058031,
+    4.328170733136712
+  ],
+  "method": "Steady incompressible inviscid horseshoe lattice on the exact loft camber surfaces. Two wing halves retain the actual center gap; horizontal tail and wing loft heights are retained.",
+  "speed_m_s": 14.0,
+  "comparison_alpha_deg": 7.0,
+  "assumed_mass_g": 125.0,
+  "loaded_cg_model_mm": [
+    39.48586588394805,
+    -0.003908639381125225,
+    4.1764855114061135
+  ],
+  "weight_N": 1.22583125,
+  "reference_horseshoe_vertical_influence": -0.5150362148004839,
+  "rows": [
+    {
+      "panel_counts": [
+        68,
+        68,
+        112
+      ],
+      "cases": [
+        {
+          "alpha_deg": 0.0,
+          "lift_N": -0.06826340935206557,
+          "main_wing_lift_N": -0.0628906485925905,
+          "tail_lift_N": -0.005372760759475068,
+          "pitch_Nm_about_loaded_cg": -0.00029604895562418664,
+          "residual_over_freestream": 9.516197353929913e-17,
+          "relative_mirror_error": 4.2465248518362904e-12
+        },
+        {
+          "alpha_deg": 3.0,
+          "lift_N": 0.301172207998649,
+          "main_wing_lift_N": 0.22129545897384498,
+          "tail_lift_N": 0.07987674902480407,
+          "pitch_Nm_about_loaded_cg": 0.0011446959124155767,
+          "residual_over_freestream": 3.8461297638800067e-16,
+          "relative_mirror_error": 8.666818104664399e-13
+        },
+        {
+          "alpha_deg": 5.0,
+          "lift_N": 0.5732624596039531,
+          "main_wing_lift_N": 0.41263245900280854,
+          "tail_lift_N": 0.16063000060114452,
+          "pitch_Nm_about_loaded_cg": -0.00027981221920515424,
+          "residual_over_freestream": 8.564577618536922e-16,
+          "relative_mirror_error": 4.4926174766826045e-13
+        },
+        {
+          "alpha_deg": 6.75,
+          "lift_N": 0.8381806394844846,
+          "main_wing_lift_N": 0.5847091311758219,
+          "tail_lift_N": 0.25347150830866283,
+          "pitch_Nm_about_loaded_cg": -0.001257782207545388,
+          "residual_over_freestream": 2.6486749301771592e-15,
+          "relative_mirror_error": 7.578140044386358e-14
+        },
+        {
+          "alpha_deg": 7.0,
+          "lift_N": 0.7935796879655563,
+          "main_wing_lift_N": 0.6004073506542603,
+          "tail_lift_N": 0.19317233731129588,
+          "pitch_Nm_about_loaded_cg": 0.002778671678354294,
+          "residual_over_freestream": 1.6018932212448688e-15,
+          "relative_mirror_error": 2.3151284453947565e-13
+        },
+        {
+          "alpha_deg": 7.25,
+          "lift_N": 0.8256171896846316,
+          "main_wing_lift_N": 0.6242000280183533,
+          "tail_lift_N": 0.20141716166627835,
+          "pitch_Nm_about_loaded_cg": 0.0027810632606329465,
+          "residual_over_freestream": 1.363988287396621e-15,
+          "relative_mirror_error": 2.8443965062074674e-13
+        },
+        {
+          "alpha_deg": 9.0,
+          "lift_N": 1.0455801851389817,
+          "main_wing_lift_N": 0.7907025307467623,
+          "tail_lift_N": 0.2548776543922194,
+          "pitch_Nm_about_loaded_cg": 0.0033339458576063952,
+          "residual_over_freestream": 1.363988287396621e-15,
+          "relative_mirror_error": 2.2776882060907694e-13
+        }
+      ]
+    },
+    {
+      "panel_counts": [
+        156,
+        156,
+        252
+      ],
+      "cases": [
+        {
+          "alpha_deg": 0.0,
+          "lift_N": -0.0672156513561654,
+          "main_wing_lift_N": -0.06184246790632213,
+          "tail_lift_N": -0.005373183449843278,
+          "pitch_Nm_about_loaded_cg": -0.00017279981990597564,
+          "residual_over_freestream": 1.5860328923216522e-16,
+          "relative_mirror_error": 2.8088678607792154e-12
+        },
+        {
+          "alpha_deg": 3.0,
+          "lift_N": 0.29827134923356,
+          "main_wing_lift_N": 0.21837217058523625,
+          "tail_lift_N": 0.0798991786483238,
+          "pitch_Nm_about_loaded_cg": 0.0012294798646403722,
+          "residual_over_freestream": 1.0467817089322905e-15,
+          "relative_mirror_error": 7.49838174875881e-13
+        },
+        {
+          "alpha_deg": 5.0,
+          "lift_N": 0.5524890922151267,
+          "main_wing_lift_N": 0.40610414106839654,
+          "tail_lift_N": 0.14638495114673006,
+          "pitch_Nm_about_loaded_cg": 0.001232823265245404,
+          "residual_over_freestream": 1.5860328923216523e-15,
+          "relative_mirror_error": 3.955037585492046e-13
+        },
+        {
+          "alpha_deg": 6.75,
+          "lift_N": 0.7671567983886927,
+          "main_wing_lift_N": 0.5699540062644106,
+          "tail_lift_N": 0.19720279212428204,
+          "pitch_Nm_about_loaded_cg": 0.0019344745632709655,
+          "residual_over_freestream": 7.184729002217084e-15,
+          "relative_mirror_error": 2.746733862865413e-13
+        },
+        {
+          "alpha_deg": 7.0,
+          "lift_N": 0.7981466298562627,
+          "main_wing_lift_N": 0.5934269729024111,
+          "tail_lift_N": 0.20471965695385158,
+          "pitch_Nm_about_loaded_cg": 0.0020426765873343125,
+          "residual_over_freestream": 2.57254535134572e-14,
+          "relative_mirror_error": 2.5384947952873754e-13
+        },
+        {
+          "alpha_deg": 7.25,
+          "lift_N": 0.8259495120250328,
+          "main_wing_lift_N": 0.6165400875598581,
+          "tail_lift_N": 0.20940942446517474,
+          "pitch_Nm_about_loaded_cg": 0.002289899299700621,
+          "residual_over_freestream": 2.6296425354692994e-14,
+          "relative_mirror_error": 1.1013754376237987e-12
+        },
+        {
+          "alpha_deg": 9.0,
+          "lift_N": 1.035271141918936,
+          "main_wing_lift_N": 0.7799750440832925,
+          "tail_lift_N": 0.25529609783564333,
+          "pitch_Nm_about_loaded_cg": 0.003335942548124678,
+          "residual_over_freestream": 2.4742113120217773e-15,
+          "relative_mirror_error": 1.8025186265334487e-13
+        }
+      ]
+    }
+  ],
+  "relative_panel_refinement_change": {
+    "lift_N": 0.005721933439133664,
+    "pitch_Nm_about_loaded_cg": 0.36030916278354824
+  },
+  "local_derivative_per_rad": {
+    "lift_N": 6.73714871496706,
+    "pitch_Nm_about_loaded_cg": 0.04072867466393786
+  },
+  "limits": "Lift and pitching tendency of wing and horizontal tail only. No drag, stall, propulsion, separation, transition, fuselage rails, or gear loads. This is not validation of the viscous CFD."
+}

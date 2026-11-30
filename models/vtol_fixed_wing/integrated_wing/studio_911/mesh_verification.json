@@ -1,0 +1,12 @@
+{
+  "size_xyz_mm": [
+    212.0,
+    290.0,
+    57.60000038146973
+  ],
+  "closed_shells": 1,
+  "estimated_PA12_g": 79.62373437923611,
+  "original_frame_PA12_g": 61.74283260172402,
+  "original_frame_reused": true,
+  "styling_revision_not_simulated": true
+}

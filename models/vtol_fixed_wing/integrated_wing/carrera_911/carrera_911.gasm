@@ -1,0 +1,20 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "Carrera 911 · 红黑快背、连体主翼、鸭尾",
+      "file": "carrera_911_finish.stl",
+      "move": [
+        -49.0,
+        -145.0,
+        -26.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

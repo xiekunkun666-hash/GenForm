@@ -1,0 +1,9 @@
+{
+  "type": "ideal_isolated_actuator_disk",
+  "aircraft_mass_g": 125.0,
+  "rotor_count": 4,
+  "rotor_diameter_mm": 48.0,
+  "hover_thrust_per_rotor_N": 0.3064578125,
+  "ideal_total_induced_power_W": 10.191704354661079,
+  "rotating_flow_CFD": false
+}

@@ -85,7 +85,9 @@ def _part_file(path):
     elif lower.endswith('.stl'):
         from .stl import read_stl
         mesh = read_stl(full)
-        mesh.update(geometry='mesh', tints=np.tile(np.asarray(PLAIN, dtype=np.float32), (len(mesh['verts']), 1)), alpha=1.0,
+        if 'tints' not in mesh:
+            mesh['tints'] = np.tile(np.asarray(PLAIN, dtype=np.float32), (len(mesh['verts']), 1))
+        mesh.update(geometry='mesh', alpha=1.0,
                     segments=np.zeros((0, 2, 3), dtype=np.float32), segment_edge=np.zeros(0, dtype=np.uint32),
                     edge_kind=np.zeros(0, dtype=np.int8), edge_length=np.zeros(0, dtype=np.float32),
                     edge_radius=np.zeros(0, dtype=np.float32))

@@ -1,0 +1,220 @@
+{
+  "assembled_reference_size_xyz_mm": [
+    195.4,
+    290.0,
+    47.8
+  ],
+  "cad_positive_volume_interferences": 0,
+  "rotor_layout_reference": {
+    "rotor_diameter_mm": 48.0,
+    "plane_z_mm": 15.5,
+    "centers_xy_mm": [
+      [
+        -18.0,
+        -52.0
+      ],
+      [
+        -18.0,
+        52.0
+      ],
+      [
+        51.0,
+        -52.0
+      ],
+      [
+        51.0,
+        52.0
+      ]
+    ],
+    "front_rear_tip_clearance_mm": 21.0,
+    "left_right_tip_clearance_mm": 56.0,
+    "rotor_tip_x_range_mm": [
+      -42.0,
+      75.0
+    ]
+  },
+  "pa12_frame_mass_g_without_fasteners": 28.160342472000004,
+  "bounding_box_limit_mm": [
+    400,
+    400,
+    400
+  ],
+  "layout": {
+    "size_xyz_mm": [
+      229.3252,
+      164.1,
+      15.8
+    ],
+    "closed_positive_shells": 11,
+    "triangles": 30220
+  },
+  "parts": {
+    "lift_bridge": {
+      "size_xyz_mm": [
+        14.8,
+        116.0,
+        9.0
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 3492,
+      "quantity": 2,
+      "volume_mm3": 4879.1202
+    },
+    "tail_boom": {
+      "size_xyz_mm": [
+        104.35,
+        15.0,
+        5.85
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 924,
+      "quantity": 1,
+      "volume_mm3": 4971.3258
+    },
+    "side_plate": {
+      "size_xyz_mm": [
+        74.3752,
+        18.5,
+        2.2
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 3624,
+      "quantity": 2,
+      "volume_mm3": 1778.1285
+    },
+    "lift_arm": {
+      "size_xyz_mm": [
+        85.0,
+        15.6,
+        3.1
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 5148,
+      "quantity": 2,
+      "volume_mm3": 2453.9202
+    },
+    "nose_motor": {
+      "size_xyz_mm": [
+        21.5,
+        12.1,
+        14.0
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 2988,
+      "quantity": 1,
+      "volume_mm3": 1220.3075
+    },
+    "cradle": {
+      "size_xyz_mm": [
+        36.0,
+        6.0,
+        15.8
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 908,
+      "quantity": 1,
+      "volume_mm3": 2264.3421
+    },
+    "wing_spacer_front": {
+      "size_xyz_mm": [
+        6.2,
+        6.3,
+        15.8
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 436,
+      "quantity": 1,
+      "volume_mm3": 562.423
+    },
+    "wing_spacer_rear": {
+      "size_xyz_mm": [
+        6.2,
+        7.1,
+        15.8
+      ],
+      "closed_positive_shells": 1,
+      "triangles": 436,
+      "quantity": 1,
+      "volume_mm3": 640.791
+    }
+  },
+  "placements": [
+    {
+      "file": "print/lift_bridge.stl",
+      "xy_from_layout_origin_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "print/lift_bridge.stl",
+      "xy_from_layout_origin_mm": [
+        21.8,
+        0.0
+      ]
+    },
+    {
+      "file": "print/tail_boom.stl",
+      "xy_from_layout_origin_mm": [
+        43.6,
+        0.0
+      ]
+    },
+    {
+      "file": "print/side_plate.stl",
+      "xy_from_layout_origin_mm": [
+        154.95,
+        0.0
+      ]
+    },
+    {
+      "file": "print/side_plate.stl",
+      "xy_from_layout_origin_mm": [
+        0.0,
+        123.0
+      ]
+    },
+    {
+      "file": "print/lift_arm.stl",
+      "xy_from_layout_origin_mm": [
+        81.3752,
+        123.0
+      ]
+    },
+    {
+      "file": "print/lift_arm.stl",
+      "xy_from_layout_origin_mm": [
+        0.0,
+        148.5
+      ]
+    },
+    {
+      "file": "print/nose_motor.stl",
+      "xy_from_layout_origin_mm": [
+        92.0,
+        148.5
+      ]
+    },
+    {
+      "file": "print/cradle.stl",
+      "xy_from_layout_origin_mm": [
+        120.5,
+        148.5
+      ]
+    },
+    {
+      "file": "print/wing_spacer_front.stl",
+      "xy_from_layout_origin_mm": [
+        163.5,
+        148.5
+      ]
+    },
+    {
+      "file": "print/wing_spacer_rear.stl",
+      "xy_from_layout_origin_mm": [
+        176.7,
+        148.5
+      ]
+    }
+  ]
+}

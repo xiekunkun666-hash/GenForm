@@ -1,0 +1,39 @@
+{
+  "steps": 3624,
+  "step_us": 1.6556291390728477,
+  "conservative_limit_us": 6.900320208434145,
+  "ritz_dofs": 54,
+  "maximum_ritz_frequency_Hz": 39670.55085490569,
+  "stress_sampling_us": 9.933774834437086,
+  "penalty_N_mm3": 60.0,
+  "peaks": {
+    "peak_total_contact_N": {
+      "value": 13.143678126330382,
+      "time_ms": 0.9933774834437087
+    },
+    "peak_left_front_contact_N": {
+      "value": 13.143678126330382,
+      "time_ms": 0.9933774834437087
+    },
+    "peak_junction_p95_MPa": {
+      "value": 2.8772368155533155,
+      "time_ms": 1.26158940397351
+    },
+    "peak_junction_element_MPa": {
+      "value": 6.886280439108723,
+      "time_ms": 1.470198675496689
+    }
+  },
+  "contact_start_ms": {
+    "front_left": 0.001655629139072848,
+    "front_right": null,
+    "rear_left": null,
+    "rear_right": null
+  },
+  "first_full_contact_release_ms": 5.304635761589404,
+  "maximum_penetration_mm": 0.14099837333177798,
+  "minimum_nonfoot_clearance_mm": 0.4569673018965892,
+  "maximum_relative_energy_error": 1.761247091047732e-07,
+  "maximum_relative_vertical_momentum_error": 6.28655588952808e-11,
+  "final_normal_impulse_Ns": 0.030115858597942278
+}

@@ -1,0 +1,20 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "Studio 911 · 一体机身、主翼和鸭尾",
+      "file": "studio_911.stl",
+      "move": [
+        -46.0,
+        -145.0,
+        -26.0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

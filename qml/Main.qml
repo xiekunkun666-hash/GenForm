@@ -23,10 +23,34 @@ ApplicationWindow {
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     // 正在输入框里打字: 单字母快捷键、Delete、回车都要让给输入框
     readonly property bool typing: activeFocusItem !== null && activeFocusItem instanceof TextInput
+    property bool showVtolResults: true
+    readonly property bool vtolOpen: vtolAnalysis.study.length > 0 && app.tab === "simulate" && !app.sketchActive && !app.startPage
+    readonly property var vtolStudies: [
+        {key: "structure", title: qsTr("结构静载"), icon: "stress"},
+        {key: "impact", title: qsTr("落地冲击"), icon: "down"},
+        {key: "cruise", title: qsTr("巡航 CFD"), icon: "wind"},
+        {key: "powered_hover", title: qsTr("四桨悬停"), icon: "up"},
+        {key: "trim", title: qsTr("过渡配平"), icon: "motion"},
+        {key: "topology", title: qsTr("拓扑优化"), icon: "pattern"},
+        {key: "hover", title: qsTr("悬停估算"), icon: "wind"}
+    ]
+    readonly property string vtolTitle: vtolStudies.find(item => item.key === vtolAnalysis.study)?.title ?? ""
 
 
     // ---- 快捷键: 每个功能的键在 "设置" 里改 (app.shortcuts); 只有取消和确认是固定的 ----
-    Shortcut { sequence: "Escape"; enabled: !settingsDialog.opened; onActivated: app.escape() }
+    Shortcut {
+        sequence: "Escape"
+        enabled: !settingsDialog.opened
+        onActivated: {
+            if (vtolAnalysis.playback.active) vtolAnalysis.closePlayback()
+            else if (root.vtolOpen) vtolAnalysis.closeStudy()
+            else app.escape()
+        }
+    }
+    Connections {
+        target: vtolAnalysis
+        function onStudyChanged() { if (vtolAnalysis.study.length > 0) root.showVtolResults = true }
+    }
     Shortcut { sequences: ["Return", "Enter"]; enabled: !root.typing && app.sketchActive && !settingsDialog.opened; onActivated: app.enterKey() }
     Item {
         Repeater {
@@ -184,10 +208,29 @@ ApplicationWindow {
                 x: 12; y: 6; height: 54
                 visible: app.tab === "simulate"
                 spacing: 1
-                RibbonBtn { icon: "stress"; text: qsTr("静力分析"); tip: qsTr("静力分析：选固定面和受力面、填力的大小，估算应力、变形和安全系数"); action: "sim.static"; active: sim.mode === "static"; onClicked: sim.open("static") }
-                RibbonBtn { icon: "wind"; text: qsTr("风阻估算"); tip: qsTr("风阻估算：按迎风面积和阻力系数估算空气阻力（不是流场计算）"); action: "sim.drag"; active: sim.mode === "drag"; onClicked: sim.open("drag") }
+                Repeater {
+                    model: root.vtolStudies
+                    delegate: RibbonBtn {
+                        required property var modelData
+                        objectName: "vtolMode_" + modelData.key
+                        icon: modelData.icon
+                        text: modelData.title
+                        tip: qsTr("%1：在属性管理器设置参数，结果显示在右侧").arg(modelData.title)
+                        enabled: !app.sketchActive
+                        active: vtolAnalysis.study === modelData.key
+                        onClicked: {
+                            if (root.kind === "part" && sim.mode.length > 0) sim.close()
+                            vtolAnalysis.selectStudy(modelData.key)
+                            leftPanel.page = "props"
+                            root.showVtolResults = true
+                        }
+                    }
+                }
                 RibbonSeparator {}
-                RibbonBtn { icon: "assembly"; text: qsTr("装配检查"); tip: qsTr("装配检查：把几个零件摆到一起，查有没有干涉，查按顺序能不能一个个装进去"); action: "sim.assembly"; active: sim.mode === "assembly"; onClicked: sim.open("assembly") }
+                RibbonBtn { visible: root.kind === "part"; icon: "stress"; text: qsTr("静力分析"); tip: qsTr("静力分析：选择固定面和受力面"); action: "sim.static"; active: sim.mode === "static"; onClicked: { vtolAnalysis.closeStudy(); sim.open("static") } }
+                RibbonBtn { visible: root.kind === "part"; icon: "wind"; text: qsTr("风阻估算"); tip: qsTr("按迎风面积估算阻力，不计算流场"); action: "sim.drag"; active: sim.mode === "drag"; onClicked: { vtolAnalysis.closeStudy(); sim.open("drag") } }
+                RibbonBtn { visible: root.kind === "part"; icon: "assembly"; text: qsTr("装配检查"); tip: qsTr("检查零件干涉和装配顺序"); action: "sim.assembly"; active: sim.mode === "assembly"; onClicked: { vtolAnalysis.closeStudy(); sim.open("assembly") } }
+                RibbonBtn { visible: root.vtolOpen && !root.showVtolResults; icon: "props"; text: qsTr("显示结果"); onClicked: root.showVtolResults = true }
             }
 
             // ---- 装配体页: 零部件 (装配体文档有 装配体 / 草图 / 评估 三页, 和 SOLIDWORKS 的装配体一样) ----
@@ -250,7 +293,7 @@ ApplicationWindow {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                 spacing: 4
                 Repeater {
-                    model: root.kind === "assembly" ? [{ id: "assembly", text: qsTr("装配体") }, { id: "sketch", text: qsTr("草图") }, { id: "evaluate", text: qsTr("评估") }]
+                    model: root.kind === "assembly" ? [{ id: "assembly", text: qsTr("装配体") }, { id: "sketch", text: qsTr("草图") }, { id: "evaluate", text: qsTr("评估") }, { id: "simulate", text: qsTr("仿真") }]
                          : (root.kind === "drawing" ? [{ id: "drawing", text: qsTr("工程图") }]
                          : [{ id: "feature", text: qsTr("特征") }, { id: "sketch", text: qsTr("草图") }, { id: "evaluate", text: qsTr("评估") }, { id: "simulate", text: qsTr("仿真") }])
                     delegate: Rectangle {
@@ -301,7 +344,13 @@ ApplicationWindow {
             spacing: 0
 
             // ---- 左: 设计树 / PropertyManager 两页 ----
-            LeftPanel { onChoosePart: partDialog.open() }
+            LeftPanel {
+                id: leftPanel
+                analysisOpen: root.vtolOpen
+                studyTitle: root.vtolTitle
+                onChoosePart: partDialog.open()
+                onShowAnalysisResults: root.showVtolResults = true
+            }
 
             // ---- 中: 三维视图 ----
             Item {
@@ -320,15 +369,21 @@ ApplicationWindow {
 
                 // 视图里的文字: 基准面的名字、草图的尺寸; 草图里的几何关系小图标 (kind "relation", x / y 是中心;
                 // 点它 = 选中这个关系, 属性管理器里能删, 也可以按 Delete)
-                ViewLabels { view: viewport }
+                ViewLabels { view: viewport; visible: !vtolAnalysis.playback.active }
 
                 // 装配体的动画: 时间轴 (播放 / 暂停 / 拖着看)
                 MotionBar {
                     id: motionBar
-                    visible: shown && motion.count > 0 && root.kind === "assembly"
+                    visible: shown && motion.count > 0 && root.kind === "assembly" && !root.vtolOpen
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom; anchors.bottomMargin: app.checkOpen ? 320 : 20
                     z: 15
+                }
+
+                VtolPlaybackBar {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                    z: 22
                 }
 
                 // 右键拖动出现的手势轮
@@ -606,7 +661,13 @@ ApplicationWindow {
                     }
                 }
             }
-
+            VtolResults {
+                visible: root.vtolOpen && root.showVtolResults
+                Layout.preferredWidth: Math.min(323, Math.max(240, root.width * 0.24))
+                Layout.fillHeight: true
+                studyTitle: root.vtolTitle
+                onHideRequested: root.showVtolResults = false
+            }
         }
 
         // ================= 状态栏 =================

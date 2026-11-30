@@ -21,6 +21,8 @@ class ViewingMixin:
 
     # ---- 视角 ----
     def _bounds(self):
+        if self._analysis_bounds is not None:
+            return self._analysis_bounds
         if self._sketch is not None:
             box = self._sketch.bounds()
             if box is None:

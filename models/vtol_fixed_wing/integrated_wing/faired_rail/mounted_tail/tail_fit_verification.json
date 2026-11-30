@@ -1,0 +1,73 @@
+{
+  "nominal_bond_contact_mm2": 136.25061929829772,
+  "tail_seating_plane_z_mm": 11.35,
+  "tail_shoe_overlap_mm3": 71.45401565379014,
+  "fin_root_overlaps_mm3": [
+    10.34978128957366,
+    10.349781283032959
+  ],
+  "interference_free_assembly_envelope_xyz_mm": [
+    195.4,
+    290.0,
+    47.8
+  ],
+  "tail_cad_volume_mm3": 5273.434130310613,
+  "propulsion_layout": "nose tractor",
+  "nose_motor_through_bores": [
+    {
+      "center_yz_mm": [
+        0.0,
+        12.6
+      ],
+      "diameter_mm": 4.0,
+      "adjacent_wall_x_mm": [
+        -35.0,
+        -31.9
+      ]
+    },
+    {
+      "center_yz_mm": [
+        -3.3,
+        9.3
+      ],
+      "diameter_mm": 1.7,
+      "adjacent_wall_x_mm": [
+        -35.0,
+        -30.4125
+      ]
+    },
+    {
+      "center_yz_mm": [
+        -3.3,
+        15.899999999999999
+      ],
+      "diameter_mm": 1.7,
+      "adjacent_wall_x_mm": [
+        -35.0,
+        -31.9
+      ]
+    },
+    {
+      "center_yz_mm": [
+        3.3,
+        9.3
+      ],
+      "diameter_mm": 1.7,
+      "adjacent_wall_x_mm": [
+        -35.0,
+        -30.4125
+      ]
+    },
+    {
+      "center_yz_mm": [
+        3.3,
+        15.899999999999999
+      ],
+      "diameter_mm": 1.7,
+      "adjacent_wall_x_mm": [
+        -35.0,
+        -31.9
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 2,
+  "upto": null,
+  "props": {
+    "name": "机翼内侧支座",
+    "color": "#294563",
+    "material": "尼龙 PA12"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "翼座 M2 贯穿孔轮廓",
+      "params": {
+        "plane": "XZ",
+        "offset": -7.9,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                -3.1,
+                -4.8
+              ],
+              [
+                3.1,
+                -4.8
+              ],
+              [
+                3.1,
+                2.3
+              ],
+              [
+                -3.1,
+                2.3
+              ]
+            ]
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": -2,
+            "r": 1.05
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "翼座 M2 贯穿孔",
+      "params": {
+        "sketch": "f1",
+        "distance": 15.8,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    }
+  ]
+}

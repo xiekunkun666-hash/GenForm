@@ -1,0 +1,75 @@
+{
+  "source_step": "tail_pusher_frame.step",
+  "source_step_sha256": "5e8655bfcb614916a87fcda462f085f234fa29b3f5b764a7cecae0c96452506a",
+  "source_stl": "tail_pusher_frame.stl",
+  "source_stl_sha256": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+  "mesh_spacing_mm": [
+    1.6,
+    1.2
+  ],
+  "within_screening_limits": false,
+  "relative_change_limit": 0.15,
+  "cases": {
+    "four_feet_4g": {
+      "within_screening_limits": false,
+      "metrics": {
+        "max_displacement_mm": {
+          "coarse": 0.6642853125227192,
+          "fine": 1.1174733614116719,
+          "relative_change": 0.4055470712218619
+        },
+        "target_zone_p95_von_mises_MPa": {
+          "coarse": 0.1683995038266059,
+          "fine": 0.1291562407181969,
+          "relative_change": 0.30384333649066947
+        },
+        "target_zone_peak_von_mises_MPa": {
+          "coarse": 0.3487816591564922,
+          "fine": 0.374617103045819,
+          "relative_change": 0.06896493427361468
+        }
+      }
+    },
+    "front_left_first_3g": {
+      "within_screening_limits": false,
+      "metrics": {
+        "max_displacement_mm": {
+          "coarse": 11.251971973962608,
+          "fine": 9.154101610278337,
+          "relative_change": 0.22917271983618318
+        },
+        "target_zone_p95_von_mises_MPa": {
+          "coarse": 4.273129093016366,
+          "fine": 3.609560906189833,
+          "relative_change": 0.18383626265693906
+        },
+        "target_zone_peak_von_mises_MPa": {
+          "coarse": 6.637262135045416,
+          "fine": 6.293509714545135,
+          "relative_change": 0.05462014616515546
+        }
+      }
+    },
+    "pusher_bench": {
+      "within_screening_limits": false,
+      "metrics": {
+        "max_displacement_mm": {
+          "coarse": 0.13989795599675667,
+          "fine": 0.22363682379963667,
+          "relative_change": 0.3744413213358115
+        },
+        "target_zone_p95_von_mises_MPa": {
+          "coarse": 0.0497838219756256,
+          "fine": 0.0525907249795041,
+          "relative_change": 0.05337258623022254
+        },
+        "target_zone_peak_von_mises_MPa": {
+          "coarse": 0.08348813186122944,
+          "fine": 0.14104256667600135,
+          "relative_change": 0.408064289889053
+        }
+      }
+    }
+  },
+  "criterion": "Displacement and volume-weighted zone P95 only; local peaks are diagnostic, not allowables."
+}

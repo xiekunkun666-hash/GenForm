@@ -1,0 +1,118 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 2,
+  "upto": null,
+  "props": {
+    "name": "电池与飞控托架",
+    "color": "#284663",
+    "material": "尼龙 PA12"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "托架 M2 贯穿孔轮廓",
+      "params": {
+        "plane": "XZ",
+        "offset": -7.9,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                2,
+                -14.7
+              ],
+              [
+                6,
+                -14.7
+              ],
+              [
+                6,
+                -16.0
+              ],
+              [
+                34,
+                -16.0
+              ],
+              [
+                34,
+                -14.7
+              ],
+              [
+                38,
+                -14.7
+              ],
+              [
+                38,
+                -12.8
+              ],
+              [
+                32,
+                -12.8
+              ],
+              [
+                30.8,
+                -10
+              ],
+              [
+                25.2,
+                -10
+              ],
+              [
+                24,
+                -12
+              ],
+              [
+                16,
+                -12
+              ],
+              [
+                14.8,
+                -10
+              ],
+              [
+                9.2,
+                -10
+              ],
+              [
+                8,
+                -12.8
+              ],
+              [
+                2,
+                -12.8
+              ]
+            ]
+          },
+          {
+            "type": "circle",
+            "cx": 12,
+            "cy": -13,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": 28,
+            "cy": -13,
+            "r": 1.05
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "托架 M2 贯穿孔",
+      "params": {
+        "sketch": "f1",
+        "distance": 15.8,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    }
+  ]
+}

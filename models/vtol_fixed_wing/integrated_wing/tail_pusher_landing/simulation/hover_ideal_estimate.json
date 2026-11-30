@@ -1,0 +1,9 @@
+{
+  "model": "isolated ideal actuator-disk momentum balance; not CFD or a motor power prediction",
+  "assumed_takeoff_mass_kg": 0.1,
+  "rotor_count": 4,
+  "rotor_diameter_mm": 48.0,
+  "equal_hover_thrust_per_rotor_N": 0.24516625,
+  "ideal_induced_velocity_at_disk_m_s": 7.436372255513246,
+  "ideal_induced_power_total_W": 7.292589997952897
+}

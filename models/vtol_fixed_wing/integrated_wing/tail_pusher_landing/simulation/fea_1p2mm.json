@@ -1,0 +1,266 @@
+{
+  "grid_spacing_mm": 1.2,
+  "mesh": {
+    "cad_volume_mm3": 61137.59424291821,
+    "cad_bounds_mm": [
+      [
+        -25.5000001,
+        -145.0000001,
+        -26.0
+      ],
+      [
+        166.0,
+        145.0000001,
+        19.3
+      ]
+    ],
+    "cad_centroid_mm": [
+      28.818713459008336,
+      4.838267530543735e-06,
+      2.324298555883903
+    ],
+    "stl_volume_mm3": 61131.51742744953,
+    "stl_to_step_translation_mm": [
+      -25.501802161102354,
+      -145.0000002,
+      -26.0
+    ],
+    "method": "center-sampled print STL, six linear tetrahedra per cubic cell",
+    "voxel_count": 34517,
+    "detached_voxels_discarded": 4,
+    "grid_origin_mm": [
+      -28.0644001,
+      -147.6,
+      -29.4044
+    ],
+    "regional_column_volume_l1_error": 0.02428743263382759,
+    "grid_centroid_mm": [
+      28.00013042119246,
+      -0.004641191297025671,
+      2.5501325491786666
+    ],
+    "nodes": 56920,
+    "tets": 207102,
+    "volume_mm3": 59645.37599999999,
+    "volume_relative_error": 0.024407539442739323,
+    "min_tet_mean_ratio": 0.7559526299369197
+  },
+  "solver": "CHOLMOD sparse Cholesky",
+  "mesh_part_mass_kg": 0.06024182975999999,
+  "equipment_mass_kg": 0.021758170240000013,
+  "patches": {
+    "front_left": {
+      "area_mm2": 72.40031927999996,
+      "reference_area_mm2": 77.03402715899756,
+      "relative_area_error": 0.060151442808950684,
+      "centroid_shift_mm": 0.25570628171457715
+    },
+    "front_right": {
+      "area_mm2": 72.40031928000009,
+      "reference_area_mm2": 77.03412598527211,
+      "relative_area_error": 0.060152648530833464,
+      "centroid_shift_mm": 0.25570615774000666
+    },
+    "rear_left": {
+      "area_mm2": 72.73968072000002,
+      "reference_area_mm2": 77.03405851288697,
+      "relative_area_error": 0.055746482475261816,
+      "centroid_shift_mm": 0.27010493425352394
+    },
+    "rear_right": {
+      "area_mm2": 72.73968072000015,
+      "reference_area_mm2": 77.03415733901784,
+      "relative_area_error": 0.055747693845967894,
+      "centroid_shift_mm": 0.27010475021468316
+    },
+    "front_negative_y": {
+      "area_mm2": 85.64322358623708,
+      "reference_area_mm2": 85.71346797100973,
+      "relative_area_error": 0.0008195256408993767,
+      "centroid_shift_mm": 0.49740937419243203
+    },
+    "front_positive_y": {
+      "area_mm2": 85.64322358623713,
+      "reference_area_mm2": 85.71345049878371,
+      "relative_area_error": 0.0008193219633315652,
+      "centroid_shift_mm": 0.49740936940533365
+    },
+    "rear_negative_y": {
+      "area_mm2": 85.22602015912179,
+      "reference_area_mm2": 85.71346936067123,
+      "relative_area_error": 0.005686961514745348,
+      "centroid_shift_mm": 0.500253473662688
+    },
+    "rear_positive_y": {
+      "area_mm2": 85.22602015912179,
+      "reference_area_mm2": 85.71345188842193,
+      "relative_area_error": 0.005686758829111849,
+      "centroid_shift_mm": 0.5002534750761438
+    },
+    "equipment_tray": {
+      "area_mm2": 275.9200000000002,
+      "reference_area_mm2": 274.26741555336173,
+      "relative_area_error": 0.006025449444310382,
+      "centroid_shift_mm": 0.2956085682214545
+    },
+    "bench_fixture": {
+      "area_mm2": 54.0,
+      "reference_area_mm2": 54.00000000000006,
+      "relative_area_error": 9.992007221626409e-16,
+      "centroid_shift_mm": 0.29559961853026984
+    },
+    "pusher_motor_face": {
+      "area_mm2": 78.73910364550751,
+      "reference_area_mm2": 80.14644922578563,
+      "relative_area_error": 0.017559674743835463,
+      "centroid_shift_mm": 0.3374045171051897
+    }
+  },
+  "cases": {
+    "four_feet_4g": {
+      "total_applied_force_N": [
+        0.0,
+        0.0,
+        -3.922659999998813
+      ],
+      "fixture_reactions_N": {
+        "front_left": [
+          0.053231990649124705,
+          -0.14215474069787537,
+          0.5470262784617828
+        ],
+        "front_right": [
+          0.051107318806055735,
+          0.14656429599879156,
+          0.5529962309645537
+        ],
+        "rear_left": [
+          -0.05004729718307966,
+          0.3758740584312382,
+          1.4121980533212828
+        ],
+        "rear_right": [
+          -0.05429201217578581,
+          -0.3802836135110639,
+          1.4104394376620295
+        ]
+      },
+      "relative_force_balance_error": 1.213088544023389e-10,
+      "relative_moment_balance_error": 1.2203547097670373e-10,
+      "relative_free_residual": 9.662734999468463e-10,
+      "cg_iterations": null,
+      "max_displacement_mm": 1.1174733614116719,
+      "observed_patch": "equipment_tray",
+      "observed_patch_displacement_xyz_mm": [
+        -0.0007751208113746684,
+        -0.00013472458943438167,
+        -0.005680583938983535
+      ],
+      "whole_frame_peak_von_mises_MPa": 1.6986190920196464,
+      "peak_centroid_xyz_mm": [
+        68.5355999,
+        -3.299999999999997,
+        11.095600000000001
+      ],
+      "target_zone_p95_von_mises_MPa": 0.1291562407181969,
+      "target_zone_peak_von_mises_MPa": 0.374617103045819,
+      "target_zone_peak_centroid_xyz_mm": [
+        54.4355999,
+        25.499999999999993,
+        1.1956000000000007
+      ]
+    },
+    "front_left_first_3g": {
+      "total_applied_force_N": [
+        0.0,
+        0.0,
+        -2.9419949999990713
+      ],
+      "fixture_reactions_N": {
+        "front_left": [
+          -6.5779290903122956e-09,
+          4.743569426146621e-09,
+          2.941995005642804
+        ]
+      },
+      "relative_force_balance_error": 3.357924419428668e-09,
+      "relative_moment_balance_error": 2.123443209904885e-09,
+      "relative_free_residual": 2.071837862828268e-08,
+      "cg_iterations": null,
+      "max_displacement_mm": 9.154101610278337,
+      "observed_patch": "equipment_tray",
+      "observed_patch_displacement_xyz_mm": [
+        -0.3161097035878292,
+        -0.1501894455750514,
+        -2.091214610455945
+      ],
+      "whole_frame_peak_von_mises_MPa": 6.293509714545135,
+      "peak_centroid_xyz_mm": [
+        -13.9644001,
+        -25.800000000000004,
+        0.8956000000000008
+      ],
+      "target_zone_p95_von_mises_MPa": 3.609560906189833,
+      "target_zone_peak_von_mises_MPa": 6.293509714545135,
+      "target_zone_peak_centroid_xyz_mm": [
+        -13.9644001,
+        -25.800000000000004,
+        0.8956000000000008
+      ]
+    },
+    "pusher_bench": {
+      "total_applied_force_N": [
+        -0.4999999999999999,
+        0.15,
+        0.0
+      ],
+      "fixture_reactions_N": {
+        "bench_fixture": [
+          0.49999999999568734,
+          -0.15000000007115988,
+          -6.361250415309883e-11
+        ]
+      },
+      "relative_force_balance_error": 1.8303135236821275e-10,
+      "relative_moment_balance_error": 1.6641301208435715e-10,
+      "relative_free_residual": 2.398416307407954e-10,
+      "cg_iterations": null,
+      "max_displacement_mm": 0.22363682379963667,
+      "observed_patch": "pusher_motor_face",
+      "observed_patch_displacement_xyz_mm": [
+        -0.007988276468872273,
+        0.19627596800888086,
+        0.07475412265067738
+      ],
+      "whole_frame_peak_von_mises_MPa": 0.48953176631867856,
+      "peak_centroid_xyz_mm": [
+        68.5355999,
+        3.299999999999997,
+        5.695599999999999
+      ],
+      "target_zone_p95_von_mises_MPa": 0.0525907249795041,
+      "target_zone_peak_von_mises_MPa": 0.14104256667600135,
+      "target_zone_peak_centroid_xyz_mm": [
+        162.1355999,
+        3.8999999999999986,
+        9.895600000000002
+      ]
+    }
+  },
+  "source_step": "tail_pusher_frame.step",
+  "source_step_sha256": "5e8655bfcb614916a87fcda462f085f234fa29b3f5b764a7cecae0c96452506a",
+  "source_stl": "tail_pusher_frame.stl",
+  "source_stl_sha256": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+  "PA12_E_MPa": 1500.0,
+  "PA12_nu": 0.39,
+  "PA12_density_g_cm3": 1.01,
+  "assumed_takeoff_mass_kg": 0.1,
+  "assumed_single_lift_motor_mass_kg": 0.003,
+  "assumed_tail_motor_mass_kg": 0.006,
+  "pusher_bench_applied_xyz_N": [
+    -0.5,
+    0.15,
+    0.0
+  ],
+  "limitations": "Linear isotropic static equivalent; fully clamped feet, or clamped tail-boom underside for pusher bench. Stair-step grid approximates rounded features and small bores. No impact/contact, material anisotropy, fasteners, adhesive, tail structural model or aeroelasticity."
+}

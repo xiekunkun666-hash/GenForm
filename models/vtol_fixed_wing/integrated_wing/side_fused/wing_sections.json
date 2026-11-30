@@ -1,0 +1,128 @@
+{
+  "units": "mm",
+  "source": "Exact OpenCascade planar intersections of independent GenForm wing-only solid using the same editable outer loft and cuts as the fused part.",
+  "I_x_mm4_definition": "Centroidal chordwise x axis; integrates (z-z_centroid)^2 for vertical span bending.",
+  "symmetric_about_y0": true,
+  "sections": [
+    {
+      "span_y_mm": 12.0,
+      "area_mm2": 212.07407441126918,
+      "centroid_xz_mm": [
+        19.800622175271812,
+        4.5
+      ],
+      "I_x_mm4": 568.8497305206547,
+      "I_z_mm4": 24239.171666797833,
+      "top_distance_mm": 3.420147844737257,
+      "bottom_distance_mm": 3.420147844737255
+    },
+    {
+      "span_y_mm": 20.0,
+      "area_mm2": 174.23431092187886,
+      "centroid_xz_mm": [
+        20.453295579627195,
+        4.893041679350579
+      ],
+      "I_x_mm4": 324.66981079088873,
+      "I_z_mm4": 20850.26537740245,
+      "top_distance_mm": 2.9522097763181305,
+      "bottom_distance_mm": 3.70786151982096
+    },
+    {
+      "span_y_mm": 30.0,
+      "area_mm2": 107.96770814146596,
+      "centroid_xz_mm": [
+        21.344380762226233,
+        4.500000000000001
+      ],
+      "I_x_mm4": 370.960662688085,
+      "I_z_mm4": 15289.426683378522,
+      "top_distance_mm": 3.251630969333025,
+      "bottom_distance_mm": 3.2516309693330245
+    },
+    {
+      "span_y_mm": 40.0,
+      "area_mm2": 103.60228450359944,
+      "centroid_xz_mm": [
+        21.32626700551778,
+        4.500000000000001
+      ],
+      "I_x_mm4": 334.67740963597316,
+      "I_z_mm4": 13737.539390386606,
+      "top_distance_mm": 3.15801048299734,
+      "bottom_distance_mm": 3.1580104829973408
+    },
+    {
+      "span_y_mm": 60.0,
+      "area_mm2": 95.08065895979618,
+      "centroid_xz_mm": [
+        21.29254811955358,
+        4.5
+      ],
+      "I_x_mm4": 269.5404660771601,
+      "I_z_mm4": 10987.925196781522,
+      "top_distance_mm": 2.9707695103259724,
+      "bottom_distance_mm": 2.9707695103259715
+    },
+    {
+      "span_y_mm": 80.0,
+      "area_mm2": 86.83799572523301,
+      "centroid_xz_mm": [
+        21.262368990631828,
+        4.5
+      ],
+      "I_x_mm4": 213.66769754618872,
+      "I_z_mm4": 8669.434508089907,
+      "top_distance_mm": 2.783528537654605,
+      "bottom_distance_mm": 2.783528537654604
+    },
+    {
+      "span_y_mm": 84.0,
+      "area_mm2": 77.13958587740568,
+      "centroid_xz_mm": [
+        21.60522950634142,
+        4.716320396299881
+      ],
+      "I_x_mm4": 164.54426589526702,
+      "I_z_mm4": 8048.256321056979,
+      "top_distance_mm": 2.529759946820449,
+      "bottom_distance_mm": 2.9579148044635097
+    },
+    {
+      "span_y_mm": 100.0,
+      "area_mm2": 78.87429479991006,
+      "centroid_xz_mm": [
+        21.235984073984323,
+        4.5
+      ],
+      "I_x_mm4": 166.29913028434385,
+      "I_z_mm4": 6735.077285448089,
+      "top_distance_mm": 2.5962875649832364,
+      "bottom_distance_mm": 2.5962875649832355
+    },
+    {
+      "span_y_mm": 120.0,
+      "area_mm2": 71.18955618382732,
+      "centroid_xz_mm": [
+        21.213674471096816,
+        4.5
+      ],
+      "I_x_mm4": 126.68658056808636,
+      "I_z_mm4": 5140.514554700581,
+      "top_distance_mm": 2.409046592311868,
+      "bottom_distance_mm": 2.4090465923118676
+    },
+    {
+      "span_y_mm": 140.0,
+      "area_mm2": 63.78377987698463,
+      "centroid_xz_mm": [
+        21.195752270103814,
+        4.5
+      ],
+      "I_x_mm4": 94.09365470823832,
+      "I_z_mm4": 3844.060276904609,
+      "top_distance_mm": 2.2218056196405005,
+      "bottom_distance_mm": 2.2218056196404996
+    }
+  ]
+}

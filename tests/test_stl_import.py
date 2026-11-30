@@ -23,8 +23,8 @@ def ascii_stl(points=POINTS, name='mesh'):
     return f'solid {name}\nfacet normal 0 0 0\nouter loop\n{vertices}\nendloop\nendfacet\nendsolid {name}\n'.encode()
 
 
-def binary_stl(points=POINTS, header=b'mesh', normal=(0, 0, 0)):
-    return header.ljust(80, b' ') + struct.pack('<I12fH', 1, *normal, *(value for point in points for value in point), 0)
+def binary_stl(points=POINTS, header=b'mesh', normal=(0, 0, 0), attribute=0):
+    return header.ljust(80, b' ') + struct.pack('<I12fH', 1, *normal, *(value for point in points for value in point), attribute)
 
 
 class StlImportTests(unittest.TestCase):
@@ -76,6 +76,20 @@ class StlImportTests(unittest.TestCase):
     def test_supplied_normal_does_not_override_triangle_geometry(self):
         path = self.write(binary_stl(normal=(1, 0, 0)))
         np.testing.assert_allclose(stl.read_stl(path)['normals'], [[0, 0, 1]] * 3)
+
+    def test_binary_magics_colors_preserve_face_order_and_default(self):
+        header = b'preview COLOR=' + bytes((64, 128, 192, 255))
+        first = binary_stl(header=header, attribute=31 | (7 << 5) | (11 << 10))
+        other = (POINTS[1], (2, 0, 4), POINTS[0])
+        second = binary_stl(points=other, attribute=0x8000)
+        path = self.write(first[:80] + struct.pack('<I', 2) + first[84:] + second[84:])
+        mesh = self.display([{'path': str(path)}])[0]
+        np.testing.assert_allclose(mesh['verts'], np.vstack([POINTS, other]))
+        tints = mesh['tints']
+        np.testing.assert_allclose(tints[:3], np.tile(np.asarray([31, 7, 11]) / 31, (3, 1)))
+        np.testing.assert_allclose(tints[3:], np.tile(np.asarray([64, 128, 192]) / 255, (3, 1)))
+        plain = self.write(binary_stl(attribute=31), 'plain.stl')
+        np.testing.assert_allclose(self.display([{'path': str(plain)}])[0]['tints'], np.tile(assembly.PLAIN, (3, 1)))
 
     def test_multiple_distinct_stl_files_preserve_order_and_placement(self):
         ascii_path = self.write(ascii_stl(), 'first.stl')
@@ -151,6 +165,7 @@ class StlImportTests(unittest.TestCase):
                binary_stl(points=((float('nan'), 0, 0), *POINTS[1:])),
                binary_stl(points=((float('inf'), 0, 0), *POINTS[1:])),
                binary_stl(points=((0, 0, 0), (0, 0, 0), (0, 1, 0))),
+               binary_stl(points=((0, 0, 0), (1, 1, 1), (2, 2, 2))),
                ascii_stl().replace(b'endsolid mesh\n', b''),
                ascii_stl().replace(b'endloop', b'garbage'),
                ascii_stl() + b'garbage', ascii_stl().replace(b'vertex 2', b'vertex 1e999'),

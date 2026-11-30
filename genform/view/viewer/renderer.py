@@ -4,6 +4,9 @@ from __future__ import annotations
 from PySide6.QtQuick import QQuickFramebufferObject
 
 
+SCENE_DATA = ('geometry', 'states', 'planes', 'drawing', 'extras', 'analysis')
+
+
 class _Renderer(QQuickFramebufferObject.Renderer):
     def __init__(self):
         super().__init__()
@@ -29,7 +32,7 @@ class _Renderer(QQuickFramebufferObject.Renderer):
         if item._shot_path is not None:
             self._shot, item._shot_path = item._shot_path, None
         try:
-            for name in ('geometry', 'states', 'planes', 'drawing', 'extras'):
+            for name in SCENE_DATA:
                 version = item._versions[name]
                 if self._versions.get(name) != version:
                     self._pending[name] = item._data[name]
@@ -67,7 +70,7 @@ class _Renderer(QQuickFramebufferObject.Renderer):
             target = self.framebufferObject()
             if target is None or not target.isValid() or target.width() <= 0 or target.height() <= 0:
                 raise RuntimeError('三维视图帧缓冲还没准备好')
-            for name in ('geometry', 'states', 'planes', 'drawing', 'extras'):
+            for name in SCENE_DATA:
                 if name not in self._pending:
                     continue
                 value = self._pending[name]

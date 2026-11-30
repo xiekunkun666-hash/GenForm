@@ -1,0 +1,19 @@
+{
+  "source_sha256": {
+    "tail_pusher_frame.stl": "03cd78efefeb5b09b6e1e69f6072d9146e28f77c94b491794006abf6d53eb6d2",
+    "bonded_tail.gform": "cb94c10dbe21b3bbce84042edaa813ad461c42ef8dee974550653a4428943c1c"
+  },
+  "triangle_count": 47294,
+  "bounds_xyz_mm": [
+    [
+      -25.498198038897648,
+      -145.0,
+      -26.0
+    ],
+    [
+      165.9999999,
+      144.9999999,
+      30.8
+    ]
+  ]
+}

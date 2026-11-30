@@ -1,0 +1,107 @@
+{
+  "baseline_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+  "result_stl_sha256": "1f1bdf27d5bfbde037162fb88337359c1959a83ee9de6185237e48b940667684",
+  "method": {
+    "feasible_layout_count": 1014,
+    "selected_cost": 16.30930154270269,
+    "selected_wing_projection_gap_mm": [
+      6.165323912198335,
+      6.203393921053099
+    ],
+    "predicted_rear_fraction_before_cad": 0.6283819757876048,
+    "predicted_cg_x_mm_before_cad": 40.63554523978694,
+    "sort_score": "Sum of blade-to-wing gaps + 0.12*(half-span-76) + 12*abs(rear thrust fraction-0.5).",
+    "constraints": "Symmetric coplanar disks, 6\u201315 mm wing gap, at least 6 mm tail gap, at most 63% on one row in the pre-CAD mass model."
+  },
+  "mass_basis_g": 125.0,
+  "old_cg_xyz_mm": [
+    39.723545239786944,
+    0.0006640120078789096,
+    4.044672819748885
+  ],
+  "new_cg_xyz_mm": [
+    41.15432153528901,
+    0.0012023608510917257,
+    4.341287704651111
+  ],
+  "old_rear_thrust_fraction": 0.8365731194172022,
+  "new_rear_thrust_fraction": 0.6329326450463948,
+  "old_disk_centers_mm": [
+    [
+      -18.0,
+      -52.0,
+      15.5
+    ],
+    [
+      -18.0,
+      52.0,
+      15.5
+    ],
+    [
+      51.0,
+      -52.0,
+      15.5
+    ],
+    [
+      51.0,
+      52.0,
+      15.5
+    ]
+  ],
+  "new_disk_centers_mm": [
+    [
+      -31.0,
+      -96.0,
+      15.5
+    ],
+    [
+      -31.0,
+      96.0,
+      15.5
+    ],
+    [
+      83.0,
+      -96.0,
+      15.5
+    ],
+    [
+      83.0,
+      96.0,
+      15.5
+    ]
+  ],
+  "old_near_disk_shadow_fraction": {
+    "front_left": 0.6160848431285904,
+    "front_right": 0.6168802474591251,
+    "rear_left": 0.7527176314626601,
+    "rear_right": 0.7526292532037119
+  },
+  "new_near_disk_shadow_fraction": {
+    "front_left": 0.16164383561643836,
+    "front_right": 0.16137870083959346,
+    "rear_left": 0.16120194432169685,
+    "rear_right": 0.16155545735749005
+  },
+  "shadow_slab_below_disk_mm": 16.0,
+  "shadow_sample_spacing_mm": 0.4,
+  "bare_print_mass_change_g": 4.524224212577214,
+  "ground_clearance_lift_tail_level_mm": [
+    40.5,
+    13.200000000000001
+  ],
+  "ground_clearance_at_0_and_plus_minus_4deg_pitch_roll_mm": [
+    32.15824234362269,
+    4.563384533531757
+  ],
+  "assembled_envelope_including_nominal_propellers_mm": [
+    235.0,
+    290.0,
+    65.0
+  ],
+  "lift_tip_to_tip_gaps_x_y_mm": [
+    66.0,
+    144.0
+  ],
+  "tail_topology_unchanged_from": "carrera_open_frame_topo",
+  "tail_opening_count_per_rail": 2
+}

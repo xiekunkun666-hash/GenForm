@@ -1,0 +1,276 @@
+{
+  "status": "completed",
+  "method": "Linear isotropic PA12 on center-sampled local tetrahedra.",
+  "E_MPa": 1500.0,
+  "Poisson_ratio": 0.39,
+  "sole_load_N": 5.823377317329505,
+  "nominal_mass_g": 197.93974215896034,
+  "root_region_mm": [
+    [
+      3.0,
+      -30.5,
+      -7.0
+    ],
+    [
+      21.0,
+      -19.5,
+      5.0
+    ]
+  ],
+  "inboard_cut_y_mm": -18.0,
+  "cases": {
+    "baseline": [
+      {
+        "dx_mm": 0.65,
+        "nodes": 17712,
+        "tets": 85038,
+        "volume_mm3": 3892.2601250000002,
+        "discarded_small_isolated_voxels": 0,
+        "sample_bounds_mm": [
+          [
+            -1.5,
+            -42.0,
+            -28.0
+          ],
+          [
+            27.1,
+            -17.999999999999996,
+            17.5
+          ]
+        ],
+        "fixture_nodes": 721,
+        "sole_area_mm2": 53.235,
+        "verified_frame_sha256": "e1cad76208b8ec3e17d995f4fac7c785be472f91d57f5d752c1adc2e4feb7b64",
+        "total_applied_force_N": [
+          0.0,
+          0.0,
+          5.8233773173295
+        ],
+        "fixture_reactions_N": {
+          "inboard_cut": [
+            -1.5810410272654174e-11,
+            1.2596697990252537e-11,
+            -5.823377317320799
+          ]
+        },
+        "relative_force_balance_error": 3.780318405780209e-12,
+        "relative_moment_balance_error": 1.8329959948559634e-12,
+        "relative_free_residual": 1.3198139187176357e-11,
+        "cg_iterations": null,
+        "max_displacement_mm": 0.20952720548858442,
+        "observed_patch": "left_front_sole",
+        "observed_patch_displacement_xyz_mm": [
+          -0.03970123227966959,
+          -0.16138897041212594,
+          0.07803243900156359
+        ],
+        "whole_frame_peak_von_mises_MPa": 2.5978108531303796,
+        "peak_centroid_xyz_mm": [
+          8.0875,
+          -31.487499999999997,
+          -12.725
+        ],
+        "target_zone_p95_von_mises_MPa": 0.8727598705137075,
+        "target_zone_peak_von_mises_MPa": 2.3280684269690237,
+        "target_zone_peak_centroid_xyz_mm": [
+          9.387500000000001,
+          -29.537499999999998,
+          -6.875
+        ]
+      },
+      {
+        "dx_mm": 0.48,
+        "nodes": 41141,
+        "tets": 208434,
+        "volume_mm3": 3841.8554879999992,
+        "discarded_small_isolated_voxels": 0,
+        "sample_bounds_mm": [
+          [
+            -1.5,
+            -42.0,
+            -28.0
+          ],
+          [
+            26.82,
+            -18.0,
+            17.119999999999997
+          ]
+        ],
+        "fixture_nodes": 1307,
+        "sole_area_mm2": 50.45759999999997,
+        "verified_frame_sha256": "e1cad76208b8ec3e17d995f4fac7c785be472f91d57f5d752c1adc2e4feb7b64",
+        "total_applied_force_N": [
+          0.0,
+          0.0,
+          5.823377317329498
+        ],
+        "fixture_reactions_N": {
+          "inboard_cut": [
+            -2.1732112637229406e-11,
+            -1.9619598307096808e-10,
+            -5.823377317338134
+          ]
+        },
+        "relative_force_balance_error": 3.3929595144764884e-11,
+        "relative_moment_balance_error": 1.491089348932163e-11,
+        "relative_free_residual": 2.2178427050457708e-11,
+        "cg_iterations": null,
+        "max_displacement_mm": 0.21437593531456853,
+        "observed_patch": "left_front_sole",
+        "observed_patch_displacement_xyz_mm": [
+          -0.04080893654667725,
+          -0.1665648323052578,
+          0.0810975148022996
+        ],
+        "whole_frame_peak_von_mises_MPa": 2.7787871792817604,
+        "peak_centroid_xyz_mm": [
+          8.94,
+          -30.84,
+          -10.48
+        ],
+        "target_zone_p95_von_mises_MPa": 0.8767732625398087,
+        "target_zone_peak_von_mises_MPa": 2.363904005599135,
+        "target_zone_peak_centroid_xyz_mm": [
+          9.899999999999999,
+          -29.4,
+          -6.160000000000002
+        ]
+      }
+    ],
+    "refined": [
+      {
+        "dx_mm": 0.65,
+        "nodes": 18398,
+        "tets": 88830,
+        "volume_mm3": 4065.8231250000003,
+        "discarded_small_isolated_voxels": 0,
+        "sample_bounds_mm": [
+          [
+            -1.5,
+            -42.0,
+            -28.0
+          ],
+          [
+            27.1,
+            -17.999999999999996,
+            17.5
+          ]
+        ],
+        "fixture_nodes": 748,
+        "sole_area_mm2": 53.235,
+        "verified_frame_sha256": "f4bf94f40c3ad88fd0669f63c543bf65a724495c99b059c26b675bd86b32d0a0",
+        "total_applied_force_N": [
+          0.0,
+          0.0,
+          5.8233773173295
+        ],
+        "fixture_reactions_N": {
+          "inboard_cut": [
+            -1.587076824127731e-11,
+            1.034050449433277e-11,
+            -5.823377317322397
+          ]
+        },
+        "relative_force_balance_error": 3.474530684259586e-12,
+        "relative_moment_balance_error": 1.894370740812264e-12,
+        "relative_free_residual": 1.159906280267226e-11,
+        "cg_iterations": null,
+        "max_displacement_mm": 0.18440361581444997,
+        "observed_patch": "left_front_sole",
+        "observed_patch_displacement_xyz_mm": [
+          -0.036426996101195756,
+          -0.14044070412496457,
+          0.06852271542277392
+        ],
+        "whole_frame_peak_von_mises_MPa": 2.645436379103407,
+        "peak_centroid_xyz_mm": [
+          8.0875,
+          -31.487499999999997,
+          -12.725
+        ],
+        "target_zone_p95_von_mises_MPa": 0.7078756565462663,
+        "target_zone_peak_von_mises_MPa": 2.073735811389393,
+        "target_zone_peak_centroid_xyz_mm": [
+          9.7125,
+          -29.862499999999997,
+          -6.875
+        ]
+      },
+      {
+        "dx_mm": 0.48,
+        "nodes": 42893,
+        "tets": 218292,
+        "volume_mm3": 4023.5581439999996,
+        "discarded_small_isolated_voxels": 0,
+        "sample_bounds_mm": [
+          [
+            -1.5,
+            -42.0,
+            -28.0
+          ],
+          [
+            26.82,
+            -18.0,
+            17.119999999999997
+          ]
+        ],
+        "fixture_nodes": 1345,
+        "sole_area_mm2": 50.45759999999997,
+        "verified_frame_sha256": "f4bf94f40c3ad88fd0669f63c543bf65a724495c99b059c26b675bd86b32d0a0",
+        "total_applied_force_N": [
+          0.0,
+          0.0,
+          5.823377317329498
+        ],
+        "fixture_reactions_N": {
+          "inboard_cut": [
+            -2.0791241991946485e-11,
+            -1.5199641198448965e-10,
+            -5.823377317342103
+          ]
+        },
+        "relative_force_balance_error": 2.643294258328845e-11,
+        "relative_moment_balance_error": 1.1249944877131137e-11,
+        "relative_free_residual": 1.8687850096699764e-11,
+        "cg_iterations": null,
+        "max_displacement_mm": 0.18392872476120933,
+        "observed_patch": "left_front_sole",
+        "observed_patch_displacement_xyz_mm": [
+          -0.036944224805501566,
+          -0.1411904221623452,
+          0.06958340353166417
+        ],
+        "whole_frame_peak_von_mises_MPa": 2.709213605077355,
+        "peak_centroid_xyz_mm": [
+          8.94,
+          -31.32,
+          -11.440000000000001
+        ],
+        "target_zone_p95_von_mises_MPa": 0.7106122447830796,
+        "target_zone_peak_von_mises_MPa": 2.0894671002208915,
+        "target_zone_peak_centroid_xyz_mm": [
+          8.94,
+          -29.4,
+          -6.160000000000002
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "sole_displacement_z_mm": {
+      "refined_minus_baseline_fraction": [
+        -0.1218688496792868,
+        -0.14197859575234395
+      ],
+      "within_grid_screen": true
+    },
+    "root_p95_MPa": {
+      "refined_minus_baseline_fraction": [
+        -0.1889227719308293,
+        -0.1895142391493545
+      ],
+      "within_grid_screen": true
+    }
+  },
+  "scope": "Local left-front foot with a clamped wing cut and identical sole forces; not whole-frame gravity, contact, or drop."
+}

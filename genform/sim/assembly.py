@@ -280,6 +280,7 @@ class AssemblyMixin:
                 self._assembly['error'] = error
                 self._shown = []
                 viewport.set_extras([])
+                self.app.notice.emit(f'装配体零件加载失败：{error}')
             else:
                 failures = [mesh['error'] for mesh in result if mesh.get('error')]
                 self._assembly['error'] = '\n'.join(failures)

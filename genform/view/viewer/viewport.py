@@ -12,7 +12,7 @@ from .mouse import MouseMixin
 from .overlays import OverlayMixin
 from .signals import axesChanged, darkChanged, Signals
 from .viewing import ViewingMixin
-from .renderer import _Renderer
+from .renderer import SCENE_DATA, _Renderer
 from .common import _geometry
 
 
@@ -66,7 +66,9 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
         self._press = None
         self._shot_path = None
         self._fitted = False
-        self._data, self._versions = {'extras': []}, {'geometry': 0, 'states': 0, 'planes': 0, 'drawing': 0, 'extras': 0}
+        self._data = {'extras': [], 'analysis': None}
+        self._versions = dict.fromkeys(SCENE_DATA, 0)
+        self._analysis_bounds = None
         self._data['geometry'], self._vertex_face, self._point_edge, self._sketch_owner = _geometry({})
         self._data['states'] = self._make_states()
         self._data['planes'] = self._make_planes()
@@ -103,6 +105,14 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
     def _set(self, name, value):
         self._data[name] = value
         self._versions[name] += 1
+
+    def set_analysis_frame(self, frame, bounds=None):
+        if frame is not None and self._data['analysis'] is None:
+            self.cancel_zoom()
+            self.clear_hover()
+        self._analysis_bounds = bounds
+        self._set('analysis', frame)
+        self.update()
 
     def _redraw(self):
         """内容或视角变了: 重算屏幕上的文字标注位置, 并请求重画一帧。"""

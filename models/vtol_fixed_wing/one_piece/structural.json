@@ -1,0 +1,1962 @@
+{
+  "schema_version": 1,
+  "source_step": "models/vtol_fixed_wing/one_piece/micro_vtol_one_piece.step",
+  "source_step_sha256": "30a2aa6fe071907fcc0d603e3fb6dad7b5b4af1aa5c21663c45486a527ead3fb",
+  "coordinates": {
+    "x": "aft",
+    "y": "span",
+    "z": "up"
+  },
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "mass": "g unless suffixed kg",
+    "angles": "deg"
+  },
+  "material": {
+    "name": "nominal SLS PA12",
+    "Young_MPa": 1500.0,
+    "Poisson_ratio": 0.39,
+    "density_g_per_cm3": 1.01
+  },
+  "reference_aircraft_mass_kg": 0.07,
+  "gravity_m_per_s2": 9.80665,
+  "method": {
+    "elements": "constant-strain four-node tetrahedra, full linear elasticity",
+    "traction": "uniform vector traction over clipped exterior facets, consistent nodal forces",
+    "fixture": "all XYZ displacement DOFs on nodes of two selected underside cradle patches fixed",
+    "p99": "element volume-weighted von Mises percentile, including fixtures",
+    "reaction_checks": {
+      "free_residual_relative_l2_limit": 1e-07,
+      "force_relative_limit": 5e-06,
+      "moment_relative_limit": 5e-06
+    },
+    "mesh_volume_relative_error_limit": 0.08,
+    "python": "3.13.9",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3"
+  },
+  "limitations": [
+    "Static linear elastic screening, not strength qualification; no yield or design allowable is assumed.",
+    "Idealized perfectly fixed cradle; edge stress peaks are mesh-sensitive. P99 can miss small hot spots.",
+    "Uniform isotropic nominal PA12; ignores build anisotropy, aging, defects and imperfections.",
+    "No body gravity, inertial relief, rotor dynamics, assembly/contact, or distributed aerodynamic loads.",
+    "Mass times g defines applied motor loads, not a self-equilibrated free-flight acceleration state.",
+    "The screw holes are retained if present in the STEP; the model does not resolve fastener contact or preload.",
+    "Four-node tetrahedra can be overly stiff in bending; check the two mesh results before comparing designs."
+  ],
+  "motor_pad_reference": {
+    "footprint_radius_mm": 5.5,
+    "nominal_top_z_mm": 10.9,
+    "nominal_screw_diameter_mm": 1.7,
+    "nominal_screw_xy_offsets_mm": [
+      -3.3,
+      3.3
+    ]
+  },
+  "motor_cases": {
+    "symmetric_3g": {
+      "reference_load_g": 3,
+      "fractions_by_motor": {
+        "front_negative_y": 0.25,
+        "front_positive_y": 0.25,
+        "rear_negative_y": 0.25,
+        "rear_positive_y": 0.25
+      }
+    },
+    "front_heavy_2g": {
+      "reference_load_g": 2,
+      "fractions_by_motor": {
+        "front_negative_y": 0.35,
+        "front_positive_y": 0.35,
+        "rear_negative_y": 0.15,
+        "rear_positive_y": 0.15
+      }
+    },
+    "diagonal_2g": {
+      "reference_load_g": 2,
+      "fractions_by_motor": {
+        "front_negative_y": 0.4,
+        "front_positive_y": 0.1,
+        "rear_negative_y": 0.1,
+        "rear_positive_y": 0.4
+      }
+    }
+  },
+  "run_controls": {
+    "max_tets_after_gmsh": 450000,
+    "direct_dof_limit": 120000,
+    "cg_maxiter": 12000,
+    "mesh_sizes_mm": [
+      4.0,
+      2.8
+    ]
+  },
+  "meshes": [
+    {
+      "mesh": {
+        "gmsh": "4.15.2",
+        "cad_volume_mm3": 28276.924864033288,
+        "cad_bounds_mm": [
+          [
+            -35.00000010510866,
+            -59.800000105108666,
+            -17.000000105108665
+          ],
+          [
+            151.00000010510865,
+            59.800000105108666,
+            17.60000010510866
+          ]
+        ],
+        "requested_global_max_size_mm": 4.0,
+        "node_count": 29547,
+        "tetra_count": 87353,
+        "boundary_face_count": 53208,
+        "mesh_bounds_mm": [
+          [
+            -35.0,
+            -59.8,
+            -17.0
+          ],
+          [
+            151.0,
+            59.8,
+            17.6
+          ]
+        ],
+        "mesh_volume_mm3": 28283.872993884797,
+        "mesh_relative_volume_error": 0.00024571730783740087,
+        "cad_pa12_mass_g": 28.55969411267362,
+        "fixed_node_count": 161,
+        "free_dof_count": 88158,
+        "solver": "SuperLU sparse direct",
+        "min_tet_mean_ratio": 0.005510411072714398,
+        "p01_tet_mean_ratio": 0.17244902853524566,
+        "mean_tet_mean_ratio": 0.5772251737240449
+      },
+      "patches": {
+        "front_negative_y": {
+          "area_mm2": 85.9229454320039,
+          "triangle_count": 243,
+          "node_count": 171,
+          "clipped_bounds_mm": [
+            [
+              -23.5,
+              -57.5,
+              10.899999999999999
+            ],
+            [
+              -12.499999999999998,
+              -46.5,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              -23.727475784478585,
+              -58.74026763406664,
+              10.9
+            ],
+            [
+              -10.392104304006835,
+              -45.34092642182772,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              -23.5,
+              -57.5
+            ],
+            [
+              -12.5,
+              -46.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            -17.999999999999993,
+            -52.00000000000001,
+            10.9
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.028440146888383835
+        },
+        "front_positive_y": {
+          "area_mm2": 85.9229454320039,
+          "triangle_count": 242,
+          "node_count": 170,
+          "clipped_bounds_mm": [
+            [
+              -23.5,
+              46.5,
+              10.899999999999999
+            ],
+            [
+              -12.5,
+              57.5,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              -23.727475784478642,
+              45.34412579051981,
+              10.9
+            ],
+            [
+              -10.394113663436467,
+              58.57365818562514,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              -23.5,
+              46.5
+            ],
+            [
+              -12.5,
+              57.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            -18.000000000000004,
+            52.000000000000014,
+            10.899999999999999
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.029084551271385758
+        },
+        "rear_negative_y": {
+          "area_mm2": 85.92294029863842,
+          "triangle_count": 241,
+          "node_count": 171,
+          "clipped_bounds_mm": [
+            [
+              45.5,
+              -57.5,
+              10.899999999999999
+            ],
+            [
+              56.49999999999999,
+              -46.49999999999999,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              45.077261529870114,
+              -58.74026763406791,
+              10.9
+            ],
+            [
+              56.72269421101847,
+              -45.35760978792943,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              45.5,
+              -57.5
+            ],
+            [
+              56.5,
+              -46.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            50.9999996943242,
+            -52.000000119501415,
+            10.900000000000004
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.027352944519236092
+        },
+        "rear_positive_y": {
+          "area_mm2": 85.92294029863842,
+          "triangle_count": 241,
+          "node_count": 171,
+          "clipped_bounds_mm": [
+            [
+              45.5,
+              46.5,
+              10.899999999999999
+            ],
+            [
+              56.5,
+              57.50000000000001,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              45.07726152987014,
+              45.25973236593209,
+              10.9
+            ],
+            [
+              56.72269421101844,
+              58.64239021207059,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              45.5,
+              46.5
+            ],
+            [
+              56.5,
+              57.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            50.99999969432421,
+            51.99999988049864,
+            10.900000000000002
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.0273271290849082
+        },
+        "front_cradle": {
+          "area_mm2": 58.64851314084584,
+          "triangle_count": 118,
+          "node_count": 81,
+          "clipped_bounds_mm": [
+            [
+              9.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              15.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              9.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              15.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              9,
+              -5
+            ],
+            [
+              15,
+              5
+            ]
+          ],
+          "selected_seed_z_mm": -16.0,
+          "centroid_mm": [
+            11.999999999999993,
+            6.436238672684434e-17,
+            -15.999999999999998
+          ],
+          "nominal_z_mm": -16,
+          "z_search_half_width_mm": 3,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 5,
+          "max_nodal_weight_fraction": 0.04048275986525841
+        },
+        "rear_cradle": {
+          "area_mm2": 58.64851314084583,
+          "triangle_count": 116,
+          "node_count": 80,
+          "clipped_bounds_mm": [
+            [
+              25.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              31.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              25.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              31.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              25,
+              -5
+            ],
+            [
+              31,
+              5
+            ]
+          ],
+          "selected_seed_z_mm": -16.0,
+          "centroid_mm": [
+            27.999999999999996,
+            -3.028818198910323e-17,
+            -16.0
+          ],
+          "nominal_z_mm": -16,
+          "z_search_half_width_mm": 3,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 5,
+          "max_nodal_weight_fraction": 0.0355769628993136
+        },
+        "tail": {
+          "area_mm2": 78.3157153320309,
+          "triangle_count": 105,
+          "node_count": 66,
+          "clipped_bounds_mm": [
+            [
+              138.0,
+              -5.0,
+              11.349999999999998
+            ],
+            [
+              148.0,
+              5.000000000000001,
+              11.350000000000001
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              136.79416460631273,
+              -5.965037131159715,
+              11.35
+            ],
+            [
+              149.22183077333352,
+              5.824698012778194,
+              11.35
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              138.0,
+              -5.0
+            ],
+            [
+              148.0,
+              5.0
+            ]
+          ],
+          "selected_seed_z_mm": 11.35,
+          "centroid_mm": [
+            143.0,
+            3.4675103288272693e-15,
+            11.350000000000005
+          ],
+          "nominal_z_mm": 7.5,
+          "z_search_half_width_mm": 7,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 8,
+          "max_nodal_weight_fraction": 0.02724102085517151
+        }
+      },
+      "cases": {
+        "symmetric_3g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.514849125,
+            "front_positive_y": 0.514849125,
+            "rear_negative_y": 0.514849125,
+            "rear_positive_y": 0.514849125
+          },
+          "max_displacement_mm": 0.13081700615732247,
+          "max_displacement_location_mm": [
+            -21.54436508139,
+            -59.8,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.0017838650153167797,
+              0.022853320158467035,
+              0.10350041628937275
+            ],
+            "front_positive_y": [
+              0.0020364861446183556,
+              -0.02170769339759443,
+              0.098629990946942
+            ],
+            "rear_negative_y": [
+              0.0015633893837057233,
+              0.022359698222333406,
+              0.09650837120244621
+            ],
+            "rear_positive_y": [
+              0.0018567029172258285,
+              -0.02194382726487461,
+              0.09290997453875681
+            ]
+          },
+          "front_motor_pair_roll_deg": -0.0026843695632611645,
+          "rear_motor_pair_roll_deg": -0.0019832769992701935,
+          "front_minus_rear_roll_deg": -0.0007010925639909711,
+          "peak_element_von_mises_MPa": 1.289357440854324,
+          "peak_stress_element_centroid_mm": [
+            47.44713622555304,
+            5.815991464252256,
+            5.54519426683295
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.34005861918885566,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            2.059396500000002
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -1.23050358340682e-07,
+            -33.98004193524615,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            9.880263274197887e-12,
+            6.033611110733972e-13,
+            -2.0593964999611294
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            1.2347924849276382e-07,
+            33.98004193354514,
+            1.12345965863625e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.7224939553252069,
+                0.003910090117017168,
+                -1.3515503457093718
+              ],
+              "moment_about_origin_Nmm": [
+                0.09469435516971342,
+                3.2317455094605143,
+                0.1248784059551174
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.7224939553153266,
+                -0.003910090116413819,
+                -0.7078461542517563
+              ],
+              "moment_about_origin_Nmm": [
+                -0.09469423169046517,
+                30.7482964240846,
+                -0.12487840584277149
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            9.880263274197887e-12,
+            6.033611110733972e-13,
+            3.887246080580553e-11
+          ],
+          "moment_balance_error_Nmm": [
+            4.288901520818091e-10,
+            -1.7010108877002494e-09,
+            1.12345965863625e-10
+          ],
+          "relative_force_balance_error": 1.9478030879849167e-11,
+          "relative_moment_balance_error": 5.631212529391278e-12,
+          "relative_free_residual_l2": 3.665778659235041e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.1007942664326581
+        },
+        "front_heavy_2g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.48052585000000003,
+            "front_positive_y": 0.48052585000000003,
+            "rear_negative_y": 0.20593965,
+            "rear_positive_y": 0.20593965
+          },
+          "max_displacement_mm": 0.1079058611399856,
+          "max_displacement_location_mm": [
+            -21.965316856991603,
+            -59.716267485762415,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.0055830179956940715,
+              0.017582748303696966,
+              0.08555525977241635
+            ],
+            "front_positive_y": [
+              0.005766979224143476,
+              -0.016742506876673148,
+              0.08181782700928145
+            ],
+            "rear_negative_y": [
+              0.005375611241879225,
+              0.012616219811246063,
+              0.049487348098051345
+            ],
+            "rear_positive_y": [
+              0.005629085354946557,
+              -0.012407164401771208,
+              0.047561950170659964
+            ]
+          },
+          "front_motor_pair_roll_deg": -0.002059709841492397,
+          "rear_motor_pair_roll_deg": -0.0010609973543711532,
+          "front_minus_rear_roll_deg": -0.0009987124871212436,
+          "peak_element_von_mises_MPa": 0.6686534387503117,
+          "peak_stress_element_centroid_mm": [
+            47.44713622555304,
+            5.815991464252256,
+            5.54519426683295
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.24345003501898133,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            1.3729310000000001
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -4.9220172511864765e-08,
+            -3.7069135740984605,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            1.0366565245112369e-11,
+            1.0928383848904377e-12,
+            -1.3729309999841262
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            4.9277596999436346e-08,
+            3.7069135735593304,
+            9.008688239831031e-11
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.47791717165342773,
+                0.004927598220823243,
+                -1.7922041287364738
+              ],
+              "moment_about_origin_Nmm": [
+                0.14674595998817225,
+                10.438196781462539,
+                0.16060713927183817
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.4779171716430612,
+                -0.004927598219730423,
+                0.41927312875234735
+              ],
+              "moment_about_origin_Nmm": [
+                -0.1467459107105753,
+                -6.731283207903208,
+                -0.16060713918175135
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            1.0366565245112369e-11,
+            1.0928383848904377e-12,
+            1.5873968806090488e-11
+          ],
+          "moment_balance_error_Nmm": [
+            5.742448757158129e-11,
+            -5.391300739177041e-10,
+            9.008688239831031e-11
+          ],
+          "relative_force_balance_error": 1.3832158468146305e-11,
+          "relative_moment_balance_error": 2.641012683405973e-12,
+          "relative_free_residual_l2": 4.010336944721678e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.05020669665555155
+        },
+        "diagonal_2g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.5491724000000001,
+            "front_positive_y": 0.13729310000000003,
+            "rear_negative_y": 0.13729310000000003,
+            "rear_positive_y": 0.5491724000000001
+          },
+          "max_displacement_mm": 0.12500530155296258,
+          "max_displacement_location_mm": [
+            -21.965316856991603,
+            -59.716267485762415,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.005881396515193404,
+              0.02138919484275168,
+              0.09955395212350976
+            ],
+            "front_positive_y": [
+              -0.0035271844538215225,
+              -0.008575840143288039,
+              0.03617707022391074
+            ],
+            "rear_negative_y": [
+              0.005638784329038706,
+              0.010394019175010288,
+              0.04178080229817472
+            ],
+            "rear_positive_y": [
+              -0.0036296749772141024,
+              -0.018973359884647354,
+              0.08402948881092719
+            ]
+          },
+          "front_motor_pair_roll_deg": -0.03492571107638307,
+          "rear_motor_pair_roll_deg": 0.023282259931436358,
+          "front_minus_rear_roll_deg": -0.05820797100781943,
+          "peak_element_von_mises_MPa": 0.8700712595403541,
+          "peak_stress_element_centroid_mm": [
+            47.44713622555304,
+            5.815991464252256,
+            5.54519426683295
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.24464752473632223,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            1.3729310000000008
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -8.203362519580831e-08,
+            -22.653361290164103,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            6.5768744617056285e-12,
+            6.7513668267071836e-12,
+            -1.3729309999781365
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            8.276348562041846e-08,
+            22.65336128900401,
+            1.575667374353884e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.49113681775736673,
+                0.20553827366416508,
+                -0.8998907833072363
+              ],
+              "moment_about_origin_Nmm": [
+                7.19375536282944,
+                1.936274947874657,
+                4.255684743618497
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.4911368177507897,
+                -0.20553827365741362,
+                -0.4730402166709001
+              ],
+              "moment_about_origin_Nmm": [
+                -7.193755280065954,
+                20.71708634112936,
+                -4.255684743460933
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            6.5768744617056285e-12,
+            6.7513668267071836e-12,
+            2.1864288157757983e-11
+          ],
+          "moment_balance_error_Nmm": [
+            7.298604246101543e-10,
+            -1.1600924665344792e-09,
+            1.575667374353884e-10
+          ],
+          "relative_force_balance_error": 1.734195804404062e-11,
+          "relative_moment_balance_error": 6.629357676426446e-12,
+          "relative_free_residual_l2": 4.024426698887676e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.055761018423092425
+        },
+        "tail_downward": {
+          "patch_z_forces_N": {
+            "tail": -0.2
+          },
+          "max_displacement_mm": 0.29266817072379425,
+          "max_displacement_location_mm": [
+            151.0,
+            6.8,
+            11.35
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.006223803831782024,
+              0.00036791534353329476,
+              0.006893682236757283
+            ],
+            "front_positive_y": [
+              0.005968093039993819,
+              -0.0006653764213925042,
+              0.007492967832684555
+            ],
+            "rear_negative_y": [
+              0.0068193441472580866,
+              -0.00020501033345407175,
+              -0.008555203352328901
+            ],
+            "rear_positive_y": [
+              0.006567267615602453,
+              0.0004428070363697156,
+              -0.008415277647916558
+            ]
+          },
+          "front_motor_pair_roll_deg": 0.00033016227426148196,
+          "rear_motor_pair_roll_deg": 7.708752278443525e-05,
+          "front_minus_rear_roll_deg": 0.0002530747514770467,
+          "peak_element_von_mises_MPa": 0.6014942846619898,
+          "peak_stress_element_centroid_mm": [
+            47.244815133082156,
+            9.55,
+            -1.368148026658794
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.21731495302407167,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            -0.2
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -7.381248390281314e-16,
+            28.6,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            1.4698048333983138e-11,
+            3.0429929409603318e-12,
+            0.19999999997256065
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            -2.4203750115248113e-11,
+            -28.599999996458692,
+            5.101755684577824e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                -0.20485345941896516,
+                0.0019222631795467165,
+                -1.039970427499417
+              ],
+              "moment_about_origin_Nmm": [
+                0.05347396140985064,
+                12.623135971687033,
+                0.05642642151419189
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                0.2048534594336631,
+                -0.001922263176503668,
+                1.2399704274719774
+              ],
+              "moment_about_origin_Nmm": [
+                -0.05347396143405447,
+                -41.22313596814574,
+                -0.056426421004016514
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            1.4698048333983138e-11,
+            3.0429929409603318e-12,
+            -2.7439356342640053e-11
+          ],
+          "moment_balance_error_Nmm": [
+            -2.420448824008714e-11,
+            3.5413094678915513e-09,
+            5.101755684577824e-10
+          ],
+          "relative_force_balance_error": 1.5638180100040569e-10,
+          "relative_moment_balance_error": 1.1802300413216692e-10,
+          "relative_free_residual_l2": 1.0981466769812712e-09,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.026046162091132093
+        }
+      }
+    },
+    {
+      "mesh": {
+        "gmsh": "4.15.2",
+        "cad_volume_mm3": 28276.924864033288,
+        "cad_bounds_mm": [
+          [
+            -35.00000010510866,
+            -59.800000105108666,
+            -17.000000105108665
+          ],
+          [
+            151.00000010510865,
+            59.800000105108666,
+            17.60000010510866
+          ]
+        ],
+        "requested_global_max_size_mm": 2.8,
+        "node_count": 34076,
+        "tetra_count": 107381,
+        "boundary_face_count": 58662,
+        "mesh_bounds_mm": [
+          [
+            -35.0,
+            -59.8,
+            -17.0
+          ],
+          [
+            151.0,
+            59.8,
+            17.6
+          ]
+        ],
+        "mesh_volume_mm3": 28283.87299388481,
+        "mesh_relative_volume_error": 0.00024571730783784496,
+        "cad_pa12_mass_g": 28.55969411267362,
+        "fixed_node_count": 214,
+        "free_dof_count": 101586,
+        "solver": "SuperLU sparse direct",
+        "min_tet_mean_ratio": 0.004163790631579011,
+        "p01_tet_mean_ratio": 0.2158326491357081,
+        "mean_tet_mean_ratio": 0.6398772148394485
+      },
+      "patches": {
+        "front_negative_y": {
+          "area_mm2": 85.92294543200393,
+          "triangle_count": 333,
+          "node_count": 220,
+          "clipped_bounds_mm": [
+            [
+              -23.5,
+              -57.49999999999999,
+              10.899999999999999
+            ],
+            [
+              -12.5,
+              -46.5,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              -24.23714559077216,
+              -58.141290482576906,
+              10.9
+            ],
+            [
+              -11.36813253399631,
+              -45.87896332327716,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              -23.5,
+              -57.5
+            ],
+            [
+              -12.5,
+              -46.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            -18.000000000000014,
+            -52.0,
+            10.900000000000004
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.015364688982846937
+        },
+        "front_positive_y": {
+          "area_mm2": 85.92294543200391,
+          "triangle_count": 336,
+          "node_count": 219,
+          "clipped_bounds_mm": [
+            [
+              -23.5,
+              46.5,
+              10.899999999999999
+            ],
+            [
+              -12.5,
+              57.50000000000001,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              -24.217020706226528,
+              45.858709517423044,
+              10.9
+            ],
+            [
+              -11.725489714867365,
+              57.79152351993938,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              -23.5,
+              46.5
+            ],
+            [
+              -12.5,
+              57.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            -18.000000000000004,
+            52.00000000000001,
+            10.899999999999999
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.015364688982847102
+        },
+        "rear_negative_y": {
+          "area_mm2": 85.92294473160561,
+          "triangle_count": 338,
+          "node_count": 221,
+          "clipped_bounds_mm": [
+            [
+              45.50000000000001,
+              -57.5,
+              10.899999999999999
+            ],
+            [
+              56.5,
+              -46.50000000000001,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              44.477489007670115,
+              -58.121036676724664,
+              10.9
+            ],
+            [
+              57.21761555819234,
+              -45.858240569447325,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              45.5,
+              -57.5
+            ],
+            [
+              56.5,
+              -46.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            51.0000000373288,
+            -52.000000024654874,
+            10.900000000000002
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.014806527933911596
+        },
+        "rear_positive_y": {
+          "area_mm2": 85.92294543200389,
+          "triangle_count": 345,
+          "node_count": 224,
+          "clipped_bounds_mm": [
+            [
+              45.5,
+              46.5,
+              10.899999999999999
+            ],
+            [
+              56.5,
+              57.49999999999999,
+              10.900000000000002
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              44.605678754728004,
+              45.91015010712668,
+              10.9
+            ],
+            [
+              57.24843037426262,
+              58.40970192277075,
+              10.9
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              45.5,
+              46.5
+            ],
+            [
+              56.5,
+              57.5
+            ]
+          ],
+          "selected_seed_z_mm": 10.9,
+          "centroid_mm": [
+            50.99999999999997,
+            52.000000000000014,
+            10.89999999999999
+          ],
+          "nominal_z_mm": 10.9,
+          "z_search_half_width_mm": 1.6,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 12,
+          "max_nodal_weight_fraction": 0.013504061271250763
+        },
+        "front_cradle": {
+          "area_mm2": 58.648513140845836,
+          "triangle_count": 168,
+          "node_count": 107,
+          "clipped_bounds_mm": [
+            [
+              9.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              15.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              9.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              15.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              9,
+              -5
+            ],
+            [
+              15,
+              5
+            ]
+          ],
+          "selected_seed_z_mm": -16.0,
+          "centroid_mm": [
+            12.000000000000004,
+            3.028818198910322e-17,
+            -15.999999999999996
+          ],
+          "nominal_z_mm": -16,
+          "z_search_half_width_mm": 3,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 5,
+          "max_nodal_weight_fraction": 0.021045497263938763
+        },
+        "rear_cradle": {
+          "area_mm2": 58.64851314084582,
+          "triangle_count": 168,
+          "node_count": 107,
+          "clipped_bounds_mm": [
+            [
+              25.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              31.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              25.0,
+              -5.0,
+              -16.0
+            ],
+            [
+              31.0,
+              5.0,
+              -16.0
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              25,
+              -5
+            ],
+            [
+              31,
+              5
+            ]
+          ],
+          "selected_seed_z_mm": -16.0,
+          "centroid_mm": [
+            28.000000000000018,
+            -7.572045497275807e-18,
+            -16.0
+          ],
+          "nominal_z_mm": -16,
+          "z_search_half_width_mm": 3,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 5,
+          "max_nodal_weight_fraction": 0.02104549726393875
+        },
+        "tail": {
+          "area_mm2": 78.31571533203086,
+          "triangle_count": 198,
+          "node_count": 118,
+          "clipped_bounds_mm": [
+            [
+              138.0,
+              -4.999999999999999,
+              11.349999999999998
+            ],
+            [
+              148.0,
+              5.0,
+              11.350000000000001
+            ]
+          ],
+          "participating_node_bounds_mm": [
+            [
+              137.00474174284332,
+              -5.675514884242013,
+              11.35
+            ],
+            [
+              148.32082447638516,
+              5.87375330773337,
+              11.35
+            ]
+          ],
+          "xy_footprint_bounds_mm": [
+            [
+              138.0,
+              -5.0
+            ],
+            [
+              148.0,
+              5.0
+            ]
+          ],
+          "selected_seed_z_mm": 11.35,
+          "centroid_mm": [
+            143.0,
+            -1.6281421147416684e-15,
+            11.350000000000005
+          ],
+          "nominal_z_mm": 7.5,
+          "z_search_half_width_mm": 7,
+          "facet_z_band_from_seed_mm": 0.35,
+          "minimum_area_mm2": 8,
+          "max_nodal_weight_fraction": 0.012665263222723494
+        }
+      },
+      "cases": {
+        "symmetric_3g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.514849125,
+            "front_positive_y": 0.514849125,
+            "rear_negative_y": 0.514849125,
+            "rear_positive_y": 0.514849125
+          },
+          "max_displacement_mm": 0.13980243958187338,
+          "max_displacement_location_mm": [
+            -21.54436508139,
+            59.8,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.002155953182351949,
+              0.023090123275662667,
+              0.10536267799501038
+            ],
+            "front_positive_y": [
+              0.0020548961582158754,
+              -0.02387539214434698,
+              0.11113105760076736
+            ],
+            "rear_negative_y": [
+              0.0019141003413479336,
+              0.022655249330824828,
+              0.09846029666358565
+            ],
+            "rear_positive_y": [
+              0.001811297429209617,
+              -0.023493918087812166,
+              0.10270464329749646
+            ]
+          },
+          "front_motor_pair_roll_deg": 0.0031793569792232714,
+          "rear_motor_pair_roll_deg": 0.0023393375692497315,
+          "front_minus_rear_roll_deg": 0.0008400194099735399,
+          "peak_element_von_mises_MPa": 1.0411152713933722,
+          "peak_stress_element_centroid_mm": [
+            -16.9596929600056,
+            15.148585851292959,
+            2.1640064621126953
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.3562710670191198,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            2.059396500000001
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -1.2693521705964272e-08,
+            -33.98004226921873,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            -6.417769093935988e-12,
+            1.881095973432778e-12,
+            -2.0593964999526446
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            1.0381167231399147e-08,
+            33.9800422646628,
+            -6.450793232914975e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.7011531527808557,
+                0.0014036890119806852,
+                -1.3551428135389616
+              ],
+              "moment_about_origin_Nmm": [
+                0.1267044408668368,
+                3.771894862403399,
+                0.042325010864537355
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.7011531527872733,
+                -0.0014036890100995979,
+                -0.704253686413683
+              ],
+              "moment_about_origin_Nmm": [
+                -0.12670443048566984,
+                30.208147402259403,
+                -0.042325011509617205
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            -6.417769093935988e-12,
+            1.881095973432778e-12,
+            4.735634107078113e-11
+          ],
+          "moment_balance_error_Nmm": [
+            -2.312354474565126e-09,
+            -4.555928967420186e-09,
+            -6.450793232914975e-10
+          ],
+          "relative_force_balance_error": 2.3223425374068222e-11,
+          "relative_moment_balance_error": 1.6497027815074308e-11,
+          "relative_free_residual_l2": 5.124601669484775e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.1075156018295541
+        },
+        "front_heavy_2g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.48052585000000003,
+            "front_positive_y": 0.48052585000000003,
+            "rear_negative_y": 0.20593965,
+            "rear_positive_y": 0.20593965
+          },
+          "max_displacement_mm": 0.11537097605313283,
+          "max_displacement_location_mm": [
+            -21.96531685698997,
+            59.7162674857631,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.006182266392462145,
+              0.017848863091793236,
+              0.08764991268048355
+            ],
+            "front_positive_y": [
+              0.006050211077162216,
+              -0.018403172954858407,
+              0.09190025501149084
+            ],
+            "rear_negative_y": [
+              0.005981123131618594,
+              0.012735867268406443,
+              0.04998777053656325
+            ],
+            "rear_positive_y": [
+              0.0058520563683540855,
+              -0.01337510631228626,
+              0.052988857645260186
+            ]
+          },
+          "front_motor_pair_roll_deg": 0.0023424191767429537,
+          "rear_motor_pair_roll_deg": 0.0016537769895981864,
+          "front_minus_rear_roll_deg": 0.0006886421871447673,
+          "peak_element_von_mises_MPa": 0.837196837205032,
+          "peak_stress_element_centroid_mm": [
+            -16.9596929600056,
+            15.148585851292959,
+            2.1640064621126953
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.24641819442357477,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            1.3729310000000006
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -5.0773877879883855e-09,
+            -3.706913707687475,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            -8.602441675664707e-13,
+            1.6168231033522606e-12,
+            -1.372930999992814
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            3.810810431104095e-09,
+            3.7069137050546415,
+            -3.1647620982178104e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.46646739188089553,
+                0.0023602452617418022,
+                -1.797684190018706
+              ],
+              "moment_about_origin_Nmm": [
+                0.14899963430789698,
+                10.807390833965759,
+                0.05289443844640815
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.4664673918817559,
+                -0.0023602452601249897,
+                0.42475319002589207
+              ],
+              "moment_about_origin_Nmm": [
+                -0.14899963049708653,
+                -7.100477128911121,
+                -0.052894438762884494
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            -8.602441675664707e-13,
+            1.6168231033522606e-12,
+            7.186473638398638e-12
+          ],
+          "moment_balance_error_Nmm": [
+            -1.2665773568842909e-09,
+            -2.632833506766019e-09,
+            -3.1647620982178104e-10
+          ],
+          "relative_force_balance_error": 5.401704452836569e-12,
+          "relative_moment_balance_error": 1.4121294889541795e-11,
+          "relative_free_residual_l2": 5.258323424231305e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.05374273385688669
+        },
+        "diagonal_2g": {
+          "patch_z_forces_N": {
+            "front_negative_y": 0.5491724000000001,
+            "front_positive_y": 0.13729310000000003,
+            "rear_negative_y": 0.13729310000000003,
+            "rear_positive_y": 0.5491724000000001
+          },
+          "max_displacement_mm": 0.12918416517058626,
+          "max_displacement_location_mm": [
+            -21.965316856991603,
+            -59.716267485762415,
+            10.9
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.006652983392498372,
+              0.02204345558818662,
+              0.1030508727941836
+            ],
+            "front_positive_y": [
+              -0.0037978359119843854,
+              -0.009199068590580733,
+              0.04079855274451633
+            ],
+            "rear_negative_y": [
+              0.006437686756023012,
+              0.010491837323704924,
+              0.0419920710279552
+            ],
+            "rear_positive_y": [
+              -0.003949419966729358,
+              -0.02019995366564901,
+              0.09198800728251545
+            ]
+          },
+          "front_motor_pair_roll_deg": -0.034306409580062605,
+          "rear_motor_pair_roll_deg": 0.027551937856078346,
+          "front_minus_rear_roll_deg": -0.06185834743614095,
+          "peak_element_von_mises_MPa": 1.0774639565380062,
+          "peak_stress_element_centroid_mm": [
+            5.7211500962626864,
+            -9.27579365079365,
+            1.4998479851599493
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.24519490061974583,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            1.372931000000001
+          ],
+          "applied_moment_about_origin_Nmm": [
+            -3.3849136618635534e-09,
+            -22.65336150512499,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            -3.473710902257565e-12,
+            3.699656900280068e-12,
+            -1.372930999982763
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            3.3667467702613862e-09,
+            22.65336150256405,
+            -6.071433356069633e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                0.4680749283211809,
+                0.20048910882378188,
+                -0.9018983802348304
+              ],
+              "moment_about_origin_Nmm": [
+                7.099545967131732,
+                2.4677213158287894,
+                4.198333628702594
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                -0.4680749283246547,
+                -0.20048910882008228,
+                -0.47103261974793287
+              ],
+              "moment_about_origin_Nmm": [
+                -7.099545963764989,
+                20.185640186735263,
+                -4.198333629309735
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            -3.473710902257565e-12,
+            3.699656900280068e-12,
+            1.7237988814144956e-11
+          ],
+          "moment_balance_error_Nmm": [
+            -1.8166891602167112e-11,
+            -2.560941680940232e-09,
+            -6.071433356069633e-10
+          ],
+          "relative_force_balance_error": 1.3088410767355234e-11,
+          "relative_moment_balance_error": 1.2647300776323264e-11,
+          "relative_free_residual_l2": 4.626642190870626e-10,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.059238275626844666
+        },
+        "tail_downward": {
+          "patch_z_forces_N": {
+            "tail": -0.2
+          },
+          "max_displacement_mm": 0.30740889638329155,
+          "max_displacement_location_mm": [
+            151.0,
+            -6.7,
+            11.35
+          ],
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "front_negative_y": [
+              0.0066194808484903896,
+              0.0004661447660061584,
+              0.007576690329592334
+            ],
+            "front_positive_y": [
+              0.006446632331602914,
+              -0.00053342977038196,
+              0.007660803760596333
+            ],
+            "rear_negative_y": [
+              0.007242025605572806,
+              -0.00032758846549163056,
+              -0.009006008700456961
+            ],
+            "rear_positive_y": [
+              0.007046046943290167,
+              0.00038044162655088536,
+              -0.009047365074160792
+            ]
+          },
+          "front_motor_pair_roll_deg": 4.634029728340502e-05,
+          "rear_motor_pair_roll_deg": -2.2783937854998664e-05,
+          "front_minus_rear_roll_deg": 6.912423513840369e-05,
+          "peak_element_von_mises_MPa": 1.0482333753574289,
+          "peak_stress_element_centroid_mm": [
+            47.33503122562003,
+            -8.45,
+            -1.1806656454635807
+          ],
+          "volume_weighted_p99_von_mises_MPa": 0.2146418060202634,
+          "applied_force_N": [
+            0.0,
+            0.0,
+            -0.20000000000000004
+          ],
+          "applied_moment_about_origin_Nmm": [
+            3.37403716077489e-16,
+            28.600000000000005,
+            0.0
+          ],
+          "fixture_reaction_force_N": [
+            6.508169003716091e-12,
+            2.7070116981331438e-12,
+            0.1999999999954595
+          ],
+          "fixture_reaction_moment_about_origin_Nmm": [
+            1.1519332709930552e-10,
+            -28.600000001735285,
+            6.055554391259932e-10
+          ],
+          "by_fixture": {
+            "front_cradle": {
+              "force_N": [
+                -0.18843183441004685,
+                0.0005081710263623931,
+                -1.0437188605376273
+              ],
+              "moment_about_origin_Nmm": [
+                0.022711254605431663,
+                12.384706126237981,
+                -0.006851122743494115
+              ]
+            },
+            "rear_cradle": {
+              "force_N": [
+                0.18843183441655478,
+                -0.0005081710236553745,
+                1.2437188605330867
+              ],
+              "moment_about_origin_Nmm": [
+                -0.022711254490238003,
+                -40.984706127973254,
+                0.006851123349049193
+              ]
+            }
+          },
+          "moment_origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_balance_error_N": [
+            6.508169003716091e-12,
+            2.7070116981331438e-12,
+            -4.540534614960734e-12
+          ],
+          "moment_balance_error_Nmm": [
+            1.151936645030216e-10,
+            -1.735280363845959e-09,
+            6.055554391259932e-10
+          ],
+          "relative_force_balance_error": 4.192273568853099e-11,
+          "relative_moment_balance_error": 6.074445743339938e-11,
+          "relative_free_residual_l2": 1.7173842904900909e-09,
+          "cg_iterations": null,
+          "strain_energy_Nmm": 0.027372821713074667
+        }
+      }
+    }
+  ],
+  "convergence": {
+    "status": "comparison_available",
+    "fine_has_more_tetrahedra": true,
+    "all_cases_within_targets": true,
+    "cases": {
+      "symmetric_3g": {
+        "within_targets": true,
+        "metrics": {
+          "max_displacement_mm": {
+            "coarse": 0.13081700615732247,
+            "fine": 0.13980243958187338,
+            "abs_change": 0.00898543342455091,
+            "rel_change_to_fine": 0.06427236499895779,
+            "comparison_limit": 0.016776292749824805,
+            "within_target": true
+          },
+          "volume_weighted_p99_von_mises_MPa": {
+            "coarse": 0.34005861918885566,
+            "fine": 0.3562710670191198,
+            "abs_change": 0.016212447830264154,
+            "rel_change_to_fine": 0.045505934472624715,
+            "comparison_limit": 0.07125421340382397,
+            "within_target": true
+          },
+          "front_minus_rear_roll_deg": {
+            "coarse": -0.0007010925639909711,
+            "fine": 0.0008400194099735399,
+            "abs_change": 0.001541111973964511,
+            "rel_change_to_fine": 1.8346147192158988,
+            "comparison_limit": 0.02,
+            "within_target": true
+          },
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "abs_change_by_pad_mm": {
+              "front_negative_y": 0.001913777411468104,
+              "front_positive_y": 0.012687628788258964,
+              "rear_negative_y": 0.0020050839482139487,
+              "rear_positive_y": 0.00991667178599391
+            },
+            "comparison_limit_mm": 0.016776292749824805,
+            "within_target": true
+          }
+        },
+        "peak_von_mises_MPa_diagnostic_only": [
+          1.289357440854324,
+          1.0411152713933722
+        ]
+      },
+      "front_heavy_2g": {
+        "within_targets": true,
+        "metrics": {
+          "max_displacement_mm": {
+            "coarse": 0.1079058611399856,
+            "fine": 0.11537097605313283,
+            "abs_change": 0.007465114913147233,
+            "rel_change_to_fine": 0.06470531123624418,
+            "comparison_limit": 0.01384451712637594,
+            "within_target": true
+          },
+          "volume_weighted_p99_von_mises_MPa": {
+            "coarse": 0.24345003501898133,
+            "fine": 0.24641819442357477,
+            "abs_change": 0.00296815940459344,
+            "rel_change_to_fine": 0.012045212049120822,
+            "comparison_limit": 0.04928363888471496,
+            "within_target": true
+          },
+          "front_minus_rear_roll_deg": {
+            "coarse": -0.0009987124871212436,
+            "fine": 0.0006886421871447673,
+            "abs_change": 0.001687354674266011,
+            "rel_change_to_fine": 2.4502632945885625,
+            "comparison_limit": 0.02,
+            "within_target": true
+          },
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "abs_change_by_pad_mm": {
+              "front_negative_y": 0.002194877337517301,
+              "front_positive_y": 0.010222200669402635,
+              "rear_negative_y": 0.0007945959851313692,
+              "rear_positive_y": 0.005517060118652258
+            },
+            "comparison_limit_mm": 0.01384451712637594,
+            "within_target": true
+          }
+        },
+        "peak_von_mises_MPa_diagnostic_only": [
+          0.6686534387503117,
+          0.837196837205032
+        ]
+      },
+      "diagonal_2g": {
+        "within_targets": true,
+        "metrics": {
+          "max_displacement_mm": {
+            "coarse": 0.12500530155296258,
+            "fine": 0.12918416517058626,
+            "abs_change": 0.004178863617623679,
+            "rel_change_to_fine": 0.03234811025101673,
+            "comparison_limit": 0.01550209982047035,
+            "within_target": true
+          },
+          "volume_weighted_p99_von_mises_MPa": {
+            "coarse": 0.24464752473632223,
+            "fine": 0.24519490061974583,
+            "abs_change": 0.0005473758834236009,
+            "rel_change_to_fine": 0.0022324113676103104,
+            "comparison_limit": 0.049038980123949166,
+            "within_target": true
+          },
+          "front_minus_rear_roll_deg": {
+            "coarse": -0.05820797100781943,
+            "fine": -0.06185834743614095,
+            "abs_change": 0.003650376428321521,
+            "rel_change_to_fine": 0.05901186468147993,
+            "comparison_limit": 0.02,
+            "within_target": true
+          },
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "abs_change_by_pad_mm": {
+              "front_negative_y": 0.003640310097949386,
+              "front_positive_y": 0.0046711633023887675,
+              "rear_negative_y": 0.000832134576999729,
+              "rear_positive_y": 0.008058832758192943
+            },
+            "comparison_limit_mm": 0.01550209982047035,
+            "within_target": true
+          }
+        },
+        "peak_von_mises_MPa_diagnostic_only": [
+          0.8700712595403541,
+          1.0774639565380062
+        ]
+      },
+      "tail_downward": {
+        "within_targets": true,
+        "metrics": {
+          "max_displacement_mm": {
+            "coarse": 0.29266817072379425,
+            "fine": 0.30740889638329155,
+            "abs_change": 0.0147407256594973,
+            "rel_change_to_fine": 0.04795152590872935,
+            "comparison_limit": 0.036889067565994985,
+            "within_target": true
+          },
+          "volume_weighted_p99_von_mises_MPa": {
+            "coarse": 0.21731495302407167,
+            "fine": 0.2146418060202634,
+            "abs_change": 0.002673147003808274,
+            "rel_change_to_fine": 0.012453990456807439,
+            "comparison_limit": 0.04292836120405268,
+            "within_target": true
+          },
+          "front_minus_rear_roll_deg": {
+            "coarse": 0.0002530747514770467,
+            "fine": 6.912423513840369e-05,
+            "abs_change": 0.000183950516338643,
+            "rel_change_to_fine": 2.661158072423209,
+            "comparison_limit": 0.02,
+            "within_target": true
+          },
+          "motor_pad_area_weighted_mean_displacement_mm": {
+            "abs_change_by_pad_mm": {
+              "front_negative_y": 0.0007954303086183968,
+              "front_positive_y": 0.0005240025486814362,
+              "rear_negative_y": 0.0006300083138798539,
+              "rear_positive_y": 0.0007953952497840495
+            },
+            "comparison_limit_mm": 0.036889067565994985,
+            "within_target": true
+          }
+        },
+        "peak_von_mises_MPa_diagnostic_only": [
+          0.6014942846619898,
+          1.0482333753574289
+        ]
+      }
+    },
+    "interpretation": "Two-mesh sensitivity targets, not design allowables or proof of asymptotic convergence."
+  }
+}

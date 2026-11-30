@@ -1,0 +1,76 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "一体式 PA12 固定翼垂起机架",
+      "file": "micro_vtol_one_piece.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "主翼参考",
+      "file": "../parts/main_wing.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "水平尾翼参考",
+      "file": "../parts/tailplane.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "左垂尾参考",
+      "file": "../parts/fin.gform",
+      "move": [
+        0,
+        -45,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "右垂尾参考",
+      "file": "../parts/fin.gform",
+      "move": [
+        0,
+        45,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

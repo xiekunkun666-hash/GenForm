@@ -1,0 +1,501 @@
+{
+  "units": "mm",
+  "assembly_axes": {
+    "x": "aft",
+    "y": "span",
+    "z": "up"
+  },
+  "cad": {
+    "solid_count": 1,
+    "closed_shell_count": 1,
+    "sealed_internal_voids": 0,
+    "volume_mm3": 28276.92492,
+    "center_of_volume_xyz_mm": [
+      31.19458,
+      1e-05,
+      3.31968
+    ],
+    "pa12_density_g_cm3": 1.01,
+    "pa12_frame_mass_g_without_fasteners": 28.55969,
+    "bounds_min_max_xyz_mm": [
+      [
+        -35.0,
+        -59.8,
+        -17.0
+      ],
+      [
+        151.0,
+        59.8,
+        17.6
+      ]
+    ],
+    "history_feature_count": 42,
+    "single_solid_history": [
+      {
+        "feature": "设备托架底板",
+        "operation": "add",
+        "volume_mm3": 1118.63504
+      },
+      {
+        "feature": "托架支承垫 X12",
+        "operation": "add",
+        "volume_mm3": 1253.792,
+        "positive_overlap_mm3": 17.62917
+      },
+      {
+        "feature": "托架支承垫 X28",
+        "operation": "add",
+        "volume_mm3": 1388.94895,
+        "positive_overlap_mm3": 17.62917
+      },
+      {
+        "feature": "左 SIMP 拓扑侧板",
+        "operation": "add",
+        "volume_mm3": 3137.80251,
+        "positive_overlap_mm3": 74.99458
+      },
+      {
+        "feature": "右 SIMP 拓扑侧板",
+        "operation": "add",
+        "volume_mm3": 4886.65606,
+        "positive_overlap_mm3": 74.99458
+      },
+      {
+        "feature": "前机翼座",
+        "operation": "add",
+        "volume_mm3": 5502.88586,
+        "positive_overlap_mm3": 108.63412
+      },
+      {
+        "feature": "后机翼座",
+        "operation": "add",
+        "volume_mm3": 6207.86911,
+        "positive_overlap_mm3": 112.63267
+      },
+      {
+        "feature": "前升力横梁与斜根",
+        "operation": "add",
+        "volume_mm3": 11139.02563,
+        "positive_overlap_mm3": 167.82038
+      },
+      {
+        "feature": "后升力横梁与斜根",
+        "operation": "add",
+        "volume_mm3": 16108.53539,
+        "positive_overlap_mm3": 129.46715
+      },
+      {
+        "feature": "升力斜向加宽根 X-18 Y-52",
+        "operation": "add",
+        "volume_mm3": 16249.50764,
+        "positive_overlap_mm3": 310.33718
+      },
+      {
+        "feature": "升力斜向加宽根 X-18 Y52",
+        "operation": "add",
+        "volume_mm3": 16390.47989,
+        "positive_overlap_mm3": 310.33718
+      },
+      {
+        "feature": "升力斜向加宽根 X51 Y-52",
+        "operation": "add",
+        "volume_mm3": 16531.45214,
+        "positive_overlap_mm3": 310.33718
+      },
+      {
+        "feature": "升力斜向加宽根 X51 Y52",
+        "operation": "add",
+        "volume_mm3": 16672.42439,
+        "positive_overlap_mm3": 310.33718
+      },
+      {
+        "feature": "左纵向双电机座",
+        "operation": "add",
+        "volume_mm3": 19367.0488,
+        "positive_overlap_mm3": 64.16672
+      },
+      {
+        "feature": "右纵向双电机座",
+        "operation": "add",
+        "volume_mm3": 22061.67322,
+        "positive_overlap_mm3": 64.16672
+      },
+      {
+        "feature": "巡航电机座与圆弧根",
+        "operation": "add",
+        "volume_mm3": 23503.77691,
+        "positive_overlap_mm3": 77.91929
+      },
+      {
+        "feature": "尾梁与尾翼平台",
+        "operation": "add",
+        "volume_mm3": 29921.29566,
+        "positive_overlap_mm3": 43.2
+      },
+      {
+        "feature": "尾梁向上开口减重槽",
+        "operation": "cut",
+        "volume_mm3": 28753.62522
+      },
+      {
+        "feature": "电池绑带与清粉通槽",
+        "operation": "cut",
+        "volume_mm3": 28674.14806
+      },
+      {
+        "feature": "巡航电机轴孔及四个贯穿安装孔",
+        "operation": "cut",
+        "volume_mm3": 28600.14454
+      },
+      {
+        "feature": "四组升力电机贯穿安装孔",
+        "operation": "cut",
+        "volume_mm3": 28276.92492
+      }
+    ]
+  },
+  "step": {
+    "single_valid_closed_solid": true,
+    "assembly_origin_preserved": true,
+    "readback_bounds_max_error_mm": 7.105427357601002e-15,
+    "readback_volume_error_mm3": 0.00017394194583175704,
+    "mating_interfaces_verified_on_readback": true
+  },
+  "stl": {
+    "size_xyz_mm": [
+      186.0,
+      119.6,
+      34.6
+    ],
+    "closed_positive_shells": 1,
+    "triangles": 21492,
+    "watertight": true,
+    "consistent_winding": true,
+    "positive_volume_mm3": 28277.1965,
+    "scale": 1.0,
+    "rotation_deg_xyz": [
+      0,
+      0,
+      0
+    ],
+    "print_box_limit_xyz_mm": [
+      400,
+      400,
+      400
+    ],
+    "assembly_to_stl_translation_xyz_mm": [
+      35.0,
+      59.8,
+      17.0
+    ],
+    "stl_to_assembly_translation_xyz_mm": [
+      -35.0,
+      -59.8,
+      -17.0
+    ]
+  },
+  "assembly": {
+    "reference_size_xyz_mm": [
+      195.4,
+      290.0,
+      47.8
+    ],
+    "cad_positive_volume_interferences": 0,
+    "printable_frame_instances": 1,
+    "legacy_reference_instances": 4
+  },
+  "interfaces": {
+    "lift_motor_centers_xy_mm": [
+      [
+        -18.0,
+        -52.0
+      ],
+      [
+        -18.0,
+        52.0
+      ],
+      [
+        51.0,
+        -52.0
+      ],
+      [
+        51.0,
+        52.0
+      ]
+    ],
+    "lift_pad_top_z_mm": 10.9,
+    "lift_pilot_diameter_mm": 1.7,
+    "lift_pilot_spacing_mm": [
+      6.6,
+      6.6
+    ],
+    "lift_through_bores": [
+      {
+        "center_xy_mm": [
+          -21.3,
+          -55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -21.3,
+          -48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -14.7,
+          -55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -14.7,
+          -48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -21.3,
+          48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -21.3,
+          55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -14.7,
+          48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          -14.7,
+          55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          47.7,
+          -55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          47.7,
+          -48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          54.3,
+          -55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          54.3,
+          -48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          47.7,
+          48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          47.7,
+          55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          54.3,
+          48.7
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      },
+      {
+        "center_xy_mm": [
+          54.3,
+          55.3
+        ],
+        "open_z_mm": [
+          2.0,
+          10.9
+        ]
+      }
+    ],
+    "nose_through_bores": [
+      {
+        "center_yz_mm": [
+          0.0,
+          12.6
+        ],
+        "diameter_mm": 4.0,
+        "adjacent_wall_x_mm": [
+          -35.0,
+          -31.9
+        ]
+      },
+      {
+        "center_yz_mm": [
+          -3.3,
+          9.3
+        ],
+        "diameter_mm": 1.7,
+        "adjacent_wall_x_mm": [
+          -35.0,
+          -30.4125
+        ]
+      },
+      {
+        "center_yz_mm": [
+          -3.3,
+          15.899999999999999
+        ],
+        "diameter_mm": 1.7,
+        "adjacent_wall_x_mm": [
+          -35.0,
+          -31.9
+        ]
+      },
+      {
+        "center_yz_mm": [
+          3.3,
+          9.3
+        ],
+        "diameter_mm": 1.7,
+        "adjacent_wall_x_mm": [
+          -35.0,
+          -30.4125
+        ]
+      },
+      {
+        "center_yz_mm": [
+          3.3,
+          15.899999999999999
+        ],
+        "diameter_mm": 1.7,
+        "adjacent_wall_x_mm": [
+          -35.0,
+          -31.9
+        ]
+      }
+    ],
+    "tray_support_patches": [
+      {
+        "center_xyz_mm": [
+          12.0,
+          0,
+          -16.0
+        ],
+        "rounded_planform_size_xy_mm": [
+          6,
+          10
+        ],
+        "corner_radius_mm": 1.2
+      },
+      {
+        "center_xyz_mm": [
+          28.0,
+          0,
+          -16.0
+        ],
+        "rounded_planform_size_xy_mm": [
+          6,
+          10
+        ],
+        "corner_radius_mm": 1.2
+      }
+    ],
+    "tail_load_patch": {
+      "center_xyz_mm": [
+        143,
+        0,
+        11.35
+      ],
+      "verified_size_xy_mm": [
+        4,
+        8
+      ]
+    },
+    "front_battery_insertion_clearance_gauge_min_max_xyz_mm": [
+      [
+        -36,
+        -6,
+        -11.6
+      ],
+      [
+        35,
+        6,
+        -5.25
+      ]
+    ]
+  }
+}

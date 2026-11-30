@@ -53,6 +53,8 @@ def snapshot(viewport):
     data = {name: viewport._data[name] for name in ('geometry', 'states', 'planes', 'drawing', 'extras')}
     data['geometry'], data['states'] = dict(data['geometry']), dict(data['states'])
     data['extras'] = [dict(part) for part in data['extras']]
+    if viewport._data.get('analysis') is not None:
+        data['analysis'] = dict(viewport._data['analysis'])
     camera = viewport._camera.copy()
     frame = (camera.matrix(width, height), tuple(camera.eye()), viewport._gl_dark(), viewport._grid_matrix(),
              dict(viewport._render_options()))
@@ -86,6 +88,8 @@ def render_image(state, surface, check):
             check()
             setter, value = getattr(scene, 'set_' + name), state.data[name]
             setter(*value) if name in ('planes', 'drawing') else setter(value)
+        if 'analysis' in state.data:
+            scene.set_analysis(state.data['analysis'])
         check()
         scene.render(state.width, state.height, *state.frame)
         check()

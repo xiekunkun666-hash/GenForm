@@ -23,6 +23,56 @@ void main(){
     Frag = vec4(vColor.rgb, vColor.a * edge);
 }"""
 
+_FLOW_VS = """#version 330 core
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 tint;
+layout(location=2) in float travel;
+layout(location=3) in float fade;
+uniform mat4 mvp;
+out vec3 gTint; out vec2 gTravel;
+void main(){
+    gl_Position = mvp * vec4(pos, 1.0);
+    gTint = tint;
+    gTravel = vec2(travel, fade);
+}"""
+_FLOW_GS = """#version 330 core
+layout(lines) in; layout(triangle_strip, max_vertices=4) out;
+in vec3 gTint[]; in vec2 gTravel[];
+uniform vec2 viewport;
+out vec3 fTint; out vec2 fTravel;
+noperspective out float fEdge;
+void strokePoint(int index, vec2 offset, float edge){
+    vec4 point = gl_in[index].gl_Position;
+    gl_Position = vec4(point.xy + offset * point.w, point.zw);
+    fTint = gTint[index]; fTravel = gTravel[index]; fEdge = edge;
+    EmitVertex();
+}
+void main(){
+    vec4 start = gl_in[0].gl_Position, end = gl_in[1].gl_Position;
+    if (start.w <= 0.0 || end.w <= 0.0) return;
+    vec2 tangent = (end.xy / end.w - start.xy / start.w) * viewport;
+    float distance = length(tangent);
+    if (distance < 0.001) return;
+    vec2 width = 3.4 * vec2(-tangent.y, tangent.x) / (distance * viewport);
+    strokePoint(0, width, 1.0); strokePoint(0, -width, -1.0);
+    strokePoint(1, width, 1.0); strokePoint(1, -width, -1.0);
+    EndPrimitive();
+}"""
+_FLOW_FS = """#version 330 core
+in vec3 fTint; in vec2 fTravel;
+noperspective in float fEdge;
+uniform float phase;
+out vec4 Frag;
+void main(){
+    float age = fract(phase - fTravel.x);
+    if (age > 0.32) discard;
+    float trail = (1.0 - smoothstep(0.055, 0.32, age)) * smoothstep(0.0, 0.025, age);
+    float width = mix(0.18, 1.0, trail);
+    float coverage = 1.0 - smoothstep(0.40 * width, width, abs(fEdge));
+    float highlight = 0.34 * trail * (1.0 - smoothstep(0.045, 0.14, age));
+    Frag = vec4(mix(fTint, vec3(0.95, 0.98, 1.0), highlight), coverage * fTravel.y * trail);
+}"""
+
 _MESH_VS = """#version 330 core
 layout(location=0) in vec3 pos; layout(location=1) in vec3 nrm; layout(location=2) in float state; layout(location=3) in vec3 tint;
 uniform mat4 mvp; uniform mat4 model; uniform vec4 clip; out vec3 vN; out vec3 vP; out vec3 vTint; flat out float vState;
@@ -69,8 +119,8 @@ void main(){
     vec2 sa = a.xy / a.w * viewport, sb = b.xy / b.w * viewport;
     vec2 along = sb - sa; float len = length(along);
     vec2 side = len > 1e-6 ? vec2(-along.y, along.x) / len : vec2(1.0, 0.0);
-    float half = gState[0] > 4.5 ? width * 0.6 : (gState[0] > 0.5 && gState[0] < 3.5 ? widthActive : width);    // 5 = 尺寸线: 细
-    vec2 off = side * half / viewport;
+    float halfWidth = gState[0] > 4.5 ? width * 0.6 : (gState[0] > 0.5 && gState[0] < 3.5 ? widthActive : width);    // 5 = 尺寸线: 细
+    vec2 off = side * halfWidth / viewport;
     // 每发一个顶点前都要重新给输出赋值 (发完就失效)
     float ca = gl_in[0].gl_ClipDistance[0], cb = gl_in[1].gl_ClipDistance[0];
     fState = gState[0]; gl_ClipDistance[0] = ca; gl_Position = vec4(a.xy + off * a.w, a.zw); EmitVertex();

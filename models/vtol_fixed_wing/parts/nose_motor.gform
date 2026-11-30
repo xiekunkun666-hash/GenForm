@@ -1,0 +1,160 @@
+{
+  "format": "genform-document",
+  "version": 1,
+  "serial": 6,
+  "upto": null,
+  "props": {
+    "name": "巡航电机前座",
+    "color": "#ee9d57",
+    "material": "尼龙 PA12"
+  },
+  "features": [
+    {
+      "id": "f1",
+      "type": "sketch",
+      "name": "巡航电机 L 座轮廓",
+      "params": {
+        "plane": "XZ",
+        "offset": -7,
+        "shapes": [
+          {
+            "type": "polygon",
+            "points": [
+              [
+                -35,
+                5.5
+              ],
+              [
+                -13.5,
+                5.5
+              ],
+              [
+                -13.5,
+                8.4
+              ],
+              [
+                -28.5,
+                8.4
+              ],
+              [
+                -31.9,
+                10.0
+              ],
+              [
+                -31.9,
+                17.6
+              ],
+              [
+                -35,
+                17.6
+              ]
+            ]
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f2",
+      "type": "extrude",
+      "name": "巡航电机 L 座",
+      "params": {
+        "sketch": "f1",
+        "distance": 14,
+        "end": "blind",
+        "op": "add"
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f3",
+      "type": "sketch",
+      "name": "支座连接孔轮廓",
+      "params": {
+        "plane": "XY",
+        "offset": 4.5,
+        "shapes": [
+          {
+            "type": "circle",
+            "cx": -19.5,
+            "cy": 0,
+            "r": 1.05
+          },
+          {
+            "type": "circle",
+            "cx": -15.5,
+            "cy": 0,
+            "r": 1.05
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f4",
+      "type": "extrude",
+      "name": "支座连接孔",
+      "params": {
+        "sketch": "f3",
+        "distance": 5.5,
+        "end": "blind",
+        "op": "cut"
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f5",
+      "type": "sketch",
+      "name": "电机轴和四个安装孔轮廓",
+      "params": {
+        "plane": "YZ",
+        "offset": -36,
+        "shapes": [
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 12.6,
+            "r": 2.0
+          },
+          {
+            "type": "circle",
+            "cx": -3.3,
+            "cy": 9.3,
+            "r": 0.85
+          },
+          {
+            "type": "circle",
+            "cx": -3.3,
+            "cy": 15.899999999999999,
+            "r": 0.85
+          },
+          {
+            "type": "circle",
+            "cx": 3.3,
+            "cy": 9.3,
+            "r": 0.85
+          },
+          {
+            "type": "circle",
+            "cx": 3.3,
+            "cy": 15.899999999999999,
+            "r": 0.85
+          }
+        ]
+      },
+      "suppressed": false
+    },
+    {
+      "id": "f6",
+      "type": "extrude",
+      "name": "电机轴和四个安装孔",
+      "params": {
+        "sketch": "f5",
+        "distance": 4.8,
+        "end": "blind",
+        "op": "cut"
+      },
+      "suppressed": false
+    }
+  ]
+}

@@ -8,6 +8,9 @@ import QtQuick.Layouts
 Rectangle {
     id: leftPanel
     signal choosePart()
+    signal showAnalysisResults()
+    property bool analysisOpen: false
+    property string studyTitle: ""
     Layout.preferredWidth: app.docKind === "assembly" ? 300 : (app.docKind === "drawing" ? 292 : 264)
     Layout.fillHeight: true
     color: Theme.cBg
@@ -18,6 +21,7 @@ Rectangle {
     onPropsKeyChanged: page = propsKey !== "" ? "props" : "tree"
     readonly property bool assembly: app.docKind === "assembly"
     onAssemblyChanged: page = "tree"
+    onAnalysisOpenChanged: if (analysisOpen) page = "props"; else if (propsKey === "") page = "tree"
     // 工程图: 这一栏是图纸的设置
     DrawingPanel { anchors.fill: parent; anchors.rightMargin: 1; visible: app.docKind === "drawing"; onChoosePart: leftPanel.choosePart() }
     ColumnLayout {
@@ -70,7 +74,7 @@ Rectangle {
         DesignTree { visible: !leftPanel.assembly && leftPanel.page === "tree"; Layout.fillWidth: true; Layout.fillHeight: true }
         SketchProps {               // 盖住设计树的那一页
             docked: true
-            visible: (!leftPanel.assembly || app.sketchActive) && leftPanel.page === "props"
+            visible: (!leftPanel.assembly || app.sketchActive) && leftPanel.page === "props" && !leftPanel.analysisOpen
             Layout.fillWidth: true; Layout.fillHeight: true
         }
         AssemblyTree {
@@ -78,7 +82,14 @@ Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true
             onEditPart: leftPanel.page = "props"
         }
-        AssemblyProps { visible: leftPanel.assembly && !app.sketchActive && leftPanel.page === "props"; Layout.fillWidth: true; Layout.fillHeight: true }
+        AssemblyProps { visible: leftPanel.assembly && !app.sketchActive && leftPanel.page === "props" && !leftPanel.analysisOpen; Layout.fillWidth: true; Layout.fillHeight: true }
+        VtolParameters {
+            visible: leftPanel.analysisOpen && leftPanel.page === "props"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            studyTitle: leftPanel.studyTitle
+            onShowResults: leftPanel.showAnalysisResults()
+        }
         Rectangle {                 // 实体的大小: 一张小卡片
             visible: !leftPanel.assembly && leftPanel.page === "tree"
             Layout.fillWidth: true

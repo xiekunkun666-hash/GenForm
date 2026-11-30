@@ -1,0 +1,216 @@
+{
+  "format": "genform-assembly",
+  "version": 1,
+  "parts": [
+    {
+      "name": "左侧拓扑板",
+      "file": "parts/side_plate.gform",
+      "move": [
+        0,
+        -9,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "右侧拓扑板",
+      "file": "parts/side_plate.gform",
+      "move": [
+        0,
+        9,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "前升力横梁",
+      "file": "parts/lift_bridge.gform",
+      "move": [
+        -18.0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "后升力横梁",
+      "file": "parts/lift_bridge.gform",
+      "move": [
+        51.0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "左侧升力臂",
+      "file": "parts/lift_arm.gform",
+      "move": [
+        0,
+        -52.0,
+        7.8
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "右侧升力臂",
+      "file": "parts/lift_arm.gform",
+      "move": [
+        0,
+        52.0,
+        7.8
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "前翼座",
+      "file": "parts/wing_spacer_front.gform",
+      "move": [
+        8,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "后翼座",
+      "file": "parts/wing_spacer_rear.gform",
+      "move": [
+        33,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "电池与飞控托架",
+      "file": "parts/cradle.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "巡航电机座",
+      "file": "parts/nose_motor.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "尾梁",
+      "file": "parts/tail_boom.gform",
+      "move": [
+        0,
+        0,
+        5.5
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "主翼参考",
+      "file": "parts/main_wing.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "水平尾翼参考",
+      "file": "parts/tailplane.gform",
+      "move": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "左垂尾参考",
+      "file": "parts/fin.gform",
+      "move": [
+        0,
+        -45,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "右垂尾参考",
+      "file": "parts/fin.gform",
+      "move": [
+        0,
+        45,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

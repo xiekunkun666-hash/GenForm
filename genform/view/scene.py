@@ -14,6 +14,7 @@ from OpenGL.GL import *
 
 from .shader_program import ShaderProgram
 from .shaders import _BACK_VS, _BACK_FS, _FLAT_VS, _FLAT_FS, _MESH_VS, _MESH_FS, _LINE_VS, _LINE_GS, _LINE_FS
+from .shaders import _FLOW_VS, _FLOW_GS, _FLOW_FS
 
 EMPTY_TINTS = np.zeros((0, 3), dtype=np.float32)      # 没有实体时的逐顶点颜色
 GRID_HALF = 200.0           # 草图平面上的网格从原点往每个方向画多远 (mm)
@@ -188,6 +189,7 @@ class Scene:
         self._flat = ShaderProgram(_FLAT_VS, _FLAT_FS)
         self._mesh = ShaderProgram(_MESH_VS, _MESH_FS)
         self._line = ShaderProgram(_LINE_VS, _LINE_FS, _LINE_GS)
+        self._flow = None
         self._empty = glGenVertexArrays(1)
         self._grid, self._axes, self._axis_solid = _Buffer(), _Buffer(), _Buffer()
         points, states = _axis_lines()
@@ -197,6 +199,12 @@ class Scene:
         self._faces, self._edges, self._sketches = _Buffer(), _Buffer(), _Buffer()
         self._plane_fill, self._plane_edge = _Buffer(), _Buffer()
         self._draw_lines, self._draw_points = _Buffer(), _Buffer()
+        self._analysis_mesh, self._analysis_grid = _Buffer(), _Buffer()
+        self._analysis_streamlines, self._analysis_contour = _Buffer(), _Buffer()
+        self._analysis_indices, self._analysis_grid_data = None, None
+        self._analysis_streamlines_data, self._analysis_contour_data = None, None
+        self._analysis_phase = 0.
+        self._analysis_active = False
         self._extras = []               # 另外画的网格 (装配体里别的零件、应力云图): [(缓冲, 颜色, 有没有逐顶点的颜色, 不透明度)...]
         self._extra_edges = []          # 装配体里零件的边线: [(线段缓冲, 摆放矩阵)...]
         self._extra_hover = None        # 光标指着的零件的那条边
@@ -296,6 +304,41 @@ class Scene:
         self._draw_lines.count = len(line_points)
         self._draw_points.interleaved(np.asarray(points, dtype=np.float32).reshape(-1, 7), (3, 4))
 
+    def set_analysis(self, frame):
+        if not self._ready:
+            self._init()
+        self._analysis_active = frame is not None
+        frame = frame or {}
+        mesh, grid = (frame.get(name) for name in ('mesh', 'grid'))
+        if mesh is None:
+            self._analysis_mesh.count = 0
+            self._analysis_indices = None
+        else:
+            points, normals, indices, tint = mesh
+            self._analysis_mesh.attribute(0, points, 3, dynamic=True)
+            self._analysis_mesh.attribute(1, normals, 3, dynamic=True)
+            self._analysis_mesh.attribute(3, tint, 3, dynamic=True)
+            if self._analysis_indices is not indices:
+                self._analysis_mesh.elements(indices)
+                self._analysis_indices = indices
+        if grid is None:
+            self._analysis_grid.count = 0
+        elif grid is not self._analysis_grid_data:
+            self._analysis_grid.interleaved(grid, (3, 4))
+        self._analysis_grid_data = grid
+        lines, contour = frame.get('streamlines'), frame.get('contour')
+        if lines is None or not len(lines):
+            self._analysis_streamlines.count = 0
+        elif lines is not self._analysis_streamlines_data:
+            self._analysis_streamlines.interleaved(lines, (3, 3, 1, 1))
+        if contour is None:
+            self._analysis_contour.count = 0
+        elif contour is not self._analysis_contour_data:
+            self._analysis_contour.interleaved(contour, (3, 4))
+        self._analysis_streamlines_data = lines
+        self._analysis_contour_data = contour
+        self._analysis_phase = frame.get('flow_phase', 0.)
+
     # ---- 画一帧 ----
     def render(self, width, height, mvp, eye, dark, grid_matrix=None, options=None):
         """grid_matrix: 网格摆在哪个平面上 (草图编辑时是草图平面); None = 不画网格。
@@ -304,12 +347,14 @@ class Scene:
         if not self._ready:
             self._init()
         options = options or {}
-        style = options.get('style', 'shaded_edges')
+        analysing = self._analysis_active
+        analysed_mesh = self._analysis_mesh.count > 0
+        style = 'shaded' if analysing else options.get('style', 'shaded_edges')
         index = 0 if dark else 1
         top, bottom, spot = PALETTE['back_top'][index], PALETTE['back_bottom'][index], False
         if options.get('scene') in SCENES:
             top, bottom, spot, _ = SCENES[options['scene']]
-        clip = options.get('clip') or (0.0, 0.0, 0.0, 1.0)
+        clip = (None if analysing else options.get('clip')) or (0.0, 0.0, 0.0, 1.0)
         matrix = np.ascontiguousarray(mvp, dtype=np.float32)
         grid = matrix if grid_matrix is None else np.ascontiguousarray(mvp @ grid_matrix, dtype=np.float32)
         glViewport(0, 0, width, height)
@@ -336,7 +381,7 @@ class Scene:
         glEnable(GL_POLYGON_OFFSET_FILL)
         glPolygonOffset(1.0, 1.0)
         flat = style in ('hlr', 'hlv')
-        if self._faces.count and style != 'wire' and not self._covered:
+        if self._faces.count and style != 'wire' and not self._covered and not analysed_mesh:
             base = options.get('face') or PALETTE['face'][index]
             if flat:                    # 面和背景一个颜色: 只留下边线, 像一张线图
                 base = tuple((a + b) / 2 for a, b in zip(top, bottom))
@@ -355,7 +400,8 @@ class Scene:
                 glBindVertexArray(self._faces.vao)
                 solid = self._glass[0][0] * 3 if self._glass else self._faces.count
                 glDrawElements(GL_TRIANGLES, solid, GL_UNSIGNED_INT, None)
-        if self._extras and style != 'wire':          # 线架图: 零件的面不画, 只画边线
+        extras = [(self._analysis_mesh, (0., 0., 0.), True, 1., _EYE4)] if analysed_mesh else self._extras
+        if extras and style != 'wire':
             paper = tuple((a + b) / 2 for a, b in zip(top, bottom))
             with self._mesh:
                 glUniformMatrix4fv(self._mesh.loc('mvp'), 1, GL_TRUE, matrix)
@@ -364,7 +410,7 @@ class Scene:
                 glUniform1f(self._mesh.loc('flatShade'), 1.0 if flat else 0.0)
                 glUniform1f(self._mesh.loc('toon'), 0.0)
                 glUniform1f(self._mesh.loc('alpha'), 1.0)
-                for buffer, color, tinted, alpha, model in sorted(self._extras, key=lambda extra: extra[3] < 1.0):
+                for buffer, color, tinted, alpha, model in sorted(extras, key=lambda extra: extra[3] < 1.0):
                     if alpha < 1.0:         # 半透明的 (玻璃) 排在后面: 不透明的都画完了才混合着画, 不写深度
                         glEnable(GL_BLEND)
                         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
@@ -379,7 +425,7 @@ class Scene:
                 glUniformMatrix4fv(self._mesh.loc('model'), 1, GL_TRUE, _EYE4)
                 glDepthMask(GL_TRUE)
                 glDisable(GL_BLEND)
-        if self._glass and self._faces.count and style != 'wire' and not self._covered:
+        if self._glass and self._faces.count and style != 'wire' and not self._covered and not analysed_mesh:
             # 半透明的面 (玻璃): 不透明的都画完了才画, 混合、不写深度 — 隔着它看得见后面的内饰
             glEnable(GL_BLEND)
             glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
@@ -402,7 +448,7 @@ class Scene:
             self._grid.interleaved(_grid_vertices(dark), (3, 4))
             self._axis_solid.interleaved(_axis_solids(dark), (3, 4))
             self._grid_dark = dark
-        reach = float(options.get('origin') or 0.0)
+        reach = 0.0 if analysing else float(options.get('origin') or 0.0)
         axes = np.ascontiguousarray(mvp @ np.diag([reach, reach, reach, 1.0]), dtype=np.float32)
         with self._flat:
             # 平时不画地面网格 (用户不要地板), 只留原点的三根短轴; 编辑草图时在草图平面上画网格当作画图的参照
@@ -413,11 +459,26 @@ class Scene:
                 glDrawArrays(GL_LINES, 0, self._grid.count)
             glUniformMatrix4fv(self._flat.loc('mvp'), 1, GL_TRUE, matrix)
             glUniform1f(self._flat.loc('fade'), 0.0)
-            if self._plane_fill.count:
+            if self._plane_fill.count and not analysing:
                 glBindVertexArray(self._plane_fill.vao)
                 glDrawArrays(GL_TRIANGLES, 0, self._plane_fill.count)
                 glBindVertexArray(self._plane_edge.vao)
                 glDrawArrays(GL_LINES, 0, self._plane_edge.count)
+            if self._analysis_grid.count:
+                glBindVertexArray(self._analysis_grid.vao)
+                glDrawArrays(GL_LINES, 0, self._analysis_grid.count)
+            if self._analysis_contour.count:
+                glBindVertexArray(self._analysis_contour.vao)
+                glDrawArrays(GL_TRIANGLES, 0, self._analysis_contour.count)
+        if self._analysis_streamlines.count:
+            if self._flow is None:
+                self._flow = ShaderProgram(_FLOW_VS, _FLOW_FS, _FLOW_GS)
+            with self._flow:
+                glUniformMatrix4fv(self._flow.loc('mvp'), 1, GL_TRUE, matrix)
+                glUniform2f(self._flow.loc('viewport'), float(width), float(height))
+                glUniform1f(self._flow.loc('phase'), self._analysis_phase)
+                glBindVertexArray(self._analysis_streamlines.vao)
+                glDrawArrays(GL_LINES, 0, self._analysis_streamlines.count)
         glDepthMask(GL_TRUE)
         if reach > 0:                   # 原点坐标系的箭头和小球 (实心的, 要写深度)
             with self._flat:
@@ -451,12 +512,12 @@ class Scene:
                 glBindVertexArray(buffer.vao)
                 glDrawArrays(GL_LINES, 0, buffer.count)
 
-            if self._sketches.count:
+            if self._sketches.count and not analysing:
                 if getattr(self, '_ghost', False):
                     glDisable(GL_DEPTH_TEST)
                 strokes(self._sketches, 'sketch', 'sketch_chosen', 'sketch_chosen', 1.6 if getattr(self, '_ghost', False) else 1.3, 0.85)
                 glEnable(GL_DEPTH_TEST)
-            if self._edges.count:
+            if self._edges.count and not analysing:
                 # 实体的边线, 按显示样式: 带边线上色 = 深色细线; 上色 = 不画 (悬停、选中的那条还是亮出来);
                 # 消除隐藏线 / 线架图 = 和背景分得开的线; 隐藏线可见 = 被挡住的线也淡淡地画出来
                 glEnable(GL_CLIP_DISTANCE0)
@@ -484,13 +545,13 @@ class Scene:
                         glDepthFunc(GL_LEQUAL)
                     strokes(buffer, tint, 'edge_hover', 'edge_chosen', 1.2, 0.85)
                 glUniformMatrix4fv(self._line.loc('mvp'), 1, GL_TRUE, matrix)
-            if self._extra_hover is not None and self._extra_hover.count:
+            if self._extra_hover is not None and self._extra_hover.count and not analysing:
                 model = getattr(self, '_extra_hover_model', _EYE4)
                 glUniformMatrix4fv(self._line.loc('mvp'), 1, GL_TRUE, np.ascontiguousarray(mvp @ model, dtype=np.float32))
                 strokes(self._extra_hover, 'edge', 'edge_hover', 'edge_chosen', 2.6, 1.0)
                 glUniformMatrix4fv(self._line.loc('mvp'), 1, GL_TRUE, matrix)
             # 正在编辑的草图画在最上面 (不做深度测试): 画在实体里面或背面的轮廓也要看得见
-            if self._draw_lines.count:
+            if self._draw_lines.count and not analysing:
                 glDisable(GL_DEPTH_TEST)
                 glUniform3f(self._line.loc('base'), *PALETTE['draw'][index])
                 glUniform3f(self._line.loc('hover'), *PALETTE['draw_hover'][index])
@@ -502,7 +563,7 @@ class Scene:
                 glUniform1f(self._line.loc('widthActive'), 2.4)
                 glBindVertexArray(self._draw_lines.vao)
                 glDrawArrays(GL_LINES, 0, self._draw_lines.count)
-        if self._draw_points.count:
+        if self._draw_points.count and not analysing:
             glDisable(GL_DEPTH_TEST)
             glEnable(GL_PROGRAM_POINT_SIZE)
             with self._flat:

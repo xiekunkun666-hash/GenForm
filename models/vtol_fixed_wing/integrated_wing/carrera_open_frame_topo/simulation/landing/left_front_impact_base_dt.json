@@ -1,0 +1,75 @@
+{
+  "steps": 4103,
+  "step_us": 1.4623446258835,
+  "conservative_limit_us": 6.093798262068567,
+  "ritz_dofs": 54,
+  "maximum_ritz_frequency_Hz": 43843.30995360342,
+  "stress_sampling_us": 10.2364123811845,
+  "penalty_N_mm3": 60.0,
+  "peaks": {
+    "peak_total_contact_N": {
+      "value": 18.279796609298852,
+      "time_ms": 1.3058737509139655
+    },
+    "peak_left_front_contact_N": {
+      "value": 18.279796609298852,
+      "time_ms": 1.3058737509139655
+    },
+    "peak_junction_p95_MPa": {
+      "value": 2.6972985380492513,
+      "time_ms": 1.453570558128199
+    },
+    "peak_junction_element_MPa": {
+      "value": 9.44251351329536,
+      "time_ms": 1.4638069705093835
+    }
+  },
+  "contact_start_ms": {
+    "front_left": 0.0014623446258835,
+    "front_right": null,
+    "rear_left": null,
+    "rear_right": null
+  },
+  "first_full_contact_release_ms": 5.185474043382891,
+  "maximum_penetration_mm": 0.1327312414256537,
+  "minimum_nonfoot_clearance_mm": 1.1639405306437567,
+  "maximum_relative_energy_error": 1.23246510619655e-07,
+  "maximum_relative_vertical_momentum_error": 2.3449539284712874e-10,
+  "final_normal_impulse_Ns": 0.04607145084789128,
+  "provenance": {
+    "source_stl": "carrera_open_frame_pa12.stl",
+    "source_stl_sha256": "830f535f873d404e40e1e6f3521f9beb1c7c46337a4d209dd73eb74cfd466be0",
+    "stl_to_model_mm": [
+      -46.0,
+      -145.0,
+      -26.0
+    ],
+    "stl_volume_mm3": 82275.06296003574,
+    "stl_bounds_mm": [
+      [
+        -46.0,
+        -145.0,
+        -26.0
+      ],
+      [
+        166.0,
+        145.0,
+        39.0
+      ]
+    ],
+    "bare_frame_center_of_mass_mm": [
+      41.933918204601234,
+      0.000998840973058031,
+      4.328170733136712
+    ],
+    "mass_g": 125.0,
+    "PA12_E_MPa": 1500.0,
+    "PA12_nu": 0.39,
+    "PA12_density_g_cm3": 1.01,
+    "initial_drop_kinetic_energy_J": 0.024516625,
+    "initial_state": "Unstrained; no clamped-static preload or spin; speed from gravity-only free fall.",
+    "initial_attitude": "Floor normal proportional to (tan(4°), tan(4°), 1) in model axes.",
+    "refine_divisions": 3,
+    "drop_mm": 20.0
+  }
+}
