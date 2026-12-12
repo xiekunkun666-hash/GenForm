@@ -52,6 +52,13 @@ ListView {
     }
     ContextBar { id: partBar }
 
+    function closeSelectionTools() {
+        const visible = partBar.visible || planeBar.visible
+        partBar.close()
+        planeBar.close()
+        return visible
+    }
+
     // 点了基准面: 弹出 草图绘制 / 正视于 / 放大所选范围 (正等着选基准面画草图时, 点了就直接进草图)
     function planeTapped(plane, below) {
         partBar.close()
@@ -68,6 +75,7 @@ ListView {
         id: planeBar
         property string plane: ""
         padding: 4
+        closePolicy: Popup.CloseOnPressOutside
         background: Rectangle { color: Theme.cBgCard; radius: 9; border.width: 1; border.color: Theme.cDivider }
         contentItem: Row {
             spacing: 2

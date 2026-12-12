@@ -12,7 +12,7 @@ Rectangle {
     border.width: 1
     border.color: Theme.cDivider
     visible: form !== null && form !== undefined
-    height: content.implicitHeight + 28
+    height: Math.min(content.implicitHeight + 28, Math.max(0, parent.height - y - 12))
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (wheel) => wheel.accepted = true }   // 卡片上的点击和滚轮不漏到下面的视图
 
@@ -29,7 +29,7 @@ Rectangle {
 
     ColumnLayout {
         id: content
-        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+        anchors.fill: parent
         anchors.margins: 14
         spacing: 10
 
@@ -39,31 +39,49 @@ Rectangle {
             font.family: Theme.font; font.pixelSize: 15; font.bold: true
         }
 
-        Repeater {
-            id: fields
-            model: panel.form ? panel.form.fields : []
-            delegate: Loader {
-                id: slot
-                required property var modelData
-                Layout.fillWidth: true
-                visible: modelData.hidden !== true          // 拉伸: 终止条件用不上的那几项收起来
-                function commit() { if (item && item.commit) item.commit() }
-                sourceComponent: modelData.type === "number" ? numberField
-                               : modelData.type === "choice" ? choiceField
-                               : modelData.type === "bool" ? boolField
-                               : modelData.type === "text" ? textField
-                               : modelData.type === "multi" ? multiField : infoField
-                onLoaded: item.field = modelData
-            }
-        }
+        Flickable {
+            id: fieldScroll
+            objectName: "featureFormScroll"
+            Layout.fillWidth: true; Layout.fillHeight: true
+            Layout.preferredHeight: fieldRows.implicitHeight
+            contentWidth: width
+            contentHeight: fieldRows.implicitHeight
+            clip: true
+            interactive: contentHeight > height + 1
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-        Text {                              // 预览算不出来的原因
-            Layout.fillWidth: true
-            visible: text !== "" && !app.sketchActive
-            text: app.previewNote
-            wrapMode: Text.Wrap
-            color: Theme.cError
-            font.family: Theme.font; font.pixelSize: Theme.smallSize
+            ColumnLayout {
+                id: fieldRows
+                width: fieldScroll.width - 8
+                spacing: 10
+
+                Repeater {
+                    id: fields
+                    model: panel.form ? panel.form.fields : []
+                    delegate: Loader {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        visible: modelData.hidden !== true
+                        function commit() { if (item && item.commit) item.commit() }
+                        sourceComponent: modelData.type === "number" ? numberField
+                                       : modelData.type === "choice" ? choiceField
+                                       : modelData.type === "bool" ? boolField
+                                       : modelData.type === "text" ? textField
+                                       : modelData.type === "multi" ? multiField : infoField
+                        onLoaded: item.field = modelData
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: text !== "" && !app.sketchActive
+                    text: app.previewNote
+                    wrapMode: Text.Wrap
+                    color: Theme.cError
+                    font.family: Theme.font; font.pixelSize: Theme.smallSize
+                }
+            }
         }
 
         RowLayout {
@@ -73,7 +91,7 @@ Rectangle {
             spacing: 8
             Item { Layout.fillWidth: true }
             IconBtn { visible: tip !== ""; icon: "cancel"; iconSize: 20; tint: Theme.cText; tip: panel.form ? panel.form.cancel : ""; onClicked: app.cancelForm() }
-            IconBtn { visible: tip !== ""; icon: "finish"; iconSize: 20; tint: Theme.cAccent; active: true; tip: panel.form ? panel.form.accept : ""; onClicked: panel.accept() }
+            IconBtn { objectName: "featureFormAccept"; visible: tip !== ""; icon: "finish"; iconSize: 20; tint: Theme.cAccent; active: true; tip: panel.form ? panel.form.accept : ""; onClicked: panel.accept() }
         }
     }
 
@@ -165,6 +183,7 @@ Rectangle {
             spacing: 8
             Text {                          // 点这一项的名字: 接下来在视图里点的东西填这一项 (有两根轴要选时用)
                 readonly property bool active: panel.form && choiceRow.field && panel.form.active === choiceRow.field.key
+                objectName: choiceRow.field && choiceRow.field.pickable ? "formPick_" + choiceRow.field.key : ""
                 text: field ? field.label : ""
                 color: active ? Theme.cAccent : Theme.cTextSec
                 font.family: Theme.font; font.pixelSize: Theme.textSize; font.bold: active
@@ -179,13 +198,18 @@ Rectangle {
                     delegate: Rectangle {
                         required property var modelData
                         property bool on: choiceRow.current === modelData.value
-                        width: optionText.implicitWidth + 18; height: 28; radius: 5
+                        objectName: choiceRow.field ? "formOption_" + choiceRow.field.key + "_" + modelData.value : ""
+                        readonly property bool pickable: !!choiceRow.field && choiceRow.field.pickable === true
+                        width: pickable ? Math.min(optionText.implicitWidth + 18, parent.width) : optionText.implicitWidth + 18
+                        height: 28; radius: 5
                         color: on ? Theme.cAccentSoft : (optionArea.containsMouse ? Theme.cBgHover : Theme.cBgInput)
                         border.width: 1
                         border.color: on ? Theme.cAccent : Theme.cDivider
                         Text {
                             id: optionText
                             anchors.centerIn: parent
+                            width: parent.pickable ? parent.width - 16 : implicitWidth
+                            elide: Text.ElideRight
                             text: modelData.label
                             color: on ? Theme.cAccent : Theme.cText
                             font.family: Theme.font; font.pixelSize: Theme.smallSize
@@ -212,9 +236,17 @@ Rectangle {
             onFieldChanged: chosen = field ? field.value.slice() : []
             spacing: 4
             Text {
+                readonly property bool active: panel.form && multiRow.field && panel.form.active === multiRow.field.key
+                objectName: multiRow.field && multiRow.field.pickable ? "formPick_" + multiRow.field.key : ""
                 text: field ? field.label + (multiRow.chosen.length ? qsTr("（已选 %1）").arg(multiRow.chosen.length) : "") : ""
-                color: Theme.cTextSec
-                font.family: Theme.font; font.pixelSize: Theme.textSize
+                color: active ? Theme.cAccent : Theme.cTextSec
+                font.family: Theme.font; font.pixelSize: Theme.textSize; font.bold: active
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !!multiRow.field && multiRow.field.pickable === true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: app.focusField(multiRow.field.key)
+                }
             }
             Flow {
                 Layout.fillWidth: true
@@ -223,14 +255,17 @@ Rectangle {
                     model: multiRow.field ? multiRow.field.options : []
                     delegate: Rectangle {
                         required property var modelData
+                        objectName: multiRow.field && multiRow.field.pickable ? "formPickOption_" + modelData.value : ""
                         readonly property int order: multiRow.chosen.indexOf(modelData.value)
-                        width: chipText.implicitWidth + 18; height: 28; radius: 5
+                        width: Math.min(chipText.implicitWidth + 18, parent.width); height: 28; radius: 5
                         color: order >= 0 ? Theme.cAccentSoft : (chipArea.containsMouse ? Theme.cBgHover : Theme.cBgInput)
                         border.width: 1
                         border.color: order >= 0 ? Theme.cAccent : Theme.cDivider
                         Text {
                             id: chipText
                             anchors.centerIn: parent
+                            width: parent.width - 16
+                            elide: Text.ElideRight
                             text: (parent.order >= 0 ? (parent.order + 1) + " " : "") + modelData.label
                             color: parent.order >= 0 ? Theme.cAccent : Theme.cText
                             font.family: Theme.font; font.pixelSize: Theme.smallSize
@@ -266,6 +301,7 @@ Rectangle {
             onFieldChanged: on = field ? field.value : false
             spacing: 8
             Rectangle {
+                objectName: boolRow.field ? "formCheck_" + boolRow.field.key : ""
                 width: 18; height: 18; radius: 4
                 color: boolRow.on ? Theme.cAccent : Theme.cBgInput
                 border.width: 1
@@ -288,11 +324,21 @@ Rectangle {
     Component {
         id: infoField
         Text {
+            id: infoRow
             property var field
+            readonly property bool pickable: !!field && field.pickable === true
+            readonly property bool active: pickable && !!panel.form && panel.form.active === field.key
+            objectName: pickable ? "formPick_" + field.key : ""
             text: field ? field.value : ""
             wrapMode: Text.Wrap
-            color: Theme.cTextSec
-            font.family: Theme.font; font.pixelSize: Theme.smallSize
+            color: active ? Theme.cAccent : Theme.cTextSec
+            font.family: Theme.font; font.pixelSize: Theme.smallSize; font.bold: active
+            MouseArea {
+                anchors.fill: parent
+                enabled: infoRow.pickable
+                cursorShape: Qt.PointingHandCursor
+                onClicked: app.focusField(infoRow.field.key)
+            }
         }
     }
 }

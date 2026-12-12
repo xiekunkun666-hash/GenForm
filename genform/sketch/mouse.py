@@ -30,7 +30,10 @@ class MouseMixin:
         if tool in ('trim', 'extend'):
             index = self._shape_at(point, pixel)
             if index is not None:
-                self._try(lambda: (geom.trim if tool == 'trim' else geom.extend)(self.shapes, index, point))
+                if tool == 'trim':
+                    self._try(lambda lineage: geom.trim(self.shapes, index, point, lineage=lineage))
+                else:
+                    self._try(lambda _: geom.extend(self.shapes, index, point))
             return
         if tool == 'dimension':
             operation = self.operation
@@ -43,7 +46,8 @@ class MouseMixin:
             self._press_dimension(pick)
             return
         if tool == 'fillet':
-            self._try(lambda: geom.fillet(self.shapes, point, float(self.options['radius']), SNAP_PIXELS * 2 * pixel))
+            self._try(lambda lineage: geom.fillet(self.shapes, point, float(self.options['radius']), SNAP_PIXELS * 2 * pixel,
+                                                 lineage=lineage))
             return
         if tool == 'convert':
             index = self._reference_at(point, pixel)
@@ -66,8 +70,8 @@ class MouseMixin:
                 made = self._preview_shapes()
                 self.draft = None
                 if made:
-                    self.shapes.append(made[0])
-                    self.selection = [len(self.shapes) - 1]
+                    made[0].pop('entity_id', None)
+                    self._add(made[0])
             return
         target = self.snap(point, pixel)
         self.cursor, self.snap_only = target, None
@@ -80,15 +84,23 @@ class MouseMixin:
                        'ox': target[0], 'oy': target[1]})
         elif self.draft is None:
             self.draft = {'points': [target], 'cursor': target, 'start': target, 'count': 0, 'sweep': 0.0}
+            if tool in CHAIN_TOOLS:
+                self.draft['start_ref'] = self._snap_reference(target)
             if tool not in ('mirror', 'move'):
                 self.selection = []
         elif tool in CHAIN_TOOLS:
-            last = self.draft['points'][-1]
+            draft = self.draft
+            last = draft['points'][-1]
             if _distance(target, last) > 1e-9:
+                index = len(self.shapes)
+                close = draft['count'] >= 2 and _distance(target, draft['start']) <= 1e-9
+                start_ref = (index - 1, ('end', 1)) if draft['count'] else draft['start_ref']
+                end_ref = (index - draft['count'], ('end', 0)) if close else self._snap_reference(target)
                 self.shapes.append(self._line(last, target, tool == 'centerline'))
-                self.draft['points'], self.draft['count'] = [target], self.draft['count'] + 1
-                if self.draft['count'] >= 2 and _distance(target, self.draft['start']) <= 1e-9:
-                    self.draft = None                           # 点回了起点: 这一串闭合了
+                self._link_chain_line(index, start_ref, end_ref)
+                draft['points'], draft['count'] = [target], draft['count'] + 1
+                if close:
+                    self.draft = None
         elif tool in SPLINE_TOOLS:
             points = self.draft['points']
             if len(points) >= 3 and _distance(target, points[0]) <= 1e-9 and tool == 'spline':
@@ -180,11 +192,18 @@ class MouseMixin:
             self.draft['cursor'] = self.cursor
             self._commit(self.cursor)
 
-    def double_click(self):
+    def double_click(self, point=None, pixel=None):
+        if point is not None and self.tool in ('select', 'dimension') and self.operation is None:
+            number = self._dim_at(point, pixel)
+            if number is not None:
+                self.select_relation(f'dim:{number}')
+                return self.relation
         if self.tool in CHAIN_TOOLS:
             self.draft = None
         elif self.tool in SPLINE_TOOLS and self.draft is not None:
             self._commit_spline(closed=False)
+        elif self.relation and self.relation.startswith('dim:'):
+            return self.relation
         elif self.tool == 'select' and self.hover is not None:
             self.selection, self.edge = geom.chain_of(self.shapes, self.hover), None       # 双击矩形的边 = 选整个矩形
 
@@ -207,6 +226,7 @@ class MouseMixin:
                 return True
             if self.selection:
                 self.selection = []
+                self.relation_picks.clear()
                 return True
             return False
         if name == 'enter' and self.draft is not None and self.tool in CHAIN_TOOLS + SPLINE_TOOLS:

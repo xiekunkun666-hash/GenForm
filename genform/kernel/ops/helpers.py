@@ -135,18 +135,18 @@ def _frame(ctx, ref, offset=0.0):
         raise FeatureError(str(error)) from None
 
 
-def _spots(sketch):
-    """草图里的点和圆心 → 三维坐标。"""
+def _spots(sketch, *, with_ids=False):
+    """草图里的点和圆心 → 三维坐标；阵列也可取对应的图元 id。"""
     origin, x_dir, y_dir, _ = sketch.frame
     found = []
     for shape in sketch.shapes:
         if shape.get('type') == 'point':
-            found.append(origin + x_dir * float(shape['x']) + y_dir * float(shape['y']))
+            found.append((shape.get('entity_id'), origin + x_dir * float(shape['x']) + y_dir * float(shape['y'])))
         elif shape.get('type') in ('circle', 'arc'):
-            found.append(origin + x_dir * float(shape.get('cx', 0.0)) + y_dir * float(shape.get('cy', 0.0)))
+            found.append((shape.get('entity_id'), origin + x_dir * float(shape.get('cx', 0.0)) + y_dir * float(shape.get('cy', 0.0))))
     if not found:
         raise FeatureError('位置草图里没有点：用草图页的“点”工具放几个点（圆的圆心也算）')
-    return found
+    return found if with_ids else [point for _, point in found]
 
 
 def _faces(body, refs, what, count=None):

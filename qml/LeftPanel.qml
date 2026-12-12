@@ -19,9 +19,21 @@ Rectangle {
     property string page: "tree"
     readonly property string propsKey: app.sketchActive && app.sketchProps ? app.sketchProps.key : ""
     onPropsKeyChanged: page = propsKey !== "" ? "props" : "tree"
+    Connections {
+        target: app
+        function onSketchDimensionEditRequested() {
+            leftPanel.page = "props"
+            Qt.callLater(sketchProperties.focusDimension)
+        }
+    }
     readonly property bool assembly: app.docKind === "assembly"
     onAssemblyChanged: page = "tree"
     onAnalysisOpenChanged: if (analysisOpen) page = "props"; else if (propsKey === "") page = "tree"
+    function closeSelectionTools() {
+        const designClosed = designTree.closeSelectionTools()
+        const assemblyClosed = assemblyTree.closeSelectionTools()
+        return designClosed || assemblyClosed
+    }
     // 工程图: 这一栏是图纸的设置
     DrawingPanel { anchors.fill: parent; anchors.rightMargin: 1; visible: app.docKind === "drawing"; onChoosePart: leftPanel.choosePart() }
     ColumnLayout {
@@ -71,13 +83,15 @@ Rectangle {
                 }
             }
         }
-        DesignTree { visible: !leftPanel.assembly && leftPanel.page === "tree"; Layout.fillWidth: true; Layout.fillHeight: true }
+        DesignTree { id: designTree; visible: !leftPanel.assembly && leftPanel.page === "tree"; Layout.fillWidth: true; Layout.fillHeight: true }
         SketchProps {               // 盖住设计树的那一页
+            id: sketchProperties
             docked: true
             visible: (!leftPanel.assembly || app.sketchActive) && leftPanel.page === "props" && !leftPanel.analysisOpen
             Layout.fillWidth: true; Layout.fillHeight: true
         }
         AssemblyTree {
+            id: assemblyTree
             visible: leftPanel.assembly && leftPanel.page === "tree"
             Layout.fillWidth: true; Layout.fillHeight: true
             onEditPart: leftPanel.page = "props"

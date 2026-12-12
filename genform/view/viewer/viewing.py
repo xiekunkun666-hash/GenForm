@@ -6,7 +6,7 @@ import numpy as np
 import time
 from PySide6.QtCore import Property, Qt, QTimer, Slot
 
-from ..camera import Camera, VIEWS
+from ..camera import Camera, VIEWS, cube_angles
 from .. import picking
 from ... import planes
 from ...document import DocumentError
@@ -52,6 +52,18 @@ class ViewingMixin:
             self.fit()
         elif name in VIEWS:
             self._glide_to(name)
+
+    @Slot(int, int, int)
+    def orientCube(self, x, y, z):
+        target = cube_angles(x, y, z)
+        if target is None:
+            return
+        yaw, pitch, center, distance = self.view_state()
+        if self._glide is None and all(abs((end - now + 180.0) % 360.0 - 180.0) < 1e-5
+                                       for end, now in zip(target, (yaw, pitch))):
+            return
+        self._remember()
+        self._glide_state((*target, center, distance))
 
     def snap_view(self, name):
         """直接转到 name 这个视角, 不平滑过渡 — 截图前用: 过渡要几百毫秒, 紧跟着截的那一帧还是原来的角度。"""

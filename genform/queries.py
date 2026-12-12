@@ -84,7 +84,14 @@ def _list_edges(session, args):
     return {'edges': rows}
 
 
-@command('list_faces', '列出实体的面：类型、中心坐标、面积，平面带法向，圆柱面带半径。')
+@command('list_bodies', '列出当前实体的中心、体积和面数。ref 不为空时可用于组合、拉伸切除的 body_scope，以及阵列和镜像的 bodies。')
+def _list_bodies(session, args):
+    return {'bodies': [{'id': body['id'], 'ref': body['ref'], 'center': _round(body['center']),
+                        'volume': round(body['volume'], 4), 'faces': len(body['faces'])}
+                       for body in session.model.get('bodies', ())]}
+
+
+@command('list_faces', '列出实体的面：类型、中心坐标、面积，平面带法向，圆柱面带半径；可关联的拉伸平面带 face_ref。')
 def _list_faces(session, args):
     rows = []
     for face in session.model.get('faces') or []:
@@ -93,6 +100,8 @@ def _list_faces(session, args):
             row['normal'] = _round(face['normal'])
         if 'radius' in face:
             row['radius'] = round(face['radius'], 4)
+        if face.get('sketch_support'):
+            row['face_ref'] = face['sketch_support']['ref']
         rows.append(row)
     return {'faces': rows}
 
@@ -102,8 +111,16 @@ def _get_selection(session, args):
     model, selection = session.model, session.selection
     edges = {edge['id']: edge for edge in model.get('edges') or []}
     faces = {face['id']: face for face in model.get('faces') or []}
+    chosen = []
+    for index in selection.get('faces', ()):
+        if index not in faces:
+            continue
+        face = faces[index]
+        row = {'type': face['type'], 'center': _round(face['center'])}
+        if face.get('sketch_support'):
+            row['face_ref'] = face['sketch_support']['ref']
+        chosen.append(row)
     return {'edges': [{'type': edges[i]['type'], 'point': _round(edges[i]['mid'])}
                       for i in selection.get('edges', ()) if i in edges],
-            'faces': [{'type': faces[i]['type'], 'center': _round(faces[i]['center'])}
-                      for i in selection.get('faces', ()) if i in faces],
-            'feature': selection.get('feature'), 'plane': selection.get('plane')}
+            'faces': chosen,
+            'feature': selection.get('feature'), 'plane': selection.get('plane'), 'body': selection.get('body')}

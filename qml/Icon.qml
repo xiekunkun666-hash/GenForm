@@ -100,6 +100,10 @@ Canvas {
             c.lineWidth = 1.2; box(0.6); dot(4, 9); dot(20, 15); break
         case "split":
             closed(4, 5, 20, 5, 20, 19, 4, 19); c.beginPath(); c.moveTo(4, 14); c.bezierCurveTo(9, 6, 15, 20, 20, 10); c.stroke(); break
+        case "combine_bodies":
+            fill(0.22, 4, 4, 16, 4, 16, 8, 20, 8, 20, 20, 8, 20, 8, 16, 4, 16);
+            closed(4, 4, 16, 4, 16, 8, 20, 8, 20, 20, 8, 20, 8, 16, 4, 16);
+            c.globalAlpha = 0.55; line(8, 16, 8, 8, 16, 8, 16, 16, 8, 16); c.globalAlpha = 1; break
         case "curve_project":
             c.beginPath(); c.moveTo(4, 7); c.bezierCurveTo(9, 1, 15, 10, 20, 4); c.stroke(); line(12, 8, 12, 14.5); line(9.8, 12.3, 12, 14.5, 14.2, 12.3); c.beginPath(); c.moveTo(3, 21); c.quadraticCurveTo(12, 13, 21, 21); c.stroke(); break
         case "curve_composite":

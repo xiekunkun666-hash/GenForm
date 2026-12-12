@@ -1,13 +1,17 @@
 """三维视图里的选择 (点选、框选、悬停) 和给自动化测试用的入口。"""
 from __future__ import annotations
 
-
+from .. import forms
+from .feature_pick import INPUT_MODES
 
 class SelectionMixin:
     """三维视图里的选择 (点选 (控制器的一部分)。"""
 
     # ---- 三维视图里的选择 ----
     def _on_picked(self, kind, identifier, additive):
+        if self._plane_pick is not None:
+            self._choose_plane_face(kind, identifier)
+            return
         if self._kind == 'assembly' and self._measure is not None:          # 评估 → 测量: 点零部件, 或点零部件的一条边
             hover = getattr(self.viewport, '_hover', None) if self.viewport is not None else None
             if kind == 'component' and hover and hover[0] == 'part_edge' and hover[1][0] == identifier:
@@ -34,6 +38,9 @@ class SelectionMixin:
         if self._measure is not None:
             self._measure_pick(kind, identifier)
             return
+        if self._form and self._form.get('kind') in INPUT_MODES and self._take_feature_pick(kind, identifier):
+            return
+        selection.pop('body', None)
         if kind == 'vertex':                    # 拉伸 "成形到顶点" 正等着点顶点
             pick = self._form.get('pick') if self._form else None
             corners = self.session.model.get('vertices')
@@ -108,7 +115,7 @@ class SelectionMixin:
             x, y = self.viewport.click_at
             self.viewMenuRequested.emit(f'part:{index}', float(x), float(y))
             return
-        if self._measure is not None or self._picking_plane or self._form is not None:
+        if self._measure is not None or self._picking_plane or self._plane_pick is not None or self._form is not None:
             return
         selection = self.session.selection
         key = 'edges' if kind == 'edge' else 'faces'
@@ -126,9 +133,9 @@ class SelectionMixin:
         x, y = self.viewport.click_at
         self.viewMenuRequested.emit(owner or '', float(x), float(y))
 
-    def _owner_of(self, kind, identifier):
+    def _owner_of(self, kind, identifier, model=None):
         """面 / 边是哪个特征做出来的 (边: 挨着它的面里最晚的那个特征)。认不出来是 None。"""
-        faces = self.session.model.get('faces', ())
+        faces = (self.session.model if model is None else model).get('faces', ())
         if kind == 'face':
             return next((face.get('feature') for face in faces if face['id'] == identifier), None)
         order = {feature['id']: number for number, feature in enumerate(self.session.document.features)}
@@ -137,7 +144,7 @@ class SelectionMixin:
 
     def _on_boxed(self, found, additive):
         """视图里拉了一个选择框。平时框的是边 (倒圆角最常用); 面板正等着选面时框的是面。一条边都没框到但框住了草图: 选中那个草图。"""
-        if self._sketch is not None or self._picking_plane or self._measure is not None:
+        if self._sketch is not None or self._picking_plane or self._plane_pick is not None or self._measure is not None:
             return
         self._drop_context()
         if self._kind == 'assembly':
@@ -150,8 +157,15 @@ class SelectionMixin:
         selection = self.session.selection
         pick = self._form.get('pick') if self._form else None
         key = 'faces' if pick and pick['kind'] == 'face' else 'edges'
+        if forms.selecting_bodies(self._form):
+            return
+        if self._form is not None and self._form.get('kind') == 'extrude':
+            if pick and pick['kind'] == 'face' and found['faces']:
+                self._take_feature_pick('face', found['faces'][-1])
+                return
         if not additive and not pick:
             selection.update(faces=[], edges=[], plane=None, feature=None)
+        selection.pop('body', None)
         already = set(selection[key])
         merged = selection[key] + [number for number in found[key] if number not in already]
         selection[key] = merged[-1:] if pick and pick.get('count') == 1 else merged
@@ -161,8 +175,11 @@ class SelectionMixin:
         self._refresh_form_info()
 
     def _push_selection(self):
-        if self.viewport is not None:
-            self.viewport.set_selection(self.session.selection)
+        if self.viewport is not None and self._plane_pick is None:
+            if self._form is not None and self._form.get('kind') in INPUT_MODES:
+                self._show_feature_pick()
+            else:
+                self.viewport.set_selection(self.session.selection)
             if self.sim.mode == 'static':       # 云图盖着实体: 选了面要让出来
                 self.sim._paint()
         self.changed.emit()

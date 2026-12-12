@@ -24,12 +24,16 @@ class BuildMixin:
         self.draft = None
         if tool == 'mirror':
             copies = made[:-1]                              # 最后一条是镜向轴
+            for shape in copies:
+                shape.pop('entity_id', None)
             self.shapes += copies
             self.selection = list(range(len(self.shapes) - len(copies), len(self.shapes)))
             self.tool = 'select'
         elif tool == 'move':
+            candidate = list(self.shapes)
             for index, shape in zip(chosen, made):
-                self.shapes[index] = shape
+                candidate[index] = shape
+            self._constrain_edit(candidate, changed=chosen, keep=chosen, strict=True)
             self.tool = 'select'
         elif made and len(points) == STEPS[tool]:
             self._add(made[0])

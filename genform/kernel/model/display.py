@@ -13,15 +13,18 @@ from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED
 from OCP.TopLoc import TopLoc_Location
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 
+from ... import planes
+from ...features import BODY_PATTERNS
 from ..occ_compat import _as_edge, _as_face
 from .base import ANGULAR_DEFLECTION, CURVE_SEGMENTS, FeatureError, LINEAR_DEFLECTION, display_deflection
-from .faces import _face_signature, _surface_name
+from .bodies import body_table
+from .faces import _cap_faces, _face_signature, _surface_name, _unique_sides
 from .solids import bounds, edge_table, _indexed, _is_empty
 from . import rebuild as rebuild_steps
 from .rebuild import _rebuild, rebuild
 
 
-_SHOWN = []         # [实体, 它的显示数据]: 上一次 build_model 给出去的 (实体没变就不用再网格化)
+_SHOWN = []
 
 
 def tessellate(shape, owners=None, origins=None):
@@ -193,31 +196,42 @@ def build_model(features, upto=None):
     """特征列表 → 界面和接口要的全部数据 (纯 Python / numpy, 可以跨进程传)。"""
     body, ctx, status = _rebuild(features, upto)
     model = {'status': status, 'sketches': sketch_lines(ctx), 'info': ctx.info, 'has_body': not _is_empty(body)}
+    model['sketch_planes'] = {identifier: planes.frame_data(sketch.frame) for identifier, sketch in ctx.sketches.items()}
     if model['has_body']:
-        if _SHOWN and _SHOWN[0] is body:        # 实体和上一次是同一个 (只加了草图、基准面…): 网格和属性原样用
+        labels = ctx.owners, ctx.origins, ctx.body_refs
+        if _SHOWN and _SHOWN[0] is body and _SHOWN[2] == labels:
             model.update(_SHOWN[1])
             return model
         if not rebuild_steps.meshed(body):       # 磁盘缓存读回来的、刚存盘时网格化好的: 网格是干净的, 不要扔
             _drop_stale_meshes(body)
         verts, normals, tris, tri_face, faces = tessellate(body, ctx.owners, ctx.origins)
         props = properties(body, faces)
+        for (source, role), indices in _cap_faces(body, ctx.owners, ctx.extrusion_caps).items():
+            if len(indices) == 1:
+                faces[indices[0]]['sketch_support'] = {'ref': {'feature': source, 'cap': role},
+                                                       'plane': planes.frame_data(ctx.extrusion_caps[source][role])}
         for face in faces:                      # 只在内核里用的两项, 不往外送
             del face['signature'], face['box']
+        for (source, edge), (frame, index) in _unique_sides(ctx.extrusion_sides).items():
+            faces[index]['sketch_support'] = {'ref': {'feature': source, 'edge': edge}, 'plane': planes.frame_data(frame)}
         segments, segment_edge, edges = edge_lines(body)
         from .. import measure
         shown = dict(verts=verts, normals=normals, tris=tris, tri_face=tri_face, faces=faces,
+                     bodies=body_table(body, ctx.body_refs, props),
                      segments=segments, segment_edge=segment_edge, edges=edges, props=props, vertices=measure.vertices(body))
-        _SHOWN[:] = [body, shown]
+        _SHOWN[:] = [body, shown, labels]
         model.update(shown)
     return model
 
 
-def preview(features, upto):
+def preview(features, upto, *, validate_only=False):
     """试算: 这份特征表算出来的实体 → {'verts', 'normals', 'tris', 'low', 'high', 'errors': [哪个特征为什么没算成...]}。
     参数面板开着的时候拿它在视图里画预览 (features 是 "假如点了确定" 的那份, 文档本身没动)。"""
     body, _, status = rebuild(features, upto)
     names = {feature['id']: feature.get('name', feature['id']) for feature in features}
     errors = [f'{names.get(identifier, identifier)}：{text[7:]}' for identifier, text in status.items() if text.startswith('error: ')]
+    if validate_only:
+        return {'errors': errors}
     if _is_empty(body):
         return {'verts': None, 'errors': errors}
     verts, normals, tris, _, _ = tessellate(body)
@@ -232,6 +246,24 @@ def query(features, upto, mode, data):
         return measure.measure(features, upto, data)
     if mode == 'preview':
         return preview(features, upto)
+    if mode == 'validate_preview':
+        return preview(features, upto, validate_only=True)
+    if mode in ('sketch_plane_faces', 'extrusion_input', 'combine_input', 'pattern_input'):
+        identifier = data.get('id')
+        kinds, name = {'sketch_plane_faces': (('sketch',), '草图'), 'extrusion_input': (('extrude',), '拉伸'),
+                       'combine_input': (('combine_bodies',), '组合实体'), 'pattern_input': (BODY_PATTERNS, '阵列或镜像')}[mode]
+        index = next((index for index, feature in enumerate(features)
+                      if feature['id'] == identifier and feature['type'] in kinds), None)
+        if index is None:
+            raise FeatureError(f'找不到要编辑的{name}')
+        if upto is not None and index >= upto:
+            raise FeatureError(f'这个{name}在回退线之后。请先把回退线移到它后面')
+        model = build_model(features, index)
+        for feature in features[:index]:
+            status = model['status'].get(feature['id'], '')
+            if status.startswith('error: '):
+                raise FeatureError(f'{feature["name"]}：{status[7:]}')
+        return model
     if mode in ('static', 'drag'):
         from .. import simulate
         return getattr(simulate, mode)(features, upto, data)

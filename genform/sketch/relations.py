@@ -6,7 +6,8 @@ import math
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
 from .common import _close, DIMENSIONS, FLAGS, HIT_PIXELS, MARK_NAMES, PROPERTY_TITLES, SPLINE_TOOLS, TOOL_TITLES
-from .dimension import _dim_value
+from .constraints import point_options, relation_point
+from .dimension import dimension_value
 
 
 def _line_marks(shape):
@@ -54,9 +55,14 @@ class RelationMixin:
 
     # ---- 选中图形的小工具条和属性栏 ----
     def relations_held(self):
-        """选中的图形现在满足哪些几何关系 → [键...]。是量出来的 (照这个关系再摆一次图形不动 = 满足), 不是存着的约束。"""
+        """选中的图形现在满足哪些几何关系，包括保存的约束和按形状识别的提示。"""
+        chosen = set(self.selection)
+        stored = {relation['kind'] for relation in self.constraints if set(relation['shapes']) <= chosen}
         held = []
         for kind in (geom.relations_for(self._chosen()) if self.selection else []):
+            if kind in stored:
+                held.append(kind)
+                continue
             try:
                 after = geom.relate(self.shapes, list(self.selection), kind)
             except ValueError:
@@ -65,21 +71,78 @@ class RelationMixin:
                 held.append(kind)
         return held
 
+    def _constraint_marks(self):
+        marks, spacing = [], {}
+
+        def add(kind, spot, way, ident):
+            key = tuple(round(value, 6) for value in spot), way
+            slot = spacing.get(key, 0)
+            spacing[key] = slot + 1
+            shift = ((slot + 1) // 2) * (1.5 if slot % 2 else -1.5)
+            marks.append((kind, '', spot, (way[0] + shift * way[1], way[1] - shift * way[0]), ident))
+
+        for number, relation in enumerate(self.constraints):
+            kind, indices = relation['kind'], relation['shapes']
+            ident = f'constraint:{number}'
+            if kind == 'coincident':
+                spot = relation_point(self.shapes[indices[0]], relation['points'][0])
+                add(kind, spot, (-0.8, -0.8), ident)
+                continue
+            for index in indices:
+                shape = self.shapes[index]
+                if shape['type'] == 'line':
+                    spot = ((shape['x1'] + shape['x2']) / 2, (shape['y1'] + shape['y2']) / 2)
+                    way = (0.0, 1.0) if kind != 'vertical' else (1.0, 0.0)
+                else:
+                    spot, way = geom.anchor(shape), (1.0, 1.0)
+                add(kind, spot, way, ident)
+        for index, shape in enumerate(self.shapes):
+            if shape.get('fixed'):
+                add('fixed', geom.anchor(shape), (0.8, -0.8), f'fixed:{index}')
+        return marks
+
+    def _snap_reference(self, point):
+        if self.snap_kind not in ('end', 'center'):
+            return None
+        for index in reversed(range(len(self.shapes))):
+            shape = self.shapes[index]
+            if shape['type'] == 'text':
+                continue
+            for ref, spot in point_options(shape):
+                if ref[0] == self.snap_kind and _distance(spot, point) <= 1e-9:
+                    return index, ref
+        return None
+
+    def _link_chain_line(self, index, start_ref, end_ref):
+        shape = self.shapes[index]
+        for endpoint, other in enumerate((start_ref, end_ref)):
+            if other is not None:
+                other_index, ref = other
+                self.constraints.append({'kind': 'coincident', 'shapes': [other_index, index],
+                                         'types': [self.shapes[other_index]['type'], 'line'],
+                                         'points': [list(ref), ['end', endpoint]], 'auto': True})
+        if 'hv' in self.snaps:
+            kind = 'horizontal' if shape['y1'] == shape['y2'] else 'vertical' if shape['x1'] == shape['x2'] else None
+            if kind:
+                self.constraints.append({'kind': kind, 'shapes': [index], 'types': ['line'], 'auto': True})
+
     def relation_marks(self):
         """画在图形旁边的几何关系小图标 (和 SOLIDWORKS 画线时自动加上的那几种一样): 水平 / 竖直的直线和直边 (中点旁边; 矩形、多边形的边也算)、
         重合 (端点或点落在别的图形中间, 或两个图形首尾接在一起)、相切 (直线接圆弧不拐弯)。正在画的那条线也标 (画水平了就出现水平图标)。
         → [(关系键, '', (x, y) 图形上的点, (ux, uy) 往哪边让开, 编号)...] (草图平面坐标; 让开多远由视图按像素定)。
-        编号 = "图形序号|键", 点图标选中它、删掉它用 (删掉 = 键记进那个图形的 norel, 不再标); 正在画的那条线的编号是空的。
-        是量出来的, 不是存着的约束; "相等" "同心" 这种碰巧一样的不标 (不是画的时候定下来的)。
+        保存的约束用 constraint:序号，固定用 fixed:序号；其余是按当前形状识别的提示，编号是图形序号|键。
         图形没变就用上次算的 (转视角时每帧都要)。"""
         if self.operation is not None:
             return []
         drawing = self._preview_shapes() if self.draft is not None else []
         live = [mark[:4] + ('',) for shape in drawing for mark in _shape_marks(shape)]
-        signature = repr(self.shapes)
+        signature = repr((self.shapes, self.constraints))
         if getattr(self, '_marks', (None,))[0] == signature:
             return self._marks[1] + live
-        marks, shapes = [], self.shapes
+        marks, shapes = self._constraint_marks(), self.shapes
+        explicit_lines = {(relation['shapes'][0], relation['kind']) for relation in self.constraints
+                          if relation['kind'] in ('horizontal', 'vertical')}
+        explicit_joints = [spot for kind, _, spot, _, _ in marks if kind == 'coincident']
         tiny = 1e-6
 
         def same(a, b):
@@ -91,7 +154,8 @@ class RelationMixin:
 
         for index, shape in enumerate(shapes):
             for kind, _, middle, way, edge in _shape_marks(shape):
-                add(index, kind, middle, way, f'{kind}:{edge}')
+                if (index, kind) not in explicit_lines:
+                    add(index, kind, middle, way, f'{kind}:{edge}')
 
         # 端点 / 点 落在别的图形中间 = 重合; 直线和圆弧在端点接上而且不拐弯 = 相切
         if len(shapes) <= 200:
@@ -103,6 +167,8 @@ class RelationMixin:
                     tips += [(index, tuple(map(float, end))) for end in (geom.ends(shape) or ())]
             seen = set()
             for index, tip in tips:
+                if any(same(tip, spot) for spot in explicit_joints):
+                    continue
                 for other, shape in enumerate(shapes):
                     if other == index or shape['type'] in ('text', 'point'):
                         continue
@@ -154,6 +220,7 @@ class RelationMixin:
             self.set_tool('select')
             return
         self.selection, self.hover = [], None
+        self.relation_picks.clear()
 
     def select_relation(self, ident):
         """点了一个几何关系小图标: 选中它 (图形的选中放下), 属性管理器里显示它, Delete 删掉。"""
@@ -161,16 +228,22 @@ class RelationMixin:
         self.relation = ident if ident in known else None
         if self.relation:
             self.selection, self.hover, self.operation = [], None, None
+            self.relation_picks.clear()
 
     def delete_relation(self, ident=None):
-        """删掉一个几何关系小图标: 记进那个图形的 norel, 以后不再标。
-        软件没有约束求解, 关系本来就是量出来的: 删掉只是不再标出来, 图形不动 (之后拖成别的样子也不会被拉回来)。"""
+        """删除保存的约束，或隐藏仅按形状识别出的提示。"""
         ident = ident or self.relation
         self.relation = None
         if ident and ident.startswith('dim:'):          # 删一个尺寸: 图形不动
             number = int(ident[4:])
             if 0 <= number < len(self.dims):
                 self.dims = self.dims[:number] + self.dims[number + 1:]
+            return
+        if ident and ident.startswith('constraint:'):
+            self.constraints.pop(int(ident.split(':', 1)[1]))
+            return
+        if ident and ident.startswith('fixed:'):
+            self.shapes[int(ident.split(':', 1)[1])].pop('fixed', None)
             return
         if not ident or '|' not in ident:
             return
@@ -185,15 +258,46 @@ class RelationMixin:
             self.shapes = self.shapes[:index] + [shape] + self.shapes[index + 1:]
 
     def relate_now(self, kind):
-        """给选中的图形加一个几何关系 (照关系摆一次; 第一个选中的不动)。"""
         chosen = list(self.selection)
-        movers = chosen if len(chosen) == 1 else chosen[1:]
-        if any(self.shapes[index].get('fixed') for index in movers):
-            self.message = '固定着的图形不能动：先取消“固定”，或者先选它（第一个选中的不动）'
+        if kind not in geom.relations_for(self._chosen()):
+            self.message = '选中的图形不能添加这个关系'
             return
-        self._try(lambda: geom.relate(self.shapes, chosen, kind))
-        if not self.message:
-            self.selection = chosen
+        lead = next((index for index in chosen if self.shapes[index].get('fixed')), chosen[0])
+        unary = kind in ('horizontal', 'vertical')
+        groups = [[index] for index in chosen] if unary else [[lead, index] for index in chosen if index != lead]
+        candidate, relations = list(self.shapes), list(self.constraints)
+        for indices in groups:
+            shapes = [candidate[index] for index in indices]
+            relation = {'kind': kind, 'shapes': indices, 'types': [shape['type'] for shape in shapes]}
+            if kind == 'coincident':
+                options = []
+                for index, shape in zip(indices, shapes):
+                    pick = self.relation_picks.get(index)
+                    options.append([(ref, spot) for ref, spot in point_options(shape) if pick is None or ref == pick])
+                if not all(options):
+                    self.message = '找不到重合关系引用的点'
+                    return
+                (first_ref, first), (last_ref, last) = min(((a, b) for a in options[0] for b in options[1]),
+                                                            key=lambda pair: _distance(pair[0][1], pair[1][1]))
+                relation['points'] = [list(first_ref), list(last_ref)]
+                moved = geom.moved(shapes[1], first[0] - last[0], first[1] - last[1])
+            else:
+                moved = geom.relate(shapes, list(range(len(shapes))), kind)[-1]
+            mirror = dict(relation, shapes=indices[::-1], types=relation['types'][::-1])
+            if kind == 'coincident':
+                mirror['points'] = relation['points'][::-1]
+            same = next((number for number, previous in enumerate(relations)
+                         if {key: value for key, value in previous.items() if key != 'auto'} in (relation, mirror)), None)
+            if same is None:
+                relations.append(relation)
+                if not shapes[-1].get('fixed'):
+                    candidate[indices[-1]] = moved
+            elif relations[same].get('auto'):
+                relations[same] = relation
+        held = {index: ('r',) for index, shape in enumerate(candidate) if 'r' in shape} if kind == 'tangent' else None
+        if relations != self.constraints and self._constrain_edit(candidate, relations=relations, changed=chosen,
+                                                                   keep=() if unary else (lead,), held=held):
+            self.constraints = relations
 
     def toggle_flag(self, key):
         """选中的图形: 固定 / 构造线 / 无限长度 开或关 (都开着就关, 否则都打开)。"""
@@ -224,6 +328,7 @@ class RelationMixin:
             return
         now = self.selected if self.selected in hits else hits[-1]
         self.selection = [hits[(hits.index(now) + 1) % len(hits)]]
+        self.relation_picks.clear()
 
     def dimension_selected(self):
         """对选中的那一个图形用智能尺寸。"""
@@ -231,8 +336,9 @@ class RelationMixin:
         if index is None:
             self.message = '智能尺寸：先只选一个图形'
             return
+        edge = self._edge()
         self.set_tool('dimension')
-        self._press_dimension((index, None))
+        self._press_dimension((index, f's{edge[1]}' if edge is not None else None))
 
     def selection_bounds(self):
         points = [point for shape in self._chosen() for line in self._lines(shape) for point in line]
@@ -253,7 +359,7 @@ class RelationMixin:
 
         for kind in geom.relations_for(chosen):
             add(f'rel:{kind}', f'rel_{kind}', f'使{geom.RELATIONS[kind]}',
-                '把这条线摆成这样' if len(chosen) == 1 else '第一个选中的不动，其余的向它看齐（摆一次，不是保持住的约束）')
+                '添加几何约束，拖动时保持这个关系')
         fixed = all(shape.get('fixed') for shape in chosen)
         add('flag:fixed', 'lock', '解除固定' if fixed else '使固定', '固定着的图形拖不动、改不了尺寸')
         lines = [shape for shape in chosen if shape['type'] not in ('point', 'text')]
@@ -273,17 +379,28 @@ class RelationMixin:
         或 None (没选中东西)。"""
         if self.relation and self.relation.startswith('dim:') and self.operation is None:
             dim = self.dims[int(self.relation[4:])]
-            value = _dim_value(dim.get('mode', 'a'), self._dim_points(dim))
-            label = {'h': '水平距离', 'v': '竖直距离'}.get(dim.get('mode'), '距离')
-            return {'title': '尺寸', 'held': [], 'relations': [], 'options': [], 'extra': [],
-                    'params': [{'key': 'dim_value', 'label': label, 'type': 'number', 'value': float(value), 'unit': 'mm'}],
-                    'actions': [{'id': 'delete_relation', 'icon': 'delete', 'title': '删除这个尺寸'}],
-                    'note': '改数字 = 第二处移动到这个距离（改一次，不是保持住的约束）。删掉尺寸图形不动。'}
+            driving = 'target' in dim
+            value = dim['target'] if driving else dimension_value(self.shapes, dim)
+            label = {'h': '水平距离', 'v': '竖直距离', 'd': '直径', 'r': '半径'}.get(dim.get('mode'), '距离')
+            return {'title': '驱动尺寸' if driving else '参考尺寸', 'held': [], 'relations': [], 'options': [], 'extra': [],
+                    'params': [{'key': 'dim_value', 'label': label, 'type': 'number', 'value': float(value), 'unit': 'mm',
+                                'readonly': not driving}],
+                    'actions': [{'id': 'toggle_dimension', 'icon': 'dimension', 'title': '设为参考尺寸' if driving else '设为驱动尺寸'},
+                                {'id': 'delete_relation', 'icon': 'trash', 'title': '删除这个尺寸'}],
+                    'note': '改数字会改图形。拖动时保持这个尺寸。' if driving else '括号里的尺寸只测量图形，不限制拖动。'}
         if self.relation and self.operation is None:
-            kind = self.relation.split('|', 1)[1].split(':')[0].split('@')[0]
-            return {'title': '几何关系', 'held': [MARK_NAMES.get(kind, kind)], 'relations': [], 'options': [], 'params': [], 'extra': [],
-                    'actions': [{'id': 'delete_relation', 'icon': 'delete', 'title': '删除这个几何关系'}],
-                    'note': '这个关系是按现在的形状量出来的。删掉后不再标出来，图形不动；之后拖成别的样子也不会被拉回来。'}
+            active = '|' not in self.relation
+            if self.relation.startswith('constraint:'):
+                kind = self.constraints[int(self.relation.split(':', 1)[1])]['kind']
+            elif self.relation.startswith('fixed:'):
+                kind = 'fixed'
+            else:
+                kind = self.relation.split('|', 1)[1].split(':')[0].split('@')[0]
+            return {'title': '几何关系', 'held': [geom.RELATIONS.get(kind, FLAGS.get(kind, MARK_NAMES.get(kind, kind)))],
+                    'relations': [], 'options': [], 'params': [], 'extra': [],
+                    'actions': [{'id': 'delete_relation', 'icon': 'trash',
+                                 'title': '删除这个几何关系' if active else '隐藏这个提示'}],
+                    'note': '拖动图形时会保持这个关系。删除关系不会移动图形。' if active else '这是按当前形状显示的提示，不限制拖动。'}
         if self._edge() is not None and self.operation is None:
             index, side = self._edge()
             rect = self.shapes[index]

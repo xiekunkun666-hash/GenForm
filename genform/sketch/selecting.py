@@ -7,6 +7,7 @@ import math
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
 from .common import _degrees, handles, HIT_PIXELS, _line_distance, _rect_from, SNAP_PIXELS
+from .constraints import point_options
 
 
 class SelectMixin:
@@ -51,38 +52,61 @@ class SelectMixin:
             return best
         return None
 
+    def _point_reference_at(self, point, pixel, indices):
+        candidates = [(index, ref, _distance(point, spot)) for index in indices
+                      for ref, spot in point_options(self.shapes[index]) if ref[0] in ('end', 'center')]
+        found = min(candidates, key=lambda item: item[2], default=None)
+        return found[:2] if found is not None and found[2] <= HIT_PIXELS * pixel else (None, None)
+
+    def _begin_drag(self, base, point, handle=None):
+        involved = self.selection if handle is None else [base]
+        self._drag = {'handle': handle, 'origin': point, 'base': base, 'basis': list(self.shapes),
+                      'shapes': {index: self.shapes[index] for index in involved}}
+
     def _press_select(self, point, pixel, additive):
         if additive or self._edge() is None:
             self.edge = None
-        if self.selected is not None and not additive and not self.shapes[self.selected].get('fixed'):
+        if additive:
+            index, ref = self._point_reference_at(point, pixel, reversed(range(len(self.shapes))))
+            if index is None:
+                index = self._shape_at(point, pixel)
+            if index in self.selection:
+                self.selection = [item for item in self.selection if item != index]
+                self.relation_picks.pop(index, None)
+            elif index is not None:
+                self.selection = self.selection + [index]
+                if ref is not None:
+                    self.relation_picks[index] = ref
+            return
+        self.relation_picks.clear()
+        if self.selected is not None and not self.shapes[self.selected].get('fixed'):
             for name, position in handles(self.shapes[self.selected]):
                 if _distance(position, point) <= SNAP_PIXELS * pixel:
-                    self._drag = {'handle': name, 'origin': point, 'base': self.selected,
-                                  'shapes': {self.selected: copy.deepcopy(self.shapes[self.selected])}}
+                    index, ref = self._point_reference_at(position, pixel, [self.selected])
+                    if index is not None:
+                        self.relation_picks[index] = ref
+                    self._begin_drag(self.selected, point, name)
                     return
-        if not additive:                    # 没选中也能直接点住端点 / 矩形的角拖 (选中它, 拖的是那个点)
-            found = self._point_at(point, pixel)
-            if found is not None:
-                index, name = found
-                self.selection = [index]
-                if not self.shapes[index].get('fixed'):
-                    self._drag = {'handle': name, 'origin': point, 'base': index, 'shapes': {index: copy.deepcopy(self.shapes[index])}}
-                return
+        found = self._point_at(point, pixel)
+        if found is not None:
+            index, name = found
+            self.selection = [index]
+            _, ref = self._point_reference_at(point, pixel, [index])
+            if ref is not None:
+                self.relation_picks[index] = ref
+            if not self.shapes[index].get('fixed'):
+                self._begin_drag(index, point, name)
+            return
         index = self._shape_at(point, pixel)
-        if not additive and index is not None and self.shapes[index]['type'] == 'rect' \
+        if index is not None and self.shapes[index]['type'] == 'rect' \
                 and not (index in self.selection and self.edge is None and len(self.selection) >= 1):
             # 点在矩形的一条边上: 只选这条边; 拖它 = 对边不动, 矩形变大小 (整个矩形: 双击或框选后再拖)
             side = self._side_at(index, point)
             self.selection, self.edge = [index], (index, side)
             if not self.shapes[index].get('fixed'):
-                self._drag = {'handle': f'side{side}', 'origin': point, 'base': index, 'shapes': {index: copy.deepcopy(self.shapes[index])}}
+                self._begin_drag(index, point, f'side{side}')
             return
         self.edge = None
-        if additive:
-            if index is not None:
-                self.selection = [item for item in self.selection if item != index] if index in self.selection \
-                    else self.selection + [index]
-            return
         if index is None:
             self.selection, self._box = [], [point, point]
             return
@@ -90,8 +114,7 @@ class SelectMixin:
             self.selection = [index]
         if any(self.shapes[item].get('fixed') for item in self.selection):
             return                      # 固定着的: 点得中, 拖不动
-        self._drag = {'handle': None, 'origin': point, 'base': index,
-                      'shapes': {item: copy.deepcopy(self.shapes[item]) for item in self.selection}}
+        self._begin_drag(index, point)
 
     def _edge(self):
         """选中的矩形的边 (还对得上时) → (序号, 边号), 不然 None。"""
@@ -119,6 +142,24 @@ class SelectMixin:
         return None if best is None else (best[1], best[2])
 
     def _move_drag(self, point, pixel):
+        drag = self._drag
+        original = self.shapes
+        candidate = list(drag['basis'])
+        self.shapes = candidate
+        try:
+            self._aim_drag(point, pixel)
+        finally:
+            self.shapes = original
+        indices = drag['shapes'].keys()
+        handle, index = drag['handle'], drag['base']
+        held = None
+        if handle in ('p1', 'p2') and candidate[index]['type'] == 'line':
+            other = '2' if handle == 'p1' else '1'
+            held = {index: ('x' + other, 'y' + other)}
+        if self._constrain_edit(candidate, changed=indices, keep=indices, held=held) and self.message.startswith('草图约束冲突'):
+            self.message = ''
+
+    def _aim_drag(self, point, pixel):
         drag, handle = self._drag, self._drag['handle']
         before = drag['shapes'][drag['base']]
         if handle is None:
@@ -130,7 +171,7 @@ class SelectMixin:
                 self.shapes[index] = geom.moved(original, target[0] - base[0], target[1] - base[1])
             self.cursor = target
             return
-        shape = self.shapes[drag['base']]
+        shape = self.shapes[drag['base']] = copy.deepcopy(before)
         target = self.snap(point, pixel, skip=drag['base'], loose=False)
         self.cursor = target
         kind = shape['type']

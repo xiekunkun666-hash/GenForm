@@ -23,7 +23,7 @@ def _nodes(points):
     return numbers, spots
 
 
-def loops(shapes):
+def loops(shapes, *, lineage=None):
     """→ (封闭轮廓的列表, 没围成圈的开口曲线条数)。一个轮廓 = [(基本曲线, 是不是倒着走)...], 首尾相接。
     开口曲线只有正好两两首尾相接成一圈才算轮廓 — 有分叉或没接上的不算。"""
     found, loose = [], []
@@ -31,6 +31,10 @@ def loops(shapes):
         if shape.get('type') in ('point', 'text') or shape.get('construction'):
             continue
         parts = prims(shape)
+        entity = shape.get('entity_id')
+        if lineage is not None:
+            for index, prim in enumerate(parts):
+                lineage[id(prim)] = f'{entity}:{shape["type"]}:{len(parts)}:{index}' if isinstance(entity, str) and entity else None
         if is_closed(shape):
             found.append(_oriented(parts))
         else:
@@ -117,7 +121,7 @@ def _same(first, second):
         if isinstance(value, (list, tuple)):
             return [rounded(item) for item in value]
         if isinstance(value, dict):
-            return {key: rounded(item) for key, item in value.items()}
+            return {key: rounded(item) for key, item in value.items() if key != 'entity_id'}
         return value
     return rounded(first) == rounded(second)
 
@@ -165,14 +169,15 @@ def _set_tip(shape, which, point):
     return False                    # 圆弧的端点由圆心、半径、角度决定, 挪不了
 
 
-def repair(shapes):
+def repair(shapes, *, lineage=None):
     """删掉废线和重复的, 把差一点没接上的端点合到一起 → (新的图形列表, 修了几处)。"""
-    kept, fixed = [], 0
-    for shape in copy.deepcopy(list(shapes)):
+    kept, origins, fixed = [], [], 0
+    for index, shape in enumerate(copy.deepcopy(list(shapes))):
         if shape['type'] not in ('point', 'text') and (length(shape) < TINY or any(_same(shape, other) for other in kept)):
             fixed += 1
         else:
             kept.append(shape)
+            origins.append(index)
     tips = _open_tips(kept)
     for first in range(len(tips)):
         for second in range(first + 1, len(tips)):
@@ -186,4 +191,6 @@ def repair(shapes):
             elif _set_tip(kept[a[0]], a[1], b[2]):
                 tips[first] = (a[0], a[1], b[2])
                 fixed += 1
+    if lineage is not None:
+        lineage[:] = origins
     return kept, fixed

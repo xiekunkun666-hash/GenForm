@@ -17,6 +17,15 @@ VIEWS = {                       # 名称 → (方位角, 俯仰角)。方位角 
 }
 
 
+def cube_angles(x, y, z):
+    """视角方块的面、棱、角对应从哪个方向看向中心。"""
+    if (x, y, z) == (0, 0, 0) or any(axis not in (-1, 0, 1) for axis in (x, y, z)):
+        return None
+    if x == y == 0:
+        return VIEWS['top' if z > 0 else 'bottom']
+    return math.degrees(math.atan2(-x, -y)), math.degrees(math.atan2(z, math.hypot(x, y)))
+
+
 class Camera:
     def __init__(self):
         self.target = np.zeros(3)

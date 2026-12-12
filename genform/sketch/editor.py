@@ -7,6 +7,7 @@ from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
 from .common import ALL_SNAPS, _dashes, describe, DIMENSIONS, FAR, handles, SNAP_NAMES, TEXT_PATHS, TOOLS
 from .building import BuildMixin
+from .constraints import ConstraintError, solve
 from .dimension import DimensionMixin
 from .mouse import MouseMixin
 from .panels import PanelMixin
@@ -17,9 +18,10 @@ from .snapping import SnapMixin
 
 class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixin, PanelMixin, RelationMixin):
 
-    def __init__(self, plane='XY', offset=0.0, shapes=(), feature=None, name='', dims=()):
+    def __init__(self, plane='XY', offset=0.0, shapes=(), feature=None, name='', dims=(), *, face_ref=None, constraints=()):
         self.plane, self.offset = plane, float(offset)
         self.plane_ref = None           # 画在基准面特征上时是它的 id (这时 plane 是算好的坐标系)
+        self.face_ref = copy.deepcopy(face_ref)
         self.shapes = copy.deepcopy(list(shapes))
         self.feature = feature          # 正在编辑的草图特征 id; None = 新草图
         self.name = name
@@ -40,7 +42,10 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self.hover_dim = None           # 光标停着的放下的尺寸 (序号): 它亮, 光标变成四向箭头
         self.edge = None                # 选中的是矩形的哪条边: (图形序号, 边号 0 下 1 右 2 上 3 左); 选中整个矩形是 None
         self.hover_edge = None          # 光标下的矩形的边 (只亮这一条, 不亮整个矩形)
-        self.dims = [dict(dim) for dim in dims]     # 放下的智能尺寸: {'a', 'pa', 'b', 'pb', 'mode', 'place', 'ta', 'tb'}; 只是标出来, 数是现量的
+        self.dims = copy.deepcopy(list(dims))
+        self.constraints = copy.deepcopy(list(constraints))
+        self.shapes = solve(self.shapes, self.dims, self.constraints)
+        self.relation_picks = {}
         self.relation = None            # 点中的几何关系小图标的编号 (relation_marks 给的), Delete 删掉它
         self.issues = []                # 检查草图找出来的问题 (见 sketchgeom.diagnose)
         self.references = []            # 实体的边投影到草图平面上的样子 (转换实体引用用)
@@ -73,6 +78,9 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         if tool in ('mirror', 'move') and not self.selection:
             self.message = f'先选中要{"镜向" if tool == "mirror" else "移动"}的图形（点选，Ctrl 加选，或拖方框框选）'
             tool = 'select'
+        if tool == 'move' and any(shape.get('fixed') for shape in self._chosen()):
+            self.message = '这个图形固定着：先取消“固定”再改'
+            tool = 'select'
         if tool == 'convert' and not self.references:
             self.message = '还没有实体：转换实体引用是把实体的边拷到草图里'
             tool = 'select'
@@ -88,6 +96,8 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self.tool, self.draft, self._drag, self._box, self.hover = tool, None, None, None, None
         self.operation, self._reference_hover, self.relation = None, None, None
         self._dim_hover, self.edge, self.hover_edge, self.hover_dim = None, None, None, None
+        if tool != 'select':
+            self.relation_picks.clear()
 
     def _sized(self, dims):
         """标过尺寸的: (整个图形的序号集合, 矩形 / 多边形被标的边 {(序号, 第几条边)})。直线、圆、圆弧被标了整个算;
@@ -105,20 +115,105 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
                     whole.add(index)
         return whole, sides
 
-    def _try(self, action):
-        """做一个可能不成立的修改 (剪裁、圆角…); 不成立时把原因留在 message 里。"""
+    def _constrain_edit(self, candidate, *, dims=None, relations=None, changed=None, keep=(), strict=False, held=None):
+        dims = self.dims if dims is None else dims
+        relations = self.constraints if relations is None else relations
         try:
-            self.shapes = action()
-            self.selection, self.hover = [], None
+            if keep or held:
+                try:
+                    self.shapes = solve(candidate, dims, relations, changed=changed, locked=keep, held=held)
+                    return True
+                except ConstraintError:
+                    if strict:
+                        raise
+            if keep and held:
+                try:
+                    self.shapes = solve(candidate, dims, relations, changed=changed, preferred=keep, held=held)
+                    return True
+                except ConstraintError:
+                    pass
+            self.shapes = solve(candidate, dims, relations, changed=changed, preferred=keep)
+            return True
+        except ConstraintError as error:
+            self.message = str(error)
+            return False
+
+    def _remap_annotations(self, mapping, *, protect=False):
+        dims, relations = [], []
+        for dim in self.dims:
+            if dim.get('a') in mapping and (dim.get('b') is None or dim['b'] in mapping):
+                dims.append(dict(dim, a=mapping[dim['a']], b=mapping.get(dim.get('b'))))
+            elif protect and 'target' in dim:
+                raise ConstraintError('这次修改会拆掉带约束的图形，请先删除该图形上的尺寸和关系')
+        for relation in self.constraints:
+            if all(index in mapping for index in relation['shapes']):
+                relations.append(dict(relation, shapes=[mapping[index] for index in relation['shapes']]))
+            elif protect and not relation.get('auto'):
+                raise ConstraintError('这次修改会拆掉带约束的图形，请先删除该图形上的尺寸和关系')
+        return dims, relations
+
+    def _has_annotations(self, index):
+        return any(index in (dim.get('a'), dim.get('b')) for dim in self.dims) or any(
+            index in relation['shapes'] for relation in self.constraints)
+
+    def _forget_shapes(self, removed):
+        removed = set(removed)
+        mapping = {old: new for new, old in enumerate(index for index in range(len(self.shapes)) if index not in removed)}
+        self.dims, self.constraints = self._remap_annotations(mapping)
+        self.relation_picks.clear()
+
+    def _try(self, action):
+        """Apply a topology edit with explicit old-to-new shape lineage."""
+        lineage = list(range(len(self.shapes)))
+        try:
+            candidate = action(lineage)
+            mapping = {old: new for new, old in enumerate(lineage) if old is not None}
+            if any(shape.get('fixed') and (index not in mapping or candidate[mapping[index]] != shape)
+                   for index, shape in enumerate(self.shapes)):
+                raise ConstraintError('这个图形固定着：先取消“固定”再改')
+            dims, relations = self._remap_annotations(mapping, protect=True)
+            modified = {new for old, new in mapping.items() if candidate[new] != self.shapes[old]}
+            for new, old in enumerate(lineage):
+                identifier = self.shapes[old].get('entity_id') if old is not None else None
+                if identifier is not None and candidate[new]['type'] == self.shapes[old]['type']:
+                    candidate[new]['entity_id'] = identifier
+                else:
+                    candidate[new].pop('entity_id', None)
+            filtered = []
+            for relation in relations:
+                if relation.get('auto') and modified.intersection(relation['shapes']):
+                    try:
+                        solve(candidate, relations=(relation,), locked=relation['shapes'])
+                    except ConstraintError:
+                        continue
+                filtered.append(relation)
+            relations = filtered
+            if self._constrain_edit(candidate, dims=dims, relations=relations, keep=range(len(candidate)), strict=True):
+                self.dims, self.constraints = dims, relations
+                self.selection, self.hover = [], None
+                self.relation_picks.clear()
+                return True
         except ValueError as error:
             self.message = str(error)
+        return False
+
+    def snapshot(self):
+        return copy.deepcopy((self.shapes, self.dims, self.constraints, self.offset))
+
+    def restore(self, snapshot):
+        self.shapes, self.dims, self.constraints, self.offset = copy.deepcopy(snapshot)
+        self.set_tool('select')
+        self.selection, self._press, self.relation_picks = [], None, {}
 
     # ---- 结果 ----
     def params(self):
-        params = {'plane': self.plane_ref or self.plane, 'offset': self.offset, 'shapes': copy.deepcopy(self.shapes)}
-        dims = self._live_dims()
-        if dims:
-            params['dims'] = [copy.deepcopy(dim) for _, dim in dims]
+        params = {'shapes': copy.deepcopy(self.shapes)}
+        if self.face_ref is not None:
+            params['face_ref'] = copy.deepcopy(self.face_ref)
+        else:
+            params.update(plane=self.plane_ref or self.plane, offset=self.offset)
+        params['dims'] = [copy.deepcopy(dim) for _, dim in self._live_dims()]
+        params['constraints'] = copy.deepcopy(self.constraints)
         return params
 
     # ---- 给视图画的东西 ----

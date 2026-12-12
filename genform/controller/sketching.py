@@ -1,7 +1,6 @@
 """基准面和草图: 选基准面进草图、工具、完成 / 取消、草图里的撤销、属性管理器。"""
 from __future__ import annotations
 
-import copy
 from PySide6.QtCore import Property, Slot
 
 from ..i18n import localized
@@ -23,6 +22,7 @@ class SketchingMixin:
             self.sketchOn(name)
             return
         selection = self.session.selection
+        selection.pop('body', None)
         selection['plane'] = None if selection.get('plane') == name else name
         selection['faces'], selection['edges'] = [], []
         self._push_selection()
@@ -51,6 +51,7 @@ class SketchingMixin:
         self._begin_sketch()
 
     def _begin_sketch(self):
+        self._stop_plane_reselect()
         self._close_form()
         plane = self.session.selection.get('plane')
         chosen = self.session.selection.get('feature')
@@ -74,33 +75,39 @@ class SketchingMixin:
         self._sketch_at(name)
 
     def _sketch_on_face(self, identifier):
-        """在实体的一个平面上开始画草图 → 成没成。正对着坐标轴的面: 用对应的基准面加偏移 (草图的原点还是零件的原点);
-        斜的面: 先按它建一个基准面特征, 草图画在那上面。"""
+        """在实体平面上画草图。可追踪的平面保持关联，其余用固定的基准面。"""
         face = next((item for item in self.session.model.get('faces', ()) if item['id'] == identifier), None)
         if face is None or face.get('normal') is None:
             self.notice.emit('这个面不是平的：草图只能画在平面上')
             return False
+        support = face.get('sketch_support')
+        if support is not None:
+            self._sketch_at(support['plane'], face_ref=support['ref'])
+            return True
+        fixed = '这个面用固定平面画草图，面移动时草图不会跟着走'
         normal, centre = [float(value) for value in face['normal']], [float(value) for value in face['center']]
         for name in planes.PLANES:
             axis = planes.frame(name)[3]
             along = sum(a * b for a, b in zip(normal, axis))
             if abs(abs(along) - 1.0) < 1e-6:
                 self._sketch_at(name, sum(a * b for a, b in zip(centre, axis)))
+                self.notice.emit(fixed)
                 return True
 
         def made(result):
             if result.get('ok') and result.get('id'):
                 self._sketch_at(result['id'])
+                self.notice.emit(fixed)
         self._stop_picking_plane()
         self._run('plane', {'origin': [centre], 'normal': [normal], 'offset': 0.0, 'angle': 0.0}, made)
         return True
 
-    def _sketch_at(self, name, offset=0.0):
+    def _sketch_at(self, plane, offset=0.0, *, face_ref=None):
         if self._sketch is not None:
             return
         count = sum(1 for feature in self.session.document.features if feature['type'] == 'sketch') + 1
         try:
-            editor = self._sketch_editor(name, name=f'草图{count}', offset=round(float(offset), 6) + 0.0)
+            editor = self._sketch_editor(plane, name=f'草图{count}', offset=round(float(offset), 6) + 0.0, face_ref=face_ref)
         except ValueError as error:
             self.notice.emit(str(error))
             return
@@ -110,6 +117,7 @@ class SketchingMixin:
         self._enter_sketch(editor)
 
     def _stop_picking_plane(self):
+        self._stop_plane_reselect()
         if self._picking_plane:
             self._picking_plane = False
             if self.viewport is not None:
@@ -120,9 +128,10 @@ class SketchingMixin:
         self._close_form()
         self.sim.close()
         self._stop_picking_plane()
-        self._sketch, self._sketch_history = editor, []
+        self._drop_context()
+        self._sketch, self._sketch_history, self._sketch_redo = editor, [], []
         self._tab = 'sketch'
-        self._sketch_seen = copy.deepcopy(editor.shapes)
+        self._sketch_seen = editor.snapshot()
         if self._outliner is None:
             from ..textpath import Outliner
             self._outliner = Outliner()
@@ -186,7 +195,8 @@ class SketchingMixin:
             self._exit_sketch()
 
     def _exit_sketch(self):
-        self._sketch, self._sketch_history = None, []
+        self._sketch, self._sketch_history, self._sketch_redo = None, [], []
+        self._sketch_seen = None
         self._form = None
         self._tab = 'feature'           # 画完草图下一步多半是拉伸: 工具栏翻回特征页
         if self.viewport is not None:
@@ -206,16 +216,29 @@ class SketchingMixin:
 
     def _sketch_changed(self):
         """这边 (按钮、面板、快捷键) 改了草图: 记进草图自己的撤销历史, 把编辑器留的话告诉用户, 让视图和面板跟上。"""
-        editor = self._sketch
-        if editor is None:
+        if self._sketch is None:
             return
-        if self._sketch_seen != editor.shapes:
+        self._record_sketch_edit()
+        self._sync_sketch()
+
+    def _record_sketch_edit(self):
+        editor = self._sketch
+        snapshot = editor.snapshot()
+        if self._sketch_seen != snapshot:
             self._sketch_history.append(self._sketch_seen)
-            self._sketch_seen = copy.deepcopy(editor.shapes)
+            self._sketch_seen = snapshot
+            self._sketch_redo.clear()
         if editor.message:
             self.notice.emit(editor.message)
             editor.message = ''
-        self._sync_sketch()
+
+    def _restore_sketch_step(self, source, destination):
+        if source:
+            destination.append(self._sketch_seen)
+            self._sketch_seen = source.pop()
+            self._sketch.restore(self._sketch_seen)
+            self._drop_context()
+            self._sync_sketch()
 
     def _sync_sketch(self):
         """草图编辑器里的东西被这边改了 (工具、尺寸、撤销): 让视图和面板跟上。"""
@@ -230,16 +253,13 @@ class SketchingMixin:
         editor = self._sketch
         if editor is None:
             return
-        last = self._sketch_seen
-        if last != editor.shapes:
-            self._sketch_history.append(last)
-        self._sketch_seen = copy.deepcopy(editor.shapes)
-        if editor.message:
-            self.notice.emit(editor.message)
-            editor.message = ''
+        added_dimension = len(editor.dims) > len(self._sketch_seen[1])
+        self._record_sketch_edit()
         self._sketch_form()
         self.sketchChanged.emit()
         self.changed.emit()
+        if added_dimension:
+            self._focus_sketch_dimension()
         if editor.clicked:                  # 单击选中了图形: 旁边弹出小工具条
             editor.clicked = False
             self._context = {'kind': 'shapes', 'id': '', 'feature': None, 'faces': []}
@@ -272,6 +292,12 @@ class SketchingMixin:
         self._drop_context()
         self._sync_sketch()
 
+    def _focus_sketch_dimension(self):
+        editor = self._sketch
+        if editor is not None and editor.relation and editor.relation.startswith('dim:') and \
+                'target' in editor.dims[int(editor.relation[4:])]:
+            self.sketchDimensionEditRequested.emit()
+
     @Slot(str)
     def sketchAction(self, action):
         """草图里的小工具条 / 属性栏上点了一个按钮。"""
@@ -292,6 +318,8 @@ class SketchingMixin:
             editor.finish_tool()
         elif action == 'delete_relation':
             editor.delete_relation()
+        elif action == 'toggle_dimension':
+            editor.toggle_dimension()
         elif action.startswith('rel:'):
             editor.relate_now(action[4:])
         elif action.startswith('flag:'):

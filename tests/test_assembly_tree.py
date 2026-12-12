@@ -208,6 +208,7 @@ class Tree(unittest.TestCase):
         self.assertEqual(self.controller.sceneTarget, 'part:1')
         ids = [row['id'] for row in self.controller.sceneContext]
         self.assertEqual(ids[:2], ['open', 'edit'])
+        self.assertIn('sketch', ids)
         self.assertIn('zoom', ids)
         self.controller.contextAction('part:1', 'hide')
         self.assertTrue(self.sim.components[1]['hidden'])

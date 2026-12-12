@@ -99,6 +99,7 @@ def inspect(features, upto, data=None):
         report['pairs'], report['pairs_checked'] = pairs(ctx, rules)
     if rules and rules.get('proofing'):
         report['proof'] = proof(body)
+        report['proof']['sketch_normals'] = {identifier: sketch.frame[3].tolist() for identifier, sketch in ctx.sketches.items()}
     return report
 
 
@@ -142,7 +143,7 @@ def _pieces(ctx):
     for identifier, entry in (ctx.tools or {}).items():
         copies = entry if isinstance(entry, list) else [entry]
         for number, (solid, operation) in enumerate(copies[:_PART_COPIES]):
-            if str(operation) != 'add' or solid is None or solid.IsNull():
+            if str(operation) not in ('add', 'new') or solid is None or solid.IsNull():
                 continue
             for part in _parts(solid, TopAbs_SOLID):
                 box = _box(part)

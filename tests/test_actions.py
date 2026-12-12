@@ -56,6 +56,30 @@ class UserSettings(unittest.TestCase):
         with open(self.file, encoding='utf-8') as handle:
             self.assertEqual(json.load(handle), {'shortcuts': {}, 'gestures': {}})
 
+    def test_legacy_custom_shortcut_wins_over_new_defaults(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, 'w', encoding='utf-8') as handle:
+            json.dump({'shortcuts': {'cmd:extrude': 's', 'cmd:cut': 'Shift+S'}}, handle)
+        settings = Settings(self.file)
+        self.assertEqual(settings.key('cmd:extrude'), 's')
+        self.assertEqual(settings.key('cmd:cut'), 'Shift+S')
+        self.assertEqual(settings.key('app.commands'), '')
+        self.assertEqual(settings.key('sketch.start'), '')
+        self.assertEqual(settings.set_key('app.commands', 'S'), ['cmd:extrude'])
+        self.assertEqual(Settings(self.file).key('app.commands'), 'S')
+
+    def test_navigation_presets_round_trip_with_legacy_default(self):
+        settings = Settings(self.file)
+        self.assertEqual(settings.navigation, 'solidworks')
+        self.assertFalse(settings.set_navigation('unknown'))
+        self.assertTrue(settings.set_navigation('fusion'))
+        reloaded = Settings(self.file)
+        self.assertEqual(reloaded.navigation, 'fusion')
+        self.assertTrue(reloaded.set_navigation('solidworks'))
+        with open(self.file, encoding='utf-8') as handle:
+            self.assertNotIn('navigation', json.load(handle))
+        self.assertEqual(Settings(self.file).navigation, 'solidworks')
+
     def test_broken_file_falls_back_to_defaults(self):
         os.makedirs(os.path.dirname(self.file))
         with open(self.file, 'w', encoding='utf-8') as handle:

@@ -10,13 +10,16 @@ STEP 里不一定是实体: SOLIDWORKS 按曲面模型导出 (SHELL_BASED_SURFAC
 """
 from __future__ import annotations
 
+import hashlib
+import io
 import os
 
 from OCP.BRep import BRep_Builder
 from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_Sewing
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy, BRepBuilderAPI_MakeFace, BRepBuilderAPI_Sewing
 from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepGProp import BRepGProp
+from OCP.BinTools import BinTools, BinTools_FormatVersion_CURRENT
 from OCP.GeomAbs import GeomAbs_Plane
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
@@ -28,13 +31,14 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Compound
 
 from ..model.base import FeatureError
+from ..model.solids import _indexed
 from ..occ_compat import _as_face, _as_wire
 from .solid_validation import checked_tool_solid, trust_tool_solid
 
 _as_shell = getattr(TopoDS, 'Shell_s', None) or TopoDS.Shell
 _as_vertex = getattr(TopoDS, 'Vertex_s', None) or TopoDS.Vertex
 SEW_TOLERANCES = (0.01, 0.1)    # mm: 先细后粗; SOLIDWORKS 导出的接缝一般在 0.01 以内
-_FILES = {}                     # 规范化的完整路径 → ((修改时间, 大小), (实体, 说明))
+_FILES = {}
 
 
 def _parts(shape, kind, avoid=None):
@@ -181,8 +185,7 @@ def solidify(shape):
     return (kept[0] if len(kept) == 1 else trust_tool_solid(_compound(kept))), '，'.join(notes)
 
 
-def read_step(path):
-    """STEP 文件 → (实体, 说明)。同一个文件没改过就用上次读的。"""
+def _read_step(path):
     full = os.path.abspath(str(path))
     try:
         stat = os.stat(full)
@@ -194,25 +197,57 @@ def read_step(path):
     cached = _FILES.get(key)
     if cached is not None and cached[0] == stamp:
         return cached[1]
+    try:
+        with open(full, 'rb') as source:
+            contents = source.read()
+    except OSError as error:
+        raise FeatureError(f'打不开 {path}：{error.strerror or error}') from None
     reader = STEPControl_Reader()
-    if reader.ReadFile(full) != IFSelect_RetDone:
+    if reader.ReadStream(full, io.BytesIO(contents)) != IFSelect_RetDone:
         raise FeatureError(f'读不了 STEP 文件 {path}')
     if not reader.TransferRoots():
         raise FeatureError(f'STEP 文件 {path} 里没有几何')
-    result = solidify(reader.OneShape())
+    shape, note = solidify(reader.OneShape())
+    result = shape, note, _step_sources(shape, hashlib.sha256(contents).hexdigest())
     _FILES.clear()                              # 只记最近的一个: 一个二十多兆的 STEP 读出来就占好几百兆内存
     _FILES[key] = (stamp, result)
     return result
 
 
-def import_step(body, params, ctx):
+def read_step(path):
+    """STEP 文件 → (实体, 说明)。同一个文件没改过就用上次读的。"""
+    return _read_step(path)[:2]
+
+
+def _step_sources(shape, version):
+    """用原文件和每块实体不带网格的二进制形状来认实体。完全相同的两块不能分辨，不发引用。"""
+    unique, repeated = {}, set()
+    for part in _parts(shape, TopAbs_SOLID):
+        stream = io.BytesIO()
+        BinTools.Write_s(part, stream, False, False, BinTools_FormatVersion_CURRENT)
+        token = ('step', version, hashlib.sha256(stream.getbuffer()).hexdigest())
+        if token in unique:
+            repeated.add(token)
+        unique[token] = part
+    return {token: part for token, part in unique.items() if token not in repeated}
+
+
+def import_step(body, params, ctx, *, body_sources=None):
     """导入实体特征: 读 params['path'] 的 STEP 文件, 当作工具体 (按 op 并进实体)。"""
     path = str(params.get('path') or '').strip().strip('"')
     if not path:
         raise FeatureError('还没选 STEP 文件')
     if not path.lower().endswith(('.step', '.stp')):
         raise FeatureError('导入实体只认 .step / .stp 文件')
-    solid, note = read_step(path)
+    solid, note, sources = _read_step(path)
+    if params.get('op') == 'new' and body is not None:
+        previous = _indexed(body, TopAbs_SOLID)
+        if any(previous.Contains(part) for part in _parts(solid, TopAbs_SOLID)):
+            copier = BRepBuilderAPI_Copy(solid, False, False)
+            solid = trust_tool_solid(copier.Shape())
+            sources = {token: copier.ModifiedShape(part) for token, part in sources.items()}
+    if body_sources is not None:
+        body_sources.update(sources)
     if ctx.current:
         ctx.info[ctx.current] = note
     return solid

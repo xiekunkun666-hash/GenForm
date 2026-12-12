@@ -33,6 +33,8 @@ class MouseMixin:
         if self._data['analysis'] is not None:
             return None
         width, height = self.width(), self.height()
+        if self.pick_faces_only:
+            return picking.pick_depth(self._camera, x, y, width, height, self._model, faces_only=True)[0]
         hit, depth = picking.pick_depth(self._camera, x, y, width, height, self._model) if self._display['body'] else (None, np.inf)
         corners = self._model.get('vertices') if self.pick_vertices and self._display['body'] else None
         if corners is not None and len(corners):
@@ -178,12 +180,23 @@ class MouseMixin:
                 self.jointDragged.emit(self._joint_drag['index'], step)
             self._press[3], self._press[4] = point.x(), point.y()
             return
+        pan = False
+        orbit = button == Qt.LeftButton and self._band is None and (
+            bool(modifiers & Qt.AltModifier) or self._data['analysis'] is not None)
+        if button == Qt.MiddleButton:
+            if getattr(self, 'navigation_preset', 'solidworks') == 'fusion':
+                orbit = bool(modifiers & Qt.ShiftModifier)
+            else:
+                orbit = not (modifiers & (Qt.ShiftModifier | Qt.ControlModifier))
+            pan = not orbit
         if not dragging and abs(point.x() - x0) + abs(point.y() - y0) > CLICK_SLOP:
             dragging = self._press[5] = True
-            if button == Qt.LeftButton and not modifiers & Qt.AltModifier and self._data['analysis'] is None:
+            if button == Qt.LeftButton and not orbit:
                 self._band = [x0, y0, point.x(), point.y()]     # 左键拖: 拉选择框
-            else:
+            elif orbit or pan:
                 self._remember()
+                self._stop_glide()
+            if orbit:
                 self._pivot = self._orbit_pivot(x0, y0)
                 self._orbit_flip = math.cos(math.radians(self._camera.pitch)) < 0   # 这一次拖动左右方向定死: 转过头顶也不突然反过来
         if self._band is not None:
@@ -192,11 +205,7 @@ class MouseMixin:
             return
         if dragging:
             dx, dy = point.x() - last_x, point.y() - last_y
-            shifted = bool(modifiers & (Qt.ShiftModifier | Qt.ControlModifier))
-            orbit = (button == Qt.MiddleButton and not shifted) or \
-                    (button == Qt.LeftButton and modifiers & Qt.AltModifier)
-            pan = button == Qt.MiddleButton and shifted
-            if orbit or (button == Qt.LeftButton and self._data['analysis'] is not None):
+            if orbit:
                 self._stop_glide()
                 self._camera.orbit(dx, dy, self._pivot, getattr(self, '_orbit_flip', None))
                 self._redraw()
@@ -305,10 +314,18 @@ class MouseMixin:
         return moved if grab['kind'] == 'slide' else float(np.degrees(moved / radius))
 
     def mouseDoubleClickEvent(self, event):
-        if self._draws(event.button(), event.modifiers()):
-            self._sketch.double_click()
+        if event.button() == Qt.MiddleButton:
+            self._press = None
+            self.cancel_zoom()
+            self.fit()
+            event.accept()
+        elif self._draws(event.button(), event.modifiers()):
+            point = event.position()
+            dimension = self._sketch.double_click(self._sketch_point(point.x(), point.y()), self._sketch_pixel())
             self.refresh_sketch()
             self.sketchEdited.emit()
+            if dimension is not None:
+                self.sketchDimensionEdit.emit()
             event.accept()
         else:
             super().mouseDoubleClickEvent(event)

@@ -29,6 +29,12 @@ def frame(plane='XY', offset=0.0):
     return base + normal * float(offset), x_dir, y_dir, normal
 
 
+def frame_data(frame):
+    """把算好的坐标系换成可跨进程传给界面的数据。"""
+    origin, x_dir, y_dir, _ = frame
+    return {'origin': origin.tolist(), 'x': x_dir.tolist(), 'y': y_dir.tolist()}
+
+
 def to_world(points, plane='XY', offset=0.0):
     """平面内的二维点 (N,2) → 三维点 (N,3)。"""
     origin, x_dir, y_dir, _ = frame(plane, offset)

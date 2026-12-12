@@ -1,4 +1,4 @@
-"""动作表 (快捷键和手势轮都从这里走)、快捷键设置、界面语言。"""
+"""动作表、命令工具箱、快捷键设置、界面语言。"""
 from __future__ import annotations
 
 import json
@@ -6,31 +6,41 @@ import os
 import sys
 from PySide6.QtCore import Property, Slot
 
-from .. import actions, i18n
+from .. import actions, command_search, features, i18n
 from ..i18n import localized
-from .common import RESERVED_KEYS
+from .common import DRAW_TOOLS, RESERVED_KEYS
 from .signals import languageChanged, settingsChanged
 
 
 class ShortcutMixin:
     """动作表 (快捷键和手势轮都从这里走) (控制器的一部分)。"""
 
+    def _action_allowed(self, identifier):
+        if identifier not in actions.BY_ID:
+            return False
+        if identifier.startswith(('file.', 'app.')):
+            return True
+        if identifier.startswith('assembly.'):
+            return self._kind == 'assembly' and self._sketch is None
+        if identifier.startswith('drawing.'):
+            return self._kind == 'drawing'
+        if self._kind == 'part':
+            return True
+        if self._kind == 'drawing':
+            return identifier == 'edit.delete'
+        if identifier.startswith(('tool:', 'sketch.')):
+            return True
+        if identifier.startswith('edit.') or identifier == 'view:normal':
+            return self._sketch is not None
+        return identifier.startswith(('view:', 'view.', 'style:')) or identifier in ('eval.measure', 'eval.check')
+
     # ---- 动作表: 快捷键和手势轮都从这里走 ----
     @Slot(str)
     def runAction(self, identifier):
         """执行动作表 (actions.py) 里的一个动作。"""
-        if identifier not in actions.BY_ID:
+        if not self._action_allowed(identifier):
             return
         head, _, name = identifier.partition(':')
-        if self._kind != 'part':                # 装配体 / 工程图里: 建模的那些动作 (快捷键、手势轮) 都不管用
-            if identifier == 'edit.delete' and self._kind == 'drawing':
-                self.drawing.deleteSelected()
-                return
-            sketching = self._kind == 'assembly' and (head == 'tool' or identifier.startswith('sketch.')
-                                                      or (self._sketch is not None and identifier.startswith('edit.')))
-            if not (identifier.startswith('file.') or identifier == 'app.settings' or sketching
-                    or (self._kind == 'assembly' and head in ('view', 'style') and name != 'normal')):
-                return
         if head == 'cmd':
             self.startCommand(name)
         elif head == 'tool':
@@ -47,18 +57,56 @@ class ShortcutMixin:
         elif identifier == 'file.save':
             saved = {'part': self.session.document.path, 'assembly': self.sim.path, 'drawing': self.drawing.path}[self._kind]
             self.saveDocument('') if saved else self.dialogRequested.emit('save')
-        elif identifier in ('file.open', 'file.export', 'app.settings'):
+        elif identifier in ('file.open', 'file.export', 'app.settings', 'app.commands'):
             self.dialogRequested.emit(identifier.partition('.')[2])
+        elif identifier == 'view.orient':
+            self.dialogRequested.emit('orient')
         elif identifier.startswith('sketch.') and identifier[7:] in ('pattern', 'cpattern', 'relation', 'repair', 'silhouette', 'section'):
             self.sketchPick(identifier[7:])
+        elif identifier == 'edit.delete' and self._kind == 'drawing':
+            self.drawing.deleteSelected()
         else:
             {'sim.static': lambda: self.sim.open('static'), 'sim.drag': lambda: self.sim.open('drag'),
              'sim.assembly': lambda: self.sim.open('assembly'),
-             'eval.measure': self.toggleMeasure, 'eval.process': self.bindProcesses, 'eval.check': self.runCheck, 'file.new': self.newDocument, 'edit.undo': self.undo, 'edit.redo': self.redo, 'edit.delete': self.deleteSelected,
+             'eval.measure': self.toggleMeasure, 'eval.process': self.bindProcesses, 'eval.check': self.runCheck,
+             'edit.undo': self.undo, 'edit.redo': self.redo, 'edit.delete': self.deleteSelected,
              'sketch.finish': self.finishSketch, 'sketch.cancel': self.cancelSketch, 'sketch.rapid': self.toggleRapidSketch,
+             'assembly.insert': lambda: self.dialogRequested.emit('part'), 'assembly.interference': self.sim.runInterference,
+             'assembly.bom': lambda: self.dialogRequested.emit('bom'), 'drawing.part': lambda: self.dialogRequested.emit('part'),
+             'drawing.dimension': lambda: self.drawing.useTool('dimension'), 'drawing.fit': self.drawing.fit,
              'view.section': lambda: self.toggleViewSetting('section'),
              'view.perspective': lambda: self.toggleViewSetting('perspective'),
              'view.planes': lambda: self.toggleShow('main_planes')}[identifier]()
+
+    def _command_available(self, identifier):
+        if identifier == 'app.commands' or not self._action_allowed(identifier):
+            return False
+        if self._start:
+            return identifier in command_search.QUICK['start']
+        head, _, name = identifier.partition(':')
+        if self._sketch is not None:
+            if head == 'cmd':
+                return features.takes_sketch(name)
+            return not identifier.startswith(('sim.', 'eval.')) and identifier != 'sketch.start'
+        if identifier.startswith('sketch.'):
+            return identifier in ('sketch.start', 'sketch.rapid')
+        return head != 'tool' or name in DRAW_TOOLS
+
+    @Slot(str, result='QVariantList')
+    def commandResults(self, query):
+        workspace = 'start' if self._start else ('sketch' if self._sketch is not None else self._kind)
+        rows = []
+        for action in actions.ACTIONS:
+            identifier = action['id']
+            if self._command_available(identifier):
+                title = '导出' if identifier == 'file.export' and self._kind != 'part' else action['title']
+                rows.append(dict(action, title=i18n.tr(title), group=i18n.tr(action['group']), key=self.settings.key(identifier)))
+        return command_search.search(query, workspace, rows)
+
+    @Slot(str)
+    def runPaletteCommand(self, identifier):
+        if self._command_available(identifier):
+            self.runAction(identifier)
 
     @Property('QVariantList', notify=settingsChanged)
     def shortcuts(self):
@@ -141,6 +189,17 @@ class ShortcutMixin:
     @Property(str, constant=True)
     def settingsPath(self):
         return self.settings.file
+
+    @Property(str, notify=settingsChanged)
+    def navigationPreset(self):
+        return self.settings.navigation
+
+    @Slot(str)
+    def setNavigationPreset(self, preset):
+        if self.settings.set_navigation(preset):
+            if self.viewport is not None:
+                self.viewport.navigation_preset = self.settings.navigation
+            self.settingsChanged.emit()
 
     # ---- 界面语言 ----
     @Property(str, notify=languageChanged)

@@ -23,7 +23,7 @@ STUCK_AFTER = 120_000          # 毫秒: 一个特征 (或一次导出、试算)
 TASK_TIMEOUT = 300_000
 
 
-BODY_KEYS = ('verts', 'normals', 'tris', 'tri_face', 'faces', 'segments', 'segment_edge', 'edges', 'props', 'vertices')
+BODY_KEYS = ('verts', 'normals', 'tris', 'tri_face', 'faces', 'segments', 'segment_edge', 'edges', 'props', 'vertices', 'bodies')
 
 
 class ProcessBuilder(QObject):

@@ -22,6 +22,11 @@ Rectangle {
     clip: true
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (wheel) => wheel.accepted = true }
 
+    function focusDimension() {
+        const row = paramsRows.itemAt(0)
+        if (panel.visible && row && row.field && row.field.key === "dim_value" && !row.field.readonly) row.focusNumber()
+    }
+
     component Section: Text {
         color: Theme.cTextMuted
         font.family: Theme.font; font.pixelSize: 11; font.bold: true
@@ -30,10 +35,12 @@ Rectangle {
     component Row2: Item {                  // 一行参数: 名称 + 数 (能改的是输入框, 只读的是字)
         id: row
         property var field
+        function focusNumber() { input.forceActiveFocus(); input.selectAll() }
         width: column.width; height: 28
         Text { anchors.verticalCenter: parent.verticalCenter; width: 92; elide: Text.ElideRight; text: row.field ? row.field.label : ""; color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.textSize }
         TextField {
             id: input
+            objectName: row.field && row.field.key === "dim_value" ? "sketchDimensionValue" : ""
             visible: row.field && row.field.type === "number" && !row.field.readonly
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 100; height: 26
@@ -49,8 +56,9 @@ Rectangle {
             onEditingFinished: {
                 const value = Number(text.replace(",", "."))
                 if (text.trim() !== "" && isFinite(value) && text !== shownValue) app.setField(row.field.key, value)
+                text = Qt.binding(() => shownValue)
             }
-            Keys.onEscapePressed: { text = shownValue; app.escape() }
+            Keys.onEscapePressed: { text = Qt.binding(() => shownValue); app.escape() }
             Text { id: unit; anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: row.field && row.field.unit ? row.field.unit : ""; color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: Theme.smallSize }
         }
         Text {
@@ -164,7 +172,7 @@ Rectangle {
                     border.width: 1; border.color: Theme.cDivider
                     Row {
                         anchors.centerIn: parent; spacing: 6
-                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 15; name: "trash"; color: Theme.cIcon }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 15; name: modelData.icon; color: Theme.cIcon }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize }
                     }
                     MouseArea { id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.sketchAction(modelData.id) }
@@ -188,7 +196,7 @@ Rectangle {
             Text {
                 visible: panel.shown && panel.info.relations.length > 0
                 width: parent.width; wrapMode: Text.Wrap
-                text: qsTr("关系是照着摆一次，不是保持住的约束：之后再拖动不会自动保持。“现有”是按现在的形状量出来的")
+                text: qsTr("添加的几何关系在拖动时保持。灰色图标是提示，不限制拖动。")
                 color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: 11
             }
 
@@ -205,6 +213,7 @@ Rectangle {
 
             Section { text: qsTr("参数"); visible: panel.shown && panel.info.params.length > 0 }
             Repeater {
+                id: paramsRows
                 model: panel.shown ? panel.info.params.length : 0
                 delegate: Row2 { required property int index; field: panel.shown ? panel.info.params[index] : null }
             }

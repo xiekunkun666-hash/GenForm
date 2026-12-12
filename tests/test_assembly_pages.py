@@ -27,9 +27,9 @@ class Pages(unittest.TestCase):
         self.sim.addPart(self.files.block('底板', bind=True))
         self.sim.addPart(self.files.block('块', z=30, w=10, h=10, bind=True))      # 隔 20 mm
 
-    def run_command(self, name, **args):
+    def run_command(self, command, **args):
         replies = []
-        self.controller.session.execute(name, args, replies.append)
+        self.controller.session.execute(command, args, replies.append)
         self.assertTrue(replies[0]['ok'], replies[0].get('error'))
         return replies[0]
 
@@ -58,6 +58,52 @@ class Pages(unittest.TestCase):
         self.assertEqual(self.controller.docKind, 'assembly')
         self.assertEqual([row['name'] for row in self.controller.layoutSketches], [sketches[0]['name']])
         self.assertEqual(len(self.sim._parts), 2)
+
+    def test_component_sketch_saves_to_part_and_keeps_layout(self):
+        shape = {'type': 'line', 'x1': 0, 'y1': 0, 'x2': 8, 'y2': 0}
+        self.run_command('sketch', name='布局参考', shapes=[shape], plane='XY', offset=0.0)
+        where = os.path.join(self.files.folder.name, 'with-part-sketch.gasm')
+        self.sim.saveAssembly(where)
+        path = self.sim._parts[1]['path']
+        self.controller.session.selection['plane'] = 'XZ'
+        self.controller.contextAction('part:1', 'sketch')
+        self.assertEqual(self.controller.docKind, 'part')
+        self.assertEqual(self.controller.session.document.path, path)
+        self.assertEqual(self.controller.returnAssembly, 'with-part-sketch')
+        self.assertTrue(self.controller._picking_plane)
+        self.assertFalse(self.controller.sketchActive)
+        top = next(face for face in self.controller.session.model['faces'] if (face.get('normal') or [0, 0, 0])[2] > 0.99)
+        self.controller._on_picked('face', top['id'], False)
+        self.assertTrue(self.controller.sketchActive)
+        from genform import planes
+        origin, _, _, _ = planes.frame(self.controller._sketch.plane, self.controller._sketch.offset)
+        self.assertAlmostEqual(origin[2], top['center'][2])
+        self.assertEqual(self.controller._sketch.face_ref, {'feature': top['feature'], 'cap': 'end'})
+        self.controller._sketch.shapes = [shape]
+        self.controller.finishSketch()
+        self.controller.backToAssembly()
+        self.assertEqual(self.controller.docKind, 'assembly')
+        self.assertEqual(self.sim._parts[1]['path'], path)
+        self.assertEqual([row['name'] for row in self.controller.layoutSketches], ['布局参考'])
+        with open(path, encoding='utf-8') as handle:
+            features = json.load(handle)['features']
+        self.assertEqual(features[-1]['type'], 'sketch')
+        self.assertEqual(features[-1]['params']['face_ref'], {'feature': top['feature'], 'cap': 'end'})
+        part = Session()
+        replies = []
+        part.execute('open_document', {'path': path}, replies.append)
+        self.assertTrue(replies[0]['ok'], replies[0].get('error'))
+        part.execute('edit_feature', {'id': top['feature'], 'params': {'distance': 20}}, replies.append)
+        self.assertTrue(replies[-1]['ok'], replies[-1].get('error'))
+        self.assertAlmostEqual(part.model['sketch_planes'][features[-1]['id']]['origin'][2], top['center'][2] + 10)
+
+    def test_component_sketch_prompts_to_save_assembly(self):
+        notices = []
+        self.controller.notice.connect(notices.append)
+        self.controller.contextAction('part:1', 'sketch')
+        self.assertEqual(self.controller.docKind, 'assembly')
+        self.assertFalse(self.controller._picking_plane)
+        self.assertTrue(any('先保存装配体' in notice for notice in notices))
 
     def test_measure_two_parts(self):
         self.controller.setTab('evaluate')

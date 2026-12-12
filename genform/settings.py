@@ -21,6 +21,7 @@ def path():
 
 
 RECENT = 12
+NAVIGATION_PRESETS = ('solidworks', 'fusion')
 
 
 class Settings:
@@ -29,6 +30,7 @@ class Settings:
         self.keys = {}          # 动作 id → 快捷键 (只存和默认不一样的; '' = 用户把它清掉了)
         self.gestures = {}      # 'model' / 'sketch' → 8 个动作 id (只存改过的那一套)
         self.language = 'zh'    # 界面语言: zh / en
+        self.navigation = NAVIGATION_PRESETS[0]
         self.rules = {}         # 设计规则里改过的 (见 genform/rules.py; 没改的用默认值)
         self.recent = []        # 最近打开 / 保存过的文件 (新的在前, 最多 RECENT 个; 开始页上列出来)
         self.load()
@@ -43,6 +45,8 @@ class Settings:
             return
         if data.get('language') in ('zh', 'en'):
             self.language = data['language']
+        if data.get('navigation') in NAVIGATION_PRESETS:
+            self.navigation = data['navigation']
         if isinstance(data.get('rules'), dict):
             from . import rules
             self.rules = rules.clean(data['rules'])
@@ -65,6 +69,8 @@ class Settings:
                 data = {'shortcuts': self.keys, 'gestures': self.gestures}
                 if self.language != 'zh':
                     data['language'] = self.language
+                if self.navigation != NAVIGATION_PRESETS[0]:
+                    data['navigation'] = self.navigation
                 if self.rules:
                     data['rules'] = self.rules
                 if self.recent:
@@ -88,9 +94,21 @@ class Settings:
         self.language = code
         self.save()
 
+    def set_navigation(self, preset):
+        if preset not in NAVIGATION_PRESETS or preset == self.navigation:
+            return False
+        self.navigation = preset
+        self.save()
+        return True
+
     # ---- 快捷键 ----
     def key(self, identifier):
-        return self.keys.get(identifier, actions.BY_ID[identifier]['default'])
+        if identifier in self.keys:
+            return self.keys[identifier]
+        default = actions.BY_ID[identifier]['default']
+        if default and any(key.casefold() == default.casefold() for key in self.keys.values()):
+            return ''
+        return default
 
     def set_key(self, identifier, key):
         """给一个动作定快捷键 (key='' = 不要快捷键)。同一个键原来给了别的动作的, 那个动作的清掉。→ 被清掉的动作 id 列表。"""

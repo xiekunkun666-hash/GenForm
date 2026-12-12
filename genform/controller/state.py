@@ -5,7 +5,7 @@ import os
 from PySide6.QtCore import Property, Slot
 
 from ..sketcher import ALL_SNAPS, QUICK_SNAPS, SNAP_NAMES as QUICK_SNAP_NAMES
-from .. import actions, features as table, i18n, materials, planes, sketchgeom
+from .. import actions, features as table, forms, i18n, materials, planes, sketchgeom
 from ..i18n import localized
 from .common import OPERATION_HINTS, STATUS_TEXT, TOOL_HINTS
 from .signals import (
@@ -83,6 +83,21 @@ class StateMixin:
                             shown=self.viewport is not None and self.viewport.plane_shown(plane),
                             editing=editing is not None and editing.feature is None and editing.plane == plane))
         rows.append(row('origin', '', '原点', 1))
+        body_model = self._feature_pick_model()
+        bodies = body_model.get('bodies', ())
+        if self._kind == 'part' and bodies:
+            identifier = 'bodies'
+            expanded = identifier not in self._collapsed
+            rows.append(row('bodies', identifier, '实体', 1, count=len(bodies), expandable=True, expanded=expanded))
+            if expanded:
+                chosen = forms.selected_body_refs(self._form)
+                if chosen is None:
+                    chosen = {selection.get('body')}
+                hidden_faces = self._hidden_faces() if body_model is self.session.model else set()
+                for body, label in forms.named_bodies(body_model, document):
+                    hidden = body_model is self.session.model and (body['id'] in self._hidden_bodies or set(body['faces']) <= hidden_faces)
+                    rows.append(row('body', body['id'], label, 2, hidden=hidden,
+                                    selected=body['id'] in chosen))
 
         by_id = {feature['id']: feature for feature in document.features}
         info = self.session.model.get('info') or {}
@@ -183,6 +198,7 @@ class StateMixin:
     def _set_kind(self, kind):
         if kind == self._kind:
             return
+        self._stop_plane_reselect()
         if self._kind == 'assembly':
             self.sim.unpin()
         if getattr(self, '_check', {}).get('open'):        # 换了文档种类: 上一份检查结果说的不是现在这个了
@@ -222,7 +238,8 @@ class StateMixin:
         self._set_kind('part')
         self._set_return(back)
 
-    def _set_return(self, path):
+    def _set_return(self, path, to_layout=False):
+        self._return_to_layout = to_layout
         if path != self._return:
             self._return = path or ''
             self.changed.emit()
@@ -240,10 +257,18 @@ class StateMixin:
         if not path or self._kind != 'part' or not self._leave_modes():
             return
         document = self.session.document
+        to_layout = self._return_to_layout
+
+        def reopen():
+            if to_layout:
+                self._run('new_document', {}, lambda result: result.get('ok') and self.openDocument(path))
+            else:
+                self.openDocument(path)
+
         if document.dirty and document.path:
-            self._run('save_document', {}, lambda result: result.get('ok') and self.openDocument(path))
+            self._run('save_document', {}, lambda result: result.get('ok') and reopen())
         else:
-            self.openDocument(path)
+            reopen()
 
     @Property('QVariantList', notify=changed)
     def layoutSketches(self):
@@ -300,7 +325,9 @@ class StateMixin:
 
     @Property(bool, notify=changed)
     def canRedo(self):
-        return self._kind != 'drawing' and self._sketch is None and self.session.document.can_redo()
+        if self._kind == 'drawing':
+            return False
+        return bool(self._sketch_redo) if self._sketch is not None else self.session.document.can_redo()
 
     @Property(str, notify=changed)
     @localized
@@ -336,6 +363,9 @@ class StateMixin:
     @localized
     def selectionText(self):
         selection = self.session.selection
+        if selection.get('body'):
+            return next((f'已选 {label}' for body, label in forms.named_bodies(self.session.model, self.session.document)
+                         if body['id'] == selection['body']), '')
         parts = []
         if selection.get('plane'):
             parts.append(planes.NAMES[selection['plane']])
@@ -367,6 +397,8 @@ class StateMixin:
     @localized
     def hint(self):
         """视图上方的一句操作提示 (现在该干什么)。"""
+        if self._plane_pick is not None:
+            return self._plane_pick_hint()
         if self._picking_plane:
             if self._rapid:
                 return '快速草图：点一个基准面或零件上的平面就在它上面接着画（Esc 结束）'

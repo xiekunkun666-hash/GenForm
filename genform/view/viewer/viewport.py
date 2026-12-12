@@ -27,6 +27,7 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
         self.setAcceptedMouseButtons(Qt.LeftButton | Qt.MiddleButton | Qt.RightButton)
         self.setAcceptHoverEvents(True)
         self._camera = Camera()
+        self.navigation_preset = 'solidworks'
         self._pivot = None              # 这次拖动绕着转的点 (None = 画面中心)
         self._wheel_anchor = None       # 这一串滚轮缩放朝着的点: (光标 x, y, 三维点)
         self._dark = True
@@ -45,6 +46,7 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
         self._band_points = []              # 现在画着的选择框的四个角 (屏幕像素)
         self.click_at = (0.0, 0.0)          # 最近一次单击的位置 (视图里的像素): 弹出的小工具条摆在它旁边
         self.pick_vertices = False          # 顶点也能点 (测量时开)
+        self.pick_faces_only = False
         self._handle = None                 # 拉伸的拖动箭头: (起点, 单位方向, 箭头的头离起点多远); None = 没有
         self._handle_drag = False
         self.joint_axis = None              # 装配体: 零部件序号 → 它跟着动的运动副 (类型, 轴上一点, 方向) 或 None (控制器给)

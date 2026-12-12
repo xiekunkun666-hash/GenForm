@@ -117,29 +117,43 @@ EDGES = {
 # ---------------------------------------------------------------------------
 # 建模
 # ---------------------------------------------------------------------------
-@command('sketch', '新建草图：在基准面上画一组图形（直线、圆弧、矩形、槽口、样条、文本…），围成封闭轮廓的部分供 extrude 使用。',
+@command('sketch', '新建草图：在基准面或关联的拉伸平面上画一组图形，围成封闭轮廓的部分供 extrude 使用。',
          {'plane': {'type': 'string', 'description': 'XY=上视(法向+Z)，XZ=前视(法向-Y)，YZ=右视(法向+X)；或基准面特征 (plane) 的 id'},
-          'offset': {'type': 'number', 'description': '沿基准面法向偏移 (mm)，默认 0'},
+          'face_ref': {'type': 'object', 'description': '直接传入 list_faces 返回的关联端面或侧面引用，给定时替代 plane',
+                       'properties': {'feature': FEATURE_ID, 'cap': {'enum': ['start', 'end']}, 'edge': {'type': 'string'}},
+                       'required': ['feature'], 'oneOf': [{'required': ['cap']}, {'required': ['edge']}],
+                       'additionalProperties': False},
+          'offset': {'type': 'number', 'description': '沿所选平面的法向偏移 (mm)，默认 0'},
           'shapes': SHAPES, 'name': NAME,
           'dims': {'type': 'array', 'items': {'type': 'object'},
-                   'description': '草图里标着的尺寸 (界面的智能尺寸放下的, 只是标出来; 一般不用写)'}},
+                   'description': '智能尺寸；带 target (mm) 的尺寸驱动几何，没有 target 时只测量。a/b 为零起始图形序号。'},
+          'constraints': {'type': 'array', 'items': {'type': 'object'},
+                          'description': '几何约束；kind 为关系名，shapes 是零起始图形序号，types 是对应图形类型。'}},
          required=('shapes',), mutates=True)
 def _sketch(session, args):
-    params = {'plane': args.get('plane', 'XY'), 'offset': float(args.get('offset', 0.0)), 'shapes': args['shapes']}
+    params = {'offset': float(args.get('offset', 0.0)), 'shapes': args['shapes']}
     if args.get('dims'):
         params['dims'] = list(args['dims'])
-    try:
-        table.plane_frame(params['plane'], session.document.features)
-    except ValueError as error:
-        raise DocumentError(str(error)) from None
+    if args.get('constraints'):
+        params['constraints'] = list(args['constraints'])
+    if args.get('face_ref') is not None:
+        params['face_ref'] = args['face_ref']
+    else:
+        params['plane'] = args.get('plane', 'XY')
+        try:
+            table.plane_frame(params['plane'], session.document.features)
+        except ValueError as error:
+            raise DocumentError(str(error)) from None
     return {'id': session.document.add('sketch', params, args.get('name'))}
 
 
-@command('extrude', '拉伸草图成实体：op="add" 加料（没有实体时创建实体），op="cut" 从现有实体切除，op="common" 只留和现有实体重叠的部分；'
+@command('extrude', '拉伸草图成实体：op="add" 合并结果，op="new" 保留为独立实体，op="cut" 切除（可指定实体范围），op="common" 只留和现有实体重叠的部分；'
                     '空心件 (钣金) 用 void 挖空腔 / fill 填空腔 / pocket 钣金凹槽，见 op 的说明。',
          {'sketch': {'type': 'string', 'description': '草图特征 id；不写则用最近的草图'},
           'distance': {'type': 'number', 'description': '拉伸距离 (mm)，沿草图法向；负数反向。end 是 blind / mid 时要写'},
-          'op': {'enum': [option['value'] for option in table.OPS], 'description': '默认 add。' + table.OP_HELP},
+          'op': {'enum': [option['value'] for option in table.EXTRUDE_OPS], 'description': '默认 add；new 保留独立实体。' + table.OP_HELP},
+          'body_scope': {'type': 'array', 'items': {'type': 'string'}, 'uniqueItems': True,
+                         'description': '仅 cut 使用：传入 list_bodies 的 ref。省略或空列表表示切所有碰到的实体'},
           'wall': {'type': 'number', 'description': 'op="pocket" 时槽壁、槽底的壁厚 (mm)，默认 2'},
           'symmetric': {'type': 'boolean', 'description': 'true 则以草图平面为中心两侧各拉一半 (等于 end="mid")'},
           'end': {'enum': ['blind', 'through', 'vertex', 'surface', 'offset', 'body', 'mid'],
@@ -164,11 +178,27 @@ def _extrude(session, args):
               'symmetric': end == 'mid', 'end': end, 'reverse': bool(args.get('reverse', False)),
               'distance2': float(args.get('distance2') or 0.0), 'gap': float(args.get('gap') or 0.0),
               'target': list(args.get('target') or [])}
-    if params['op'] not in [option['value'] for option in table.OPS]:
+    if params['op'] not in [option['value'] for option in table.EXTRUDE_OPS]:
         raise DocumentError(f'不认识的方式 {params["op"]!r}')
+    if 'body_scope' in args:
+        params['body_scope'] = args['body_scope']
     if args.get('wall') is not None:
         params['wall'] = float(args['wall'])
     return {'id': session.document.add('extrude', params, args.get('name'))}
+
+
+@command('combine_bodies', '组合已有实体：add 合并成一个实体，cut 从目标减去所有工具体，common 只保留目标和所有工具体共有的体积。'
+                           '可以保留工具体，未选实体不参与运算。',
+         {'target': {'type': 'string', 'description': '目标实体：list_bodies 返回的 ref'},
+          'tools': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'uniqueItems': True,
+                    'description': '工具体引用列表：用 list_bodies 返回的 ref，不含目标实体'},
+          'op': {'enum': [option['value'] for option in table.COMBINE_OPS], 'description': '默认 add'},
+          'keep_tools': {'type': 'boolean', 'description': '是否保留原来的工具体，默认 false'},
+          'name': NAME}, required=('target', 'tools'), mutates=True)
+def _combine_bodies(session, args):
+    params = {'target': args['target'], 'tools': args['tools'], 'op': args.get('op', 'add'),
+              'keep_tools': args.get('keep_tools', False)}
+    return {'id': session.document.add('combine_bodies', params, args.get('name'))}
 
 
 @command('fillet', '给实体的边倒圆角。', {'edges': EDGES, 'radius': {'type': 'number', 'description': '半径 (mm)'},
@@ -213,6 +243,8 @@ def _field_schema(field):
         return {'type': 'array', 'description': text, 'items': {'type': 'array', 'items': NUMBER}}
     if kind in ('sketches', 'features'):
         return {'type': 'array', 'description': text, 'items': {'type': 'string'}}
+    if kind == 'bodies':
+        return {'type': 'array', 'description': text, 'items': {'type': 'string'}, 'uniqueItems': True}
     if kind == 'edges':
         return dict(EDGES, description=text + '。' + EDGES['description'])
     if kind == 'faces':
@@ -260,7 +292,7 @@ for _kind, _spec in table.SPECS.items():
 # 特征历史
 # ---------------------------------------------------------------------------
 @command('edit_feature', '修改已有特征的参数（只写要改的键），之后的特征自动重算。例如把拉伸距离改成 20: '
-                         '{"id": "f2", "params": {"distance": 20}}。',
+                         '{"id": "f2", "params": {"distance": 20}}。修改草图的 shapes 时，保留原图形的 entity_id 可以保持侧面关联。',
          {'id': FEATURE_ID, 'params': {'type': 'object', 'description': '要覆盖的参数'}},
          required=('id', 'params'), mutates=True)
 def _edit(session, args):

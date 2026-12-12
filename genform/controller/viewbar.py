@@ -40,12 +40,16 @@ class ViewBarMixin:
         if self.viewport is None:
             return
         view = self._view
-        section = {'plane': view['sectionPlane'], 'offset': view['sectionOffset'], 'flip': view['sectionFlip']} if view['section'] else None
-        self.viewport.set_hidden(self._hidden_features(), rebuild)
-        self.viewport.set_hidden_faces(self._hidden_faces(), rebuild)
+        choosing = self._plane_pick is not None and self._plane_pick['model'] is not None
+        choosing = choosing or (self._feature_input is not None and self._feature_input['model'] is not None)
+        section = ({'plane': view['sectionPlane'], 'offset': view['sectionOffset'], 'flip': view['sectionFlip']}
+                   if view['section'] and not choosing else None)
+        self.viewport.set_hidden(set() if choosing else self._hidden_features(), rebuild)
+        self.viewport.set_hidden_faces(set() if choosing else self._hidden_faces(), rebuild)
         self.viewport.set_display(style=view['style'], scene=view['scene'], cartoon=view['cartoon'], perspective=view['perspective'],
                                   section=section, color=self._body_color(),
-                                  origin=not view['hideAll'] and 'origin' not in self._off, planes_off=view['hideAll'])
+                                  origin=not choosing and not view['hideAll'] and 'origin' not in self._off,
+                                  planes_off=choosing or view['hideAll'])
         self.viewChanged.emit()
 
     def _planes_toggled(self):
@@ -86,7 +90,7 @@ class ViewBarMixin:
             rows.append({'id': key, 'title': title, 'icon': 'show_' + key, 'checked': bool(on) and not everything, 'line': index == 0})
         if self._isolated is not None:
             rows.append({'id': 'isolate_exit', 'title': '退出孤立', 'icon': 'eye', 'line': True})
-        if self._hidden_keys:
+        if self._hidden_keys or self._hidden_bodies:
             rows.append({'id': 'show_bodies', 'title': '显示隐藏的实体', 'icon': 'eye', 'line': self._isolated is None})
         return rows
 
@@ -144,6 +148,7 @@ class ViewBarMixin:
         elif key == 'show_bodies':
             self._exit_isolate()
             self._hidden_keys = set()
+            self._hidden_bodies = set()
             self.changed.emit()
         elif key == 'hide_all':
             self._view['hideAll'] = not self._view['hideAll']

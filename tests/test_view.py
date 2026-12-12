@@ -1,6 +1,8 @@
 """相机换算、拾取、参数面板、MCP 适配 — 都不开窗口。"""
 import json
+from itertools import product
 import unittest
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -8,7 +10,7 @@ from genform import forms
 from genform.api import mcp_server
 from genform.session import Session
 from genform.view import picking
-from genform.view.camera import Camera
+from genform.view.camera import Camera, cube_angles
 
 W, H = 800, 600
 
@@ -53,6 +55,17 @@ class CameraTests(unittest.TestCase):
         screen, _ = camera.project(np.array([[0, 0, 0], [10, 0, 0], [0, 0, 10]]), W, H)
         self.assertGreater(screen[1, 0], screen[0, 0])
         self.assertLess(screen[2, 1], screen[0, 1])
+
+    def test_cube_angles_face_all_26_visible_directions(self):
+        camera = Camera()
+        for direction in product((-1, 0, 1), repeat=3):
+            if direction == (0, 0, 0):
+                self.assertIsNone(cube_angles(*direction))
+                continue
+            camera.yaw, camera.pitch = cube_angles(*direction)
+            expected = -np.asarray(direction) / np.linalg.norm(direction)
+            np.testing.assert_allclose(camera.basis()[0], expected, atol=0.002, err_msg=str(direction))
+        self.assertIsNone(cube_angles(2, 0, 0))
 
     def test_pan_moves_the_scene_with_the_cursor_and_zoom_keeps_the_anchor(self):
         camera = Camera()
@@ -99,6 +112,70 @@ class CameraTests(unittest.TestCase):
             camera.orbit(10, 0)
             after, _ = camera.project(near, W, H)
             self.assertGreater(after[0, 0], before[0, 0])
+
+
+class MouseNavigationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtGui import QGuiApplication
+        cls.qt = QGuiApplication.instance() or QGuiApplication([])
+
+    def setUp(self):
+        from genform.view.viewport import Viewport
+        self.view = Viewport()
+        self.view.setWidth(W)
+        self.view.setHeight(H)
+
+    def button_at(self, pos, modifiers):
+        from PySide6.QtCore import QPointF, Qt
+        return SimpleNamespace(position=lambda: QPointF(*pos), button=lambda: Qt.MiddleButton,
+                               modifiers=lambda: modifiers, accept=lambda: None)
+
+    def test_presets_turn_the_same_drag_into_pan_or_orbit(self):
+        from PySide6.QtCore import Qt
+        for preset, modifier, turns in (
+            ('solidworks', Qt.NoModifier, True), ('solidworks', Qt.ControlModifier, False),
+            ('solidworks', Qt.ShiftModifier, False), ('fusion', Qt.NoModifier, False),
+            ('fusion', Qt.ShiftModifier, True), ('fusion', Qt.ControlModifier, False),
+        ):
+            with self.subTest(preset=preset, modifier=modifier):
+                self.view._camera = Camera()
+                self.view._history.clear()
+                self.view.navigation_preset = preset
+                before = self.view.view_state()
+                self.view.mousePressEvent(self.button_at((100, 100), modifier))
+                self.view.mouseMoveEvent(self.button_at((142, 121), modifier))
+                self.view.mouseReleaseEvent(self.button_at((142, 121), modifier))
+                after = self.view.view_state()
+                self.assertEqual(after[:2] != before[:2], turns)
+                self.assertEqual(np.array_equal(after[2], before[2]), turns)
+                self.assertEqual(len(self.view._history), 1)
+
+    def test_double_middle_click_fits_and_disarms_zoom_box(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from genform.view.viewer.common import VIEW_GLIDE
+        self.view._camera.distance = 1.0
+        self.view.zoomBox()
+        self.view.mouseDoubleClickEvent(self.button_at((100, 100), Qt.NoModifier))
+        self.assertFalse(self.view.zoomArmed)
+        QTest.qWait(round(VIEW_GLIDE * 1000) + 80)
+        self.assertGreater(self.view._camera.distance, 1.0)
+
+    def test_cube_reorientation_keeps_framing_and_shares_view_history(self):
+        self.view._camera.target = np.array([18.0, 19.0, 7.0])
+        self.view._camera.distance = 95.0
+        before = self.view.view_state()
+        self.view.orientCube(1, -1, 1)
+        self.assertEqual(self.view._history[-1][:2], before[:2])
+        goal = self.view._glide[2]
+        self.assertAlmostEqual(goal[0], -45.0)
+        self.assertAlmostEqual(goal[1], 35.26438968)
+        np.testing.assert_array_equal(goal[2], before[2])
+        self.assertEqual(goal[3], before[3])
+        self.view._apply_view(goal)
+        self.view.previousView()
+        self.assertEqual(self.view._glide[2][:2], before[:2])
 
 
 class PickingTests(unittest.TestCase):
@@ -216,8 +293,8 @@ class HideSolidTests(unittest.TestCase):
         session.execute('sketch', {'plane': 'XY', 'offset': 10, 'shapes': [{'type': 'circle', 'cx': 0, 'cy': 0, 'r': 5}]})
         session.execute('extrude', {'distance': 8})                     # 板上长出一个圆柱: 和板连成一块
         faces = session.model['faces']
-        fake = types.SimpleNamespace(session=session, _solid_cache=None, _hidden_keys=set())
-        for name in ('_solids', '_part_faces', '_solid_faces', '_set_faces_hidden', '_hidden_faces'):
+        fake = types.SimpleNamespace(session=session, _solid_cache=None, _hidden_keys=set(), _hidden_bodies=set())
+        for name in ('_solids', '_bodies_at', '_part_faces', '_solid_faces', '_set_faces_hidden', '_hidden_faces'):
             setattr(fake, name, types.MethodType(getattr(AppController, name), fake))
         fake._face_key = AppController._face_key
         boss = next(face['id'] for face in faces if face['type'] == 'cylinder')

@@ -14,6 +14,7 @@ Repeater {
         readonly property bool size: modelData.kind === "size"
         readonly property bool relation: modelData.kind === "relation"
         readonly property bool dim: modelData.kind === "dim"          // 智能尺寸的数字: 压在尺寸线中间, 点它选中
+        readonly property color relationTint: modelData.hint ? Theme.cTextMuted : Theme.cAxisY
         readonly property bool clash: modelData.kind === "clash"         // 两个零件压进去了: 红叉 + 哪两个件
         readonly property bool centred: relation || dim
         readonly property bool pickable: centred && !!modelData.id
@@ -27,7 +28,7 @@ Repeater {
         color: clash ? "transparent" : chosen ? Theme.cAccentStrong
              : size || centred ? Qt.rgba(Theme.cBg.r, Theme.cBg.g, Theme.cBg.b, relation ? 0.8 : 0.88) : "transparent"
         border.width: clash ? 0 : dim ? (lit ? 1.5 : 0) : size || relation ? (lit ? 1.5 : 1) : 0
-        border.color: lit ? Theme.cAccent : relation ? Qt.rgba(Theme.cAxisY.r, Theme.cAxisY.g, Theme.cAxisY.b, 0.55) : Theme.cDivider
+        border.color: lit ? Theme.cAccent : relation ? Qt.rgba(relationTint.r, relationTint.g, relationTint.b, 0.55) : Theme.cDivider
         scale: lit ? 1.15 : 1.0
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
         MouseArea {                     // 只给关系图标: 点一下选中。尺寸的数字不接鼠标 (悬停、按下、拖都交给底下的视图,
@@ -76,7 +77,7 @@ Repeater {
             visible: relation
             anchors.centerIn: parent
             spacing: 1
-            Icon { anchors.verticalCenter: parent.verticalCenter; name: relation ? modelData.icon : ""; size: 13; color: chosen ? "#FFFFFF" : Theme.cAxisY }
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: relation ? modelData.icon : ""; size: 13; color: chosen ? "#FFFFFF" : relationTint }
             Text {
                 visible: relation && modelData.text !== ""
                 anchors.verticalCenter: parent.verticalCenter

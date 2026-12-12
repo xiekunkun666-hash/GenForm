@@ -165,6 +165,7 @@ class Session:
     def _prune_selection(self):
         """重算后面和边的编号可能都变了: 旧的选择不再可靠, 清掉。"""
         self.selection['faces'], self.selection['edges'] = [], []
+        self.selection.pop('body', None)
         known = {f['id'] for f in self.document.features}
         if self.selection.get('feature') not in known:
             self.selection['feature'] = None
@@ -192,7 +193,7 @@ class Session:
             done(result, error)
         self.builder.outline(copy.deepcopy(self.document.features), self.document.upto, mode, copy.deepcopy(data), finish)
 
-    def preview(self, name, args, done):
+    def preview(self, name, args, done, *, validate_only=False, at_feature=False):
         """试算一条会改文档的命令: 假如执行了, 实体会是什么样 → done(build.preview 的结果, 错误)。文档本身不动。"""
         probe = copy.copy(self)             # 命令的处理函数只认 session.document / model / selection
         probe.document = Document()
@@ -201,11 +202,16 @@ class Session:
             item = commands.get(name)
             args = dict(args or {})
             commands.check(item, args)
-            item.handler(probe, args)
+            result = item.handler(probe, args)
+            upto = probe.document.upto
+            if at_feature:
+                after = probe.document.index(result['id']) + 1
+                upto = after if upto is None else min(upto, after)
         except (DocumentError, TypeError, ValueError, KeyError) as error:
             done(None, str(error))
             return
-        self.builder.outline(copy.deepcopy(probe.document.features), probe.document.upto, 'preview', None, done)
+        self.builder.outline(copy.deepcopy(probe.document.features), upto,
+                             'validate_preview' if validate_only else 'preview', None, done)
 
     def view_call(self, method, *args):
         if self.view is None:

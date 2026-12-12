@@ -83,6 +83,7 @@ Rectangle {
         IconBtn { icon: "undo"; tip: qsTr("撤销"); action: "edit.undo"; enabled: app.canUndo && !app.startPage; onClicked: app.undo() }
         IconBtn { icon: "redo"; tip: qsTr("重做"); action: "edit.redo"; enabled: app.canRedo && !app.startPage; onClicked: app.redo() }
         Item { Layout.fillWidth: true }
+        IconBtn { icon: "search"; tip: qsTr("命令搜索"); action: "app.commands"; onClicked: app.runAction(action) }
         IconBtn { icon: "gear"; tip: qsTr("设置：快捷键、鼠标笔势（右键手势轮）、AI 接口"); action: "app.settings"; onClicked: titleBar.openSettings() }
         IconBtn { icon: "theme"; tip: Theme.darkMode ? qsTr("换成浅色界面") : qsTr("换成深色界面"); onClicked: Theme.darkMode = !Theme.darkMode }
         Item { width: 6 }

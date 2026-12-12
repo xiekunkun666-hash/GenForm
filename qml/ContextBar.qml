@@ -8,7 +8,7 @@ Popup {
     property var items: []              // [{id, icon, title, tip}...]
     property string target: ""          // 特征 id (在视图里点了不属于任何特征的面时是空的)
     padding: 4
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    closePolicy: Popup.CloseOnPressOutside
     background: Rectangle { color: Theme.cBgCard; radius: 9; border.width: 1; border.color: Theme.cAccentLine }
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 90 } }
 
@@ -31,6 +31,7 @@ Popup {
             model: bar.items
             delegate: IconBtn {
                 required property var modelData
+                objectName: "contextAction_" + modelData.id
                 icon: modelData.icon
                 iconSize: 19
                 tint: Theme.cIcon

@@ -34,7 +34,7 @@ ListView {
             const rows = app.tree
             let index = -1
             for (let i = 0; i < rows.length; i++)
-                if (rows[i].kind === "feature" && rows[i].selected && rows[i].id !== "") { index = i; break }
+                if ((rows[i].kind === "feature" || rows[i].kind === "body") && rows[i].selected && rows[i].id !== "") { index = i; break }
             const id = index >= 0 ? rows[index].id : ""
             if (id !== shownSelection) {
                 shownSelection = id
@@ -87,6 +87,33 @@ ListView {
 
     ContextBar { id: featureBar }
 
+    property string lastFeatureTap: ""
+    TapHandler {
+        id: featureTap
+        parent: list
+        gesturePolicy: TapHandler.DragThreshold
+        onTapped: (point) => {
+            const where = list.contentItem.mapFromItem(list, point.position.x, point.position.y)
+            const row = list.itemAt(where.x, where.y)
+            const target = row && row.canTapFeature(where.x - row.x) ? row.modelData.id : ""
+            const edit = target !== "" && target === list.lastFeatureTap && featureTap.tapCount === 2
+            list.lastFeatureTap = target
+            if (edit) {
+                featureBar.close()
+                app.editFeature(target)
+            } else if (target !== "") {
+                list.featureTapped(target, row.y - list.contentY + row.height + 2)
+            }
+        }
+    }
+
+    function closeSelectionTools() {
+        const visible = featureBar.visible || planeBar.visible
+        featureBar.close()
+        planeBar.close()
+        return visible
+    }
+
     // 右键一行: 弹菜单。特征有自己的一套; 零件 (第一行)、材质、基准面、原点用 treeMenu
     function rowMenuAt(kind, identifier, x, top, below) {
         featureBar.close()
@@ -99,6 +126,7 @@ ListView {
         if (items.length === 0) return
         rowMenu.kind = kind
         rowMenu.target = identifier
+        rowMenu.choosingPlane = false
         rowMenu.rowTop = top
         rowMenu.below = below
         rowMenu.items = items
@@ -108,19 +136,27 @@ ListView {
     }
     MenuList {
         id: rowMenu
+        objectName: "designRowMenu"
         property string kind: ""
         property string target: ""
+        property bool choosingPlane: false
         property real rowTop: 0
         property real below: 0
         itemWidth: 190
         onPicked: (id) => {
-            if (kind !== "feature") {
+            if (choosingPlane) {
+                app.setSketchPlane(target, id)
+            } else if (kind !== "feature") {
                 if (id === "material") { materialMenu.x = 30; materialMenu.y = below; materialMenu.open() }
                 else app.treeAction(kind, target, id)
             } else if (id === "rename") {
                 renameBox.target = target
                 renameBox.y = rowTop
                 renameBox.open()
+            } else if (id === "sketch_plane") {
+                choosingPlane = true
+                items = app.planeChoices(target)
+                open()
             } else if (id === "delete") app.deleteFeature(target)
             else app.contextAction(target, id)
         }
@@ -164,6 +200,7 @@ ListView {
         property string plane: ""
         property bool shown: false
         padding: 4
+        closePolicy: Popup.CloseOnPressOutside
         background: Rectangle { color: Theme.cBgCard; radius: 9; border.width: 1; border.color: Theme.cDivider }
         contentItem: Row {
             spacing: 2
@@ -189,9 +226,11 @@ ListView {
     delegate: Rectangle {
         id: row
         required property var modelData
+        objectName: feature ? "featureRow_" + modelData.id : solid ? "bodyRow_" + modelData.id : ""
         readonly property bool bar: modelData.kind === "rollback"
         readonly property bool feature: modelData.kind === "feature"
-        readonly property bool folder: modelData.kind === "folder"
+        readonly property bool folder: modelData.kind === "folder" || modelData.kind === "bodies"
+        readonly property bool solid: modelData.kind === "body"
         readonly property color tone: Theme.levelColor((modelData.depth || 1) - 1)        // 文件夹这一层的颜色
         readonly property bool root: modelData.kind === "root"
         readonly property bool reference: ["material", "plane", "origin"].indexOf(modelData.kind) >= 0
@@ -202,6 +241,7 @@ ListView {
         readonly property real indent: 6 + modelData.depth * 18
         readonly property real gap: modelData.kind === "origin" ? 11 : 0     // 原点下面: 分隔线, 和特征隔开
         readonly property real body: root ? 32 : reference ? 26 : Math.max(28, column.implicitHeight + 8)
+        function canTapFeature(x) { return feature && modelData.id !== "" && (!actions.active || x < actions.x) }
         width: list.width
         height: bar ? 14 : body + gap
         color: "transparent"
@@ -251,19 +291,17 @@ ListView {
                                                 row.y - list.contentY, row.y - list.contentY + row.body + 2)
         }
         TapHandler {
-            enabled: !row.bar
+            enabled: !row.bar && !row.feature
             onTapped: (point) => {
                 if (row.folder) { if (point.position.x > row.indent + 13) app.toggleExpand(row.modelData.id) }    // 箭头自己会切换
                 else if (row.modelData.kind === "plane") list.planeTapped(row.modelData.id, row.modelData.shown, row.y - list.contentY + row.height + 2)
                 else if (row.modelData.kind === "material") list.popAt(materialMenu, row)
-                else if (row.feature && row.modelData.id !== "") {
-                    if (actions.active && point.position.x >= actions.x) return         // 点的是右边的 抑制 / 删除
-                    list.featureTapped(row.modelData.id, row.y - list.contentY + row.height + 2)
+                else if (row.solid) {
+                    if (!actions.active || point.position.x < actions.x) app.selectBody(row.modelData.id)
                 }
             }
             onDoubleTapped: {
                 if (row.modelData.kind === "plane") app.sketchOn(row.modelData.id)
-                else if (row.feature && row.modelData.id !== "") { featureBar.close(); app.editFeature(row.modelData.id) }
             }
         }
 
@@ -400,7 +438,7 @@ ListView {
                 textFormat: row.folder ? Text.StyledText : Text.PlainText
                 elide: Text.ElideRight
                 color: row.failed ? Theme.cError : row.folder ? row.tone : row.chosen ? Theme.cAccent : row.quiet ? Theme.cTextSec : Theme.cText
-                opacity: row.dim ? 0.5 : 1.0
+                opacity: row.dim || (row.solid && row.modelData.hidden) ? 0.5 : 1.0
                 font.family: Theme.font
                 font.pixelSize: row.root ? Theme.textSize + 1 : Theme.textSize
                 font.bold: row.root || row.folder
@@ -418,8 +456,21 @@ ListView {
             id: actions
             anchors.right: parent.right; anchors.rightMargin: 4
             y: 1
-            active: hover.hovered && row.feature && row.modelData.id !== "" && !app.sketchActive && !list.rolling
-            sourceComponent: Row {
+            active: hover.hovered && (row.feature || (row.solid && !app.form)) && row.modelData.id !== "" && !app.sketchActive && !list.rolling
+            sourceComponent: row.solid ? bodyActions : featureActions
+        }
+        Component {
+            id: bodyActions
+            IconBtn {
+                implicitWidth: 26; implicitHeight: 26; iconSize: 16
+                icon: row.modelData.hidden ? "eye" : "eye_off"
+                tip: row.modelData.hidden ? qsTr("显示实体") : qsTr("隐藏实体")
+                onClicked: app.treeAction("body", row.modelData.id, "toggle")
+            }
+        }
+        Component {
+            id: featureActions
+            Row {
                 spacing: 0
                 IconBtn {
                     implicitWidth: 26; implicitHeight: 26; iconSize: 16

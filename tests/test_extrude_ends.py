@@ -133,6 +133,16 @@ class ExtrudeFormTest(unittest.TestCase):
         self.assertNotIn('target', args['params'])           # 没重新点: 原来的顶点留着
         self.assertEqual(args['params']['end'], 'vertex')
 
+    def test_new_cut_on_linked_cap_points_into_the_solid(self):
+        parent = self.session.document.last('extrude')
+        linked = self.part.do('sketch', face_ref={'feature': parent, 'cap': 'end'}, shapes=[{'type': 'circle', 'r': 4}])
+        self.session.selection['feature'] = linked
+        cut = forms.values_of(forms.new_form('cut', self.session))
+        self.assertEqual((cut['sketch'], cut['end'], cut['reverse']), (linked, 'through', True))
+        self.assertFalse(forms.values_of(forms.new_form('extrude', self.session))['reverse'])
+        self.session.selection['feature'] = self.sketch
+        self.assertFalse(forms.values_of(forms.new_form('cut', self.session))['reverse'])
+
 
 class PickIntoFormTest(unittest.TestCase):
     def setUp(self):

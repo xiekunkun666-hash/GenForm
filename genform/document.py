@@ -8,18 +8,37 @@ from __future__ import annotations
 
 import copy
 import json
+from collections import Counter
+from uuid import uuid4
 
 FORMAT = 'genform-document'
 VERSION = 1
 from .features import SPECS
 
-TYPE_NAMES = {'sketch': '草图', 'extrude': '拉伸', 'fillet': '圆角', 'chamfer': '倒角'}
+TYPE_NAMES = {'sketch': '草图', 'extrude': '拉伸', 'fillet': '圆角', 'chamfer': '倒角', 'combine_bodies': '组合实体'}
 TYPE_NAMES.update({kind: spec['short'] for kind, spec in SPECS.items()})      # 其余的特征都登记在特征表里
 UNDO_LIMIT = 200
 
 
 class DocumentError(Exception):
     """对文档的操作不成立 (找不到特征等); 文字直接给用户和 AI 看。"""
+
+
+def _stamp_entities(params, *, legacy=False):
+    if not isinstance(params, dict) or not isinstance(params.get('shapes'), (list, tuple)):
+        return
+    shapes = [dict(shape) if isinstance(shape, dict) else shape for shape in params['shapes']]
+    params['shapes'] = shapes
+    counts = Counter(shape['entity_id'] for shape in shapes if isinstance(shape, dict)
+                     and isinstance(shape.get('entity_id'), str) and shape['entity_id'])
+    for index, shape in enumerate(shapes):
+        if not isinstance(shape, dict):
+            continue
+        identifier = shape.get('entity_id')
+        if isinstance(identifier, str) and counts[identifier] == 1:
+            continue
+        initial = f'legacy-{index}'
+        shape['entity_id'] = initial if legacy and identifier is None and initial not in counts else uuid4().hex
 
 
 class Document:
@@ -69,6 +88,8 @@ class Document:
         count = sum(1 for feature in self.features if feature['type'] == kind) + 1
         feature = {'id': f'f{self._serial}', 'type': kind, 'name': name or f'{TYPE_NAMES[kind]}{count}',
                    'params': copy.deepcopy(params), 'suppressed': False}
+        if kind == 'sketch':
+            _stamp_entities(feature['params'])
         # 回滚线之后插入新特征: 接在回滚线的位置, 回滚线跟着后移 (和常见 CAD 的行为一致)
         if self.upto is not None:
             self.features.insert(self.upto, feature)
@@ -83,8 +104,11 @@ class Document:
         feature = self.find(identifier)
         if not isinstance(params, dict):
             raise DocumentError('参数要写成对象')
+        params = copy.deepcopy(params)
+        if feature['type'] == 'sketch':
+            _stamp_entities(params)
         self._checkpoint()
-        feature['params'].update(copy.deepcopy(params))
+        feature['params'].update(params)
         self._changed()
 
     def rename(self, identifier, name):
@@ -194,6 +218,8 @@ class Document:
                            'name': str(feature.get('name') or feature['id']),
                            'params': copy.deepcopy(feature['params']),
                            'suppressed': bool(feature.get('suppressed'))})
+            if loaded[-1]['type'] == 'sketch':
+                _stamp_entities(loaded[-1]['params'], legacy=True)
             if isinstance(feature.get('process'), dict):
                 loaded[-1]['process'] = copy.deepcopy(feature['process'])
             if feature.get('folder'):

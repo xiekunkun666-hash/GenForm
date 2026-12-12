@@ -174,16 +174,23 @@ def _freeform(shape):
     return False
 
 
-def checked_tool_solid(shape, what='特征'):
+def checked_tool_solid(shape, what='特征', *, history=None):
     for saved, checked in _TOOLS:
-        if shape is not None and saved.IsEqual(shape):
+        if shape is not None and saved.IsEqual(shape) and (history is None or saved.IsSame(checked)):
             return checked
-    checked = []
+    checked, copies = [], {}
     for part in _solids(shape, what):
         shells = _parts(part, TopAbs_SHELL)
         if not shells or not all(BRep_Tool.IsClosed_s(shell) for shell in shells):
             raise FeatureError(f'{what}失败：实体壳未封闭，请检查闭环接缝或轮廓，或改用分段建模')
-        solid = _as_solid(BRepBuilderAPI_Copy(part, False, False).Shape())
+        maker = BRepBuilderAPI_Copy(part, False, False)
+        solid = _as_solid(maker.Shape())
+        if history is not None:
+            faces = TopTools_IndexedMapOfShape()
+            TopExp.MapShapes_s(part, TopAbs_FACE, faces)
+            for index in range(1, faces.Extent() + 1):
+                face = faces.FindKey(index)
+                copies.setdefault(hash(face), []).append((face, maker))
         if not BRepLib.OrientClosedSolid_s(solid):
             raise FeatureError(f'{what}失败：实体的朝向不一致')
         if not BRepCheck_Analyzer(solid).IsValid():
@@ -197,6 +204,9 @@ def checked_tool_solid(shape, what='特征'):
             raise FeatureError(f'{what}失败：实体没有有限的正体积')
         checked.append(solid)
     result = checked[0] if len(checked) == 1 else _compound(checked)
+    if copies:
+        history.append(lambda face: [other for source, maker in copies.get(hash(face), ()) if source.IsSame(face)
+                                     for other in maker.Modified(face)])
     _TOOLS.extend([(shape, result), (result, result)])
     del _TOOLS[:-16]
     return result

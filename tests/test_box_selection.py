@@ -92,6 +92,7 @@ class SelectionHarness(PartSelectionMixin, AssemblyMixin, Signals, QObject):
 class ControllerHarness(SelectionMixin):
     def __init__(self, kind='assembly'):
         self._kind, self._sketch, self._picking_plane = kind, None, False
+        self._plane_pick = None
         self._measure, self._form = None, None
         self.sim = SelectionHarness()
         self.session = SimpleNamespace(selection={'faces': [], 'edges': [], 'plane': None, 'feature': None})

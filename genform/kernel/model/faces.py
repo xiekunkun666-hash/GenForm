@@ -1,16 +1,18 @@
 """认面: 曲面种类、实体的面、面的签名 (改了模型以后靠它认出还是不是那张面)。"""
 from __future__ import annotations
 
+from collections import Counter
 import numpy as np
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
-from OCP.TopAbs import TopAbs_FACE
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
 
 from ..occ_compat import _as_face
-from .solids import bounds, _indexed
+from .base import FeatureError
+from .solids import bounds, _follow_edits, _indexed
 
 
 # ---------------------------------------------------------------------------
@@ -26,7 +28,115 @@ def _faces_of(shape):
     return [_as_face(mapping.FindKey(index)) for index in range(1, mapping.Extent() + 1)]
 
 
-def _inherit_owners(before, body, owners, identifier, cache):
+def _flat_face(face):
+    surface = BRepAdaptor_Surface(_as_face(face))
+    if surface.GetType() != GeomAbs_Plane:
+        return None
+    plane = surface.Plane()
+    point, axis = plane.Location(), plane.Axis().Direction()
+    sign = -1.0 if face.Orientation() == TopAbs_REVERSED else 1.0
+    return np.array([point.X(), point.Y(), point.Z()]), np.array([axis.X(), axis.Y(), axis.Z()]) * sign
+
+
+def _cap_faces(body, owners, caps):
+    """在当前实体里按归属、端面高度和朝向找拉伸端面，保留所有候选来判断是否唯一。"""
+    found = {}
+    if not caps or body is None or body.IsNull():
+        return found
+    mapping = _indexed(body, TopAbs_FACE)
+    for index, owner in owners.items():
+        frames = caps.get(owner)
+        if not frames:
+            continue
+        flat = _flat_face(mapping.FindKey(index + 1))
+        if flat is None:
+            continue
+        position, outward = flat
+        for role, (origin, _, _, normal) in frames.items():
+            if float(normal @ outward) > 1 - 1e-9 and abs(float((position - origin) @ normal)) <= 1e-6:
+                found.setdefault((owner, role), []).append(index)
+    return found
+
+
+def _resolve_cap(body, ctx, reference):
+    if not isinstance(reference, dict) or not isinstance(reference.get('feature'), str) or reference.get('cap') not in ('start', 'end'):
+        raise FeatureError('拉伸端面引用需要特征 id 和起点或终点')
+    source, role = reference['feature'], reference['cap']
+    frame = ctx.extrusion_caps.get(source, {}).get(role)
+    candidates = [] if frame is None else _cap_faces(body, ctx.owners, {source: {role: frame}}).get((source, role), [])
+    if not candidates:
+        raise FeatureError('找不到关联的拉伸端面。请恢复原端面，或用“编辑草图平面”重选')
+    if len(candidates) != 1:
+        raise FeatureError('关联的拉伸端面分成了多个面。请用“编辑草图平面”重选')
+    return frame
+
+
+def _advance_sides(before, body, sides, created, history):
+    """只沿 OCC 的复制、修改关系找侧面，不把同一平面上的别的面当成原面。"""
+    if not sides and not created:
+        return {}
+    current = _indexed(body, TopAbs_FACE)
+
+    def descendants(faces):
+        return sorted({index - 1 for face in _follow_edits(faces, history) if (index := current.FindIndex(face))})
+
+    kept = {}
+    if sides:
+        old = _indexed(before, TopAbs_FACE)
+        for key, (frame, indices) in sides.items():
+            origin, _, _, normal = frame
+            moved = descendants([old.FindKey(index + 1) for index in indices])
+            valid = []
+            for index in moved:
+                flat = _flat_face(current.FindKey(index + 1))
+                if flat is not None and float(flat[1] @ normal) > 1 - 1e-9 and abs(float((flat[0] - origin) @ normal)) <= 1e-6:
+                    valid.append(index)
+            if valid:
+                kept[key] = frame, tuple(valid)
+    for key, (seed, sketch_frame) in created.items():
+        source = _flat_face(seed)
+        if source is None:
+            continue
+        position, normal = source
+        origin, _, _, up = sketch_frame
+        found, frame = [], None
+        for index in descendants([seed]):
+            flat = _flat_face(current.FindKey(index + 1))
+            if flat is None or abs(float(flat[1] @ normal)) < 1 - 1e-9 or abs(float((flat[0] - position) @ normal)) > 1e-6:
+                continue
+            point, outward = flat
+            across = np.cross(up, outward)
+            across /= np.linalg.norm(across)
+            frame = (origin + outward * ((point - origin) @ outward), across, np.cross(outward, across), outward)
+            found.append(index)
+        if found:
+            kept[key] = frame, tuple(found)
+    return kept
+
+
+def _unique_sides(sides):
+    uses = Counter(index for _, indices in sides.values() for index in indices)
+    return {key: (frame, indices[0]) for key, (frame, indices) in sides.items()
+            if len(indices) == 1 and uses[indices[0]] == 1}
+
+
+def _resolve_support(body, ctx, reference):
+    if not isinstance(reference, dict) or not isinstance(reference.get('feature'), str):
+        raise FeatureError('关联面引用需要特征 id 和端面或轮廓边')
+    if set(reference) == {'feature', 'cap'}:
+        return _resolve_cap(body, ctx, reference)
+    if set(reference) != {'feature', 'edge'} or not isinstance(reference['edge'], str):
+        raise FeatureError('关联面引用需要特征 id 和端面或轮廓边')
+    key = reference['feature'], reference['edge']
+    if key not in ctx.extrusion_sides:
+        raise FeatureError('找不到关联的拉伸侧面。请恢复原轮廓边，或用“编辑草图平面”重选')
+    found = _unique_sides(ctx.extrusion_sides).get(key)
+    if found is None:
+        raise FeatureError('关联的拉伸侧面被分割或合并。请用“编辑草图平面”重选')
+    return found[0]
+
+
+def _inherit_owners(before, body, owners, identifier, cache, *, exact=False):
     """面序号 → 特征。未变的面按 identity 继承, 裁过的面只匹配同曲面上实际接触的旧面。"""
     current = _faces_of(body)
     if before is None or before.IsNull():
@@ -40,6 +150,8 @@ def _inherit_owners(before, body, owners, identifier, cache):
         owner = next((owner for other, owner in identities.get(hash(face), ()) if face.IsSame(other)), None)
         if owner is not None:
             inherited[index] = owner
+        elif exact:
+            inherited[index] = identifier
         else:
             record = _face_record(face, cache)
             pending.append((index, record, _record_signature(record)))

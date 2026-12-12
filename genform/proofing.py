@@ -53,9 +53,14 @@ def _shapes(feature, by_id):
     return [shape for shape in (sketch.get('params') or {}).get('shapes') or [] if not shape.get('construction')]
 
 
-def _plane_axis(feature, by_id):
-    sketch = by_id.get((feature.get('params') or {}).get('sketch')) or {}
-    return _PLANE_AXIS.get((sketch.get('params') or {}).get('plane'))
+def _plane_axis(feature, by_id, proof):
+    identifier = (feature.get('params') or {}).get('sketch')
+    normal = (proof.get('sketch_normals') or {}).get(identifier)
+    if normal is not None:
+        return next((axis for axis, component in enumerate(normal) if abs(component) > 1 - 1e-9), None)
+    params = (by_id.get(identifier) or {}).get('params') or {}
+    plane = params.get('plane')
+    return _PLANE_AXIS.get(plane) if isinstance(plane, str) and params.get('face_ref') is None else None
 
 
 def _tool_extent(tools, identifier, axis, body=None):
@@ -116,7 +121,7 @@ def run(features, report, material='', rules=None):
         identifier, name = feature['id'], feature.get('name') or feature['id']
         op = params.get('op', 'add')
         shapes = _shapes(feature, by_id)
-        axis = _plane_axis(feature, by_id)
+        axis = _plane_axis(feature, by_id, proof)
         if kind == 'hole':
             _hole(feature, params, shapes, tools, axis, issues, proof.get('box'))
             continue
@@ -131,7 +136,7 @@ def run(features, report, material='', rules=None):
         depth = abs(float(params.get('distance') or 0.0))
         texts = [shape for shape in shapes if shape.get('type') == 'text']
         if texts:
-            if op == 'add' and depth < SILK:
+            if op in ('add', 'new') and depth < SILK:
                 issues.append(_issue('warning', 'proof_silk', f'丝印 / 薄凸字不是加工特征：{name}',
                                      f'只凸起 {depth:g} mm: 导出 STEP 打样前把这个特征压掉, 丝印另外做 (移印 / 激光打标)', [identifier]))
             elif op == 'cut' and min(float(shape.get('height') or 0) for shape in texts) < 2.0:

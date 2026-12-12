@@ -1,11 +1,11 @@
 """执行命令、撤销重做、新建打开保存导出、特征列表上的操作、键盘 (Esc / 回车 / Delete)。"""
 from __future__ import annotations
 
-import copy
 import os
 from PySide6.QtCore import Property, Slot
 
 from ..document import DocumentError
+from ..features import BODY_PATTERNS
 from .common import _local
 from .signals import startChanged
 
@@ -46,6 +46,7 @@ class DocumentMixin:
     def showStart(self):
         """点标题栏左上角的标志: 回到开始页 (开着的文档不动, 选了别的才换)。"""
         if self._sketch is None:
+            self._stop_plane_reselect()
             self._set_start(True)
 
     @Slot(str)
@@ -82,20 +83,18 @@ class DocumentMixin:
     @Slot()
     def undo(self):
         if self._sketch is not None:
-            if self._sketch_history:
-                self._sketch.shapes = self._sketch_history.pop()
-                self._sketch_seen = copy.deepcopy(self._sketch.shapes)
-                self._sketch.selected = self._sketch.hover = self._sketch.draft = None
-                self._sync_sketch()
+            self._restore_sketch_step(self._sketch_history, self._sketch_redo)
             return
         self._close_form()
         self._run('undo')
 
     @Slot()
     def redo(self):
-        if self._sketch is None:
-            self._close_form()
-            self._run('redo')
+        if self._sketch is not None:
+            self._restore_sketch_step(self._sketch_redo, self._sketch_history)
+            return
+        self._close_form()
+        self._run('redo')
 
     @Slot()
     def newDocument(self):
@@ -103,7 +102,7 @@ class DocumentMixin:
             self._run('new_document')
 
     @Slot(str)
-    def openDocument(self, path):
+    def openDocument(self, path, part_opened=None):
         """按扩展名打开: .gform 零件 / .gasm 装配体 / .gdrw 工程图 / .step .stp 导入成新零件。"""
         if not self._leave_modes():
             return
@@ -132,7 +131,14 @@ class DocumentMixin:
             self._open_components([target])
         else:
             self._set_kind('part')
-            self._run('open_document', {'path': target}, lambda result: result.get('ok') and self._remember(target))
+
+            def opened(result):
+                if result.get('ok'):
+                    self._remember(target)
+                    if part_opened and self._kind == 'part' and self.session.document.path == target:
+                        part_opened()
+
+            self._run('open_document', {'path': target}, opened)
 
     def _open_step(self, target):
         """别的 CAD 的 STEP: 开一个新零件, 第一个特征是 "导入实体" (文档里只记路径, 可以接着切除、打孔)。"""
@@ -225,6 +231,11 @@ class DocumentMixin:
     # ---- 特征列表上的操作 ----
     @Slot(str)
     def selectFeature(self, identifier):
+        if (self._form is not None and self._form['kind'] in BODY_PATTERNS and self._form.get('active') == 'features'
+                and not self._form.get('input_wait') and not self._form.get('input_error') and self._form_take(('features',), identifier)):
+            return
+        if self.session.selection.pop('body', None):
+            self.session.selection['faces'] = []
         self.session.selection['feature'] = identifier or None
         self._push_selection()
 
@@ -254,6 +265,9 @@ class DocumentMixin:
             return
         if self.viewport is not None and self.viewport.cancel_zoom():
             return
+        if self._plane_pick is not None:
+            self._stop_plane_reselect()
+            return
         if self._measure is not None:
             self._stop_measure()
             return
@@ -271,12 +285,14 @@ class DocumentMixin:
         if self._form is not None:
             self._close_form()
             return
-        self.session.selection.update(faces=[], edges=[], plane=None)
+        self.session.selection.update(faces=[], edges=[], plane=None, body=None)
         self._push_selection()
 
     @Slot()
     def enterKey(self):
-        if self._sketch is not None and self._sketch.key('enter'):
+        if self._plane_pick is not None:
+            self.acceptSketchPlane()
+        elif self._sketch is not None and self._sketch.key('enter'):
             self._sketch_changed()
 
     @Slot()

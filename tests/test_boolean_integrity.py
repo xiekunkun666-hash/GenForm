@@ -176,7 +176,7 @@ class BooleanIntegrityTests(unittest.TestCase):
         mixed = build._compound([box(20, 10, 10), box(5, 10, 10, (30, 0, 0)).Reversed()])
         self.assertAlmostEqual(helpers._volume(mixed).Mass(), 1500, places=6)
         with patch.object(solids, '_boolean', return_value=mixed), \
-                patch.object(solids, '_unify', side_effect=lambda shape: shape), \
+                patch.object(solids, '_unify', side_effect=lambda shape, **options: shape), \
                 self.assertRaisesRegex(build.FeatureError, '朝向错误'):
             solids.combine(body, tool, 'add')
 

@@ -25,6 +25,8 @@ from . import planes
 
 OPS = [{'value': 'add', 'label': '加料'}, {'value': 'cut', 'label': '切除'}, {'value': 'common', 'label': '相交'},
        {'value': 'void', 'label': '挖空腔'}, {'value': 'fill', 'label': '填空腔'}, {'value': 'pocket', 'label': '钣金凹槽'}]
+EXTRUDE_OPS = [dict(OPS[0], label='合并结果'), {'value': 'new', 'label': '新建实体'}, *OPS[1:]]
+COMBINE_OPS = [{'value': 'add', 'label': '合并'}, {'value': 'cut', 'label': '相减'}, {'value': 'common', 'label': '求交'}]
 HOLE_SIZES = {      # 螺纹规格 → (通孔直径, 沉头孔直径, 沉头孔深, 90° 锥形沉头的大端直径)。常用的中等配合值, 要紧的地方以所用标准为准
     'M2': (2.4, 4.3, 2.2, 4.0), 'M2.5': (2.9, 5.5, 2.8, 5.0), 'M3': (3.4, 6.5, 3.4, 6.72), 'M4': (4.5, 8.0, 4.6, 8.96), 'M5': (5.5, 10.0, 5.7, 11.2), 'M6': (6.6, 11.0, 6.8, 13.44),
     'M8': (9.0, 15.0, 9.0, 17.92), 'M10': (11.0, 18.0, 11.0, 22.4), 'M12': (13.5, 20.0, 13.0, 26.88),
@@ -52,8 +54,9 @@ OP_HELP = ('add 加料 / cut 切除 / common 相交 (只留和现有实体重叠
            '外形、内形各做一次就是钣金壳) / fill 填空腔 (只在空腔里长材料: 地板、隔板) / pocket 钣金凹槽 (空心件上挖槽, 槽壁留一层壁厚)')
 
 
-def _op(default='add'):
-    return F('op', 'choice', '方式', default, options=OPS, help=OP_HELP)
+def _op(default='add', separate=False):
+    return F('op', 'choice', '方式', default, options=EXTRUDE_OPS if separate else OPS,
+             help=('new 新建独立实体 / ' if separate else '') + OP_HELP)
 
 
 def _options(*pairs):
@@ -61,6 +64,8 @@ def _options(*pairs):
 
 
 FEATURES_FIELD = F('features', 'features', '对象', [], help='要复制的造型特征 id 列表；不写 = 整个实体')
+BODIES_FIELD = F('bodies', 'bodies', '要复制的实体', [], optional=True,
+                 help='用 list_bodies 返回的 ref，把当前完整实体复制为独立实体。与 features 二选一')
 AXIS_XYZ = dict(help='X / Y / Z (过原点的坐标轴) 或基准轴特征的 id')
 
 SPECS = {
@@ -86,7 +91,7 @@ SPECS = {
                         about='把别的 CAD 导出的 STEP 文件 (.step / .stp) 读进来当作实体，后面可以接着切除、打孔、倒圆角。'
                               '文档里只记文件路径，每次重算从文件读；文件改了重算就跟着变。只有曲面的 STEP (SOLIDWORKS '
                               '按曲面导出的) 会先缝合成实体，平面上缺的面自动补上。',
-                        fields=[F('path', 'text', 'STEP 文件', '', help='STEP 文件的完整路径'), _op()]),
+                        fields=[F('path', 'text', 'STEP 文件', '', help='STEP 文件的完整路径'), _op(separate=True)]),
     # ---- 孔和螺纹 ----
     'hole': dict(title='异形孔向导', short='孔', mark='孔', tint='#E07A5F', tool=True,
                  about='在草图的每个点 (和圆心) 处打孔，方向垂直于草图平面、朝草图法向的反方向。',
@@ -148,28 +153,28 @@ SPECS = {
     # ---- 阵列 / 镜像 ----
     'pattern_linear': dict(title='线性阵列', short='线性阵列', mark='阵', tint='#6FA8DC',
                            about='沿一个或两个方向等距复制特征。数量包含原来的那个。',
-                           fields=[FEATURES_FIELD, F('axis1', 'axis', '方向 1', 'X', **AXIS_XYZ), F('count1', 'int', '数量 1', 3), F('spacing1', 'number', '间距 1', 20.0),
+                           fields=[FEATURES_FIELD, BODIES_FIELD, F('axis1', 'axis', '方向 1', 'X', **AXIS_XYZ), F('count1', 'int', '数量 1', 3), F('spacing1', 'number', '间距 1', 20.0),
                                    F('axis2', 'axis', '方向 2', 'Y', **AXIS_XYZ), F('count2', 'int', '数量 2', 1), F('spacing2', 'number', '间距 2', 20.0)]),
     'pattern_circular': dict(title='圆周阵列', short='圆周阵列', mark='阵', tint='#6FA8DC',
                              about='绕一根轴等角度复制特征。数量包含原来的那个；总角度 360 = 均布一圈。',
-                             fields=[FEATURES_FIELD, F('axis', 'axis', '阵列轴', 'Z', **AXIS_XYZ), F('count', 'int', '数量', 6),
+                             fields=[FEATURES_FIELD, BODIES_FIELD, F('axis', 'axis', '阵列轴', 'Z', **AXIS_XYZ), F('count', 'int', '数量', 6),
                                      F('angle', 'number', '总角度', 360.0, unit='°')]),
     'mirror': dict(title='镜像', short='镜像', mark='镜', tint='#6FA8DC',
                    about='关于一个基准面镜像特征 (不选对象 = 镜像整个实体并合在一起)。',
-                   fields=[FEATURES_FIELD, F('plane', 'plane', '镜像面', 'YZ'), F('offset', 'number', '镜像面偏移', 0.0)]),
+                   fields=[FEATURES_FIELD, BODIES_FIELD, F('plane', 'plane', '镜像面', 'YZ'), F('offset', 'number', '镜像面偏移', 0.0)]),
     'pattern_curve': dict(title='曲线驱动的阵列', short='曲线阵列', mark='阵', tint='#6FA8DC',
                           about='沿一条路径复制特征：实例按路径上的位置平移 (相对路径起点)。',
-                          fields=[FEATURES_FIELD, F('path', 'path', '路径'), F('count', 'int', '数量', 5),
+                          fields=[FEATURES_FIELD, BODIES_FIELD, F('path', 'path', '路径'), F('count', 'int', '数量', 5),
                                   F('spacing', 'number', '间距 (0=均布)', 0.0, help='0 = 沿路径全长均布'), F('align', 'bool', '跟着路径转向', False)]),
     'pattern_sketch': dict(title='草图驱动的阵列', short='草图阵列', mark='阵', tint='#6FA8DC',
                            about='在草图的每个点处放一个实例：把对象的质心 (沿草图平面) 移到那个点上。',
-                           fields=[FEATURES_FIELD, F('sketch', 'sketch', '位置草图')]),
+                           fields=[FEATURES_FIELD, BODIES_FIELD, F('sketch', 'sketch', '位置草图')]),
     'pattern_table': dict(title='表格驱动的阵列', short='表格阵列', mark='阵', tint='#6FA8DC',
                           about='按一张坐标表放实例：把对象的质心移到每个坐标上 (只写 x,y 时 z 不动)。',
-                          fields=[FEATURES_FIELD, F('points', 'points', '坐标表', [[20.0, 0.0], [40.0, 0.0]], help='[[x, y], ...] 或 [[x, y, z], ...]')]),
+                          fields=[FEATURES_FIELD, BODIES_FIELD, F('points', 'points', '坐标表', [[20.0, 0.0], [40.0, 0.0]], help='[[x, y], ...] 或 [[x, y, z], ...]')]),
     'pattern_fill': dict(title='填充阵列', short='填充阵列', mark='阵', tint='#6FA8DC',
                          about='在一个草图轮廓围出的区域里铺满实例。不选对象时铺的是圆孔 (贯穿切除)。',
-                         fields=[F('features', 'features', '对象', [], help='造型特征 id 列表；不写 = 铺圆孔'), F('sketch', 'sketch', '边界草图'),
+                         fields=[F('features', 'features', '对象', [], help='造型特征 id 列表；不写 = 铺圆孔'), BODIES_FIELD, F('sketch', 'sketch', '边界草图'),
                                  F('spacing', 'number', '间距', 10.0),
                                  F('layout', 'choice', '排布', 'square', options=_options(('square', '方形'), ('hex', '交错 (蜂窝)'))),
                                  F('margin', 'number', '离边界', 3.0), F('angle', 'number', '排布转角', 0.0, unit='°'),
@@ -237,6 +242,7 @@ SPECS = {
                             fields=[F('edges', 'edges', '实体的边', [], pick='edge', optional=True),
                                     F('curves', 'features', '草图 / 曲线', [], of='path', help='草图或曲线特征的 id 列表')]),
 }
+BODY_PATTERNS = tuple(kind for kind, spec in SPECS.items() if BODIES_FIELD in spec['fields'])
 TOOL_KINDS = ('extrude',) + tuple(kind for kind, spec in SPECS.items() if spec.get('tool'))    # 留得下 "工具体" 的特征: 能被阵列和镜像
 CURVE_KINDS = tuple(kind for kind, spec in SPECS.items() if spec.get('curve'))
 MENUS = [       # 工具栏上的下拉菜单
@@ -323,6 +329,12 @@ def clean(field, value):
         return value
     if kind in ('sketches', 'features'):
         return [str(item) for item in ([value] if isinstance(value, str) else (value or []))]
+    if kind == 'bodies':
+        if not isinstance(value, list) or any(not isinstance(ref, str) or not ref for ref in value):
+            raise ValueError('实体对象要用 list_bodies 返回的 ref 列表')
+        if len(value) != len(set(value)):
+            raise ValueError('不能重复选同一个实体')
+        return list(value)
     if kind in ('edges', 'faces'):
         return value if isinstance(value, str) else list(value or [])
     return str(value)
@@ -331,6 +343,11 @@ def clean(field, value):
 def default_params(kind):
     import copy
     return {field['key']: copy.deepcopy(field['default']) for field in SPECS[kind]['fields']}
+
+
+def takes_sketch(kind):
+    spec = SPECS.get(kind.removesuffix('_cut'))
+    return kind in ('extrude', 'cut') or bool(spec and any(field['kind'] == 'sketch' for field in spec['fields']))
 
 
 # ---------------------------------------------------------------------------

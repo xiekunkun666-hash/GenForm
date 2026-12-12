@@ -23,13 +23,14 @@ from OCP.gp import gp_Dir, gp_Pnt, gp_Vec
 
 from ..occ_compat import _as_edge, _ShapeList, TopTools_IndexedMapOfShape
 from .base import AXES, FeatureError, SELECT_TOLERANCE
-from ..ops.solid_validation import checked_tool_solid, check_boolean_shape, check_boolean_volume, check_unify_volume, signed_volume
+from ..ops.solid_validation import (
+    _compound, checked_tool_solid, check_boolean_shape, check_boolean_volume, check_unify_volume, signed_volume)
 
 
 # ---------------------------------------------------------------------------
 # 实体操作
 # ---------------------------------------------------------------------------
-def _boolean(operation, base, tool, what):
+def _boolean(operation, base, tool, what, *, history=None):
     result = operation()
     first, second = _ShapeList(), _ShapeList()
     first.Append(base)
@@ -56,14 +57,25 @@ def _boolean(operation, base, tool, what):
         from OCP.BRepCheck import BRepCheck_Analyzer
         if not BRepCheck_Analyzer(result.Shape()).IsValid():
             raise FeatureError(f'{what}失败：布尔算法报告警告且结果无效')
+    if history is not None:
+        history.append(result.History().Modified)
     return result.Shape()
 
 
-def _unify(shape):
+def _unify(shape, *, history=None):
     """合并布尔运算留下的共面碎面、共线碎边: 不然一个平面会被分成好几块, 选面选边都别扭。"""
     unify = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
     unify.Build()
+    if history is not None:
+        history.append(unify.History().Modified)
     return unify.Shape()
+
+
+def _follow_edits(shapes, history):
+    """把输入形状沿操作的修改记录传到最后一步，调用者再检查它是否在结果中。"""
+    for modified in history or ():
+        shapes = [child for shape in shapes for child in (list(modified(shape)) or [shape])]
+    return shapes
 
 
 def _is_empty(shape):
@@ -73,7 +85,7 @@ def _is_empty(shape):
 EXTRUDE_ENDS = ('blind', 'through', 'vertex', 'surface', 'offset', 'body', 'mid')
 
 
-def _prism(profile, normal, start, stop):
+def _prism(profile, normal, start, stop, *, profile_edges=None, side_faces=None, profile_regions=None, region_solids=None):
     """轮廓沿草图法向从 start 拉到 stop (都是离草图平面的距离, 可正可负)。"""
     if abs(stop - start) < 1e-9:
         raise FeatureError('拉伸出来的厚度是 0')
@@ -82,22 +94,40 @@ def _prism(profile, normal, start, stop):
         from OCP.gp import gp_Trsf
         move = gp_Trsf()
         move.SetTranslation(gp_Vec(*(normal * start)))
-        profile = BRepBuilderAPI_Transform(profile, move, True).Shape()
-    return BRepPrimAPI_MakePrism(profile, gp_Vec(*(normal * (stop - start)))).Shape()
+        transform = BRepBuilderAPI_Transform(profile, move, True)
+        profile = transform.Shape()
+        if profile_edges:
+            profile_edges = {token: transform.ModifiedShape(edge) for token, edge in profile_edges.items()}
+        if profile_regions:
+            profile_regions = {token: transform.ModifiedShape(face) for token, face in profile_regions.items()}
+    prism = BRepPrimAPI_MakePrism(profile, gp_Vec(*(normal * (stop - start))))
+    if side_faces is not None and profile_edges:
+        for token, edge in profile_edges.items():
+            faces = [shape for shape in prism.Generated(edge) if shape.ShapeType() == TopAbs_FACE]
+            if len(faces) == 1:
+                side_faces[token] = faces[0]
+    if region_solids is not None:
+        for token, region in (profile_regions or {}).items():
+            solids = [shape for shape in prism.Generated(region) if shape.ShapeType() == TopAbs_SOLID]
+            if len(solids) == 1:
+                region_solids[token] = solids[0]
+    return prism.Shape()
 
 
-def extrude_solid(params, ctx, body=None):
+def extrude_solid(params, ctx, body=None, *, cap_frames=None, side_faces=None, region_solids=None):
     """拉伸出来的那块料 (还没和实体合并)。拉到哪为止看 params['end']:
         blind   给定深度 (distance; distance2 > 0 时反方向再拉这么多)      mid     两侧对称 (distance 是总厚度)
         through 完全贯穿 (穿过整个实体)                                  vertex  成形到顶点 (target 那个点所在的高度)
         surface 成形到面 (target 那张面)                                 offset  到离指定面指定的距离 (gap: 正 = 还差这么多没到)
         body    成形到实体 (一直拉到碰上现有的实体)
-    reverse = 反向。老文档里没有 end: symmetric 为真就是 mid, 否则 blind。"""
+    reverse = 反向。老文档里没有 end: symmetric 为真就是 mid, 否则 blind。
+    cap_frames 可记录单轮廓拉伸两端的坐标系，以草图原点为锚，法向朝向实体外侧。"""
     sketch_id = params.get('sketch')
     if sketch_id not in ctx.sketches:
         raise FeatureError(f'找不到草图 {sketch_id!r}（可能被删除、抑制或出错了）')
     sketch = ctx.sketches[sketch_id]
-    profile, origin, normal = sketch.profile, sketch.frame[0], sketch.frame[3]
+    profile = sketch.profile
+    origin, x_dir, y_dir, normal = sketch.frame
     if profile is None:
         raise FeatureError('这个草图里没有封闭轮廓：线要首尾相接围成一圈才能拉伸（草图页的“修复草图”能找出没接上的地方）')
     end = str(params.get('end') or ('mid' if params.get('symmetric') else 'blind'))
@@ -114,12 +144,26 @@ def extrude_solid(params, ctx, body=None):
             raise FeatureError('拉伸距离不能为 0')
         return value
 
+    operation = params.get('op', 'add')
+
+    def flat_prism(start, stop, *, record_caps=True):
+        supports_faces = operation in ('add', 'cut', 'new')
+        walls = side_faces if supports_faces else None
+        solid = _prism(profile, normal, start, stop,
+                       profile_edges=sketch.profile_edges if walls is not None else None, side_faces=walls,
+                       profile_regions=sketch.profile_regions, region_solids=region_solids if operation in ('add', 'new') else None)
+        if record_caps and cap_frames is not None and supports_faces and _indexed(profile, TopAbs_FACE).Extent() == 1:
+            facing = math.copysign(1.0, stop - start) * (-1.0 if operation == 'cut' else 1.0)
+            for role, reach, side in (('start', start, -facing), ('end', stop, facing)):
+                cap_frames[role] = (origin + normal * reach, x_dir, y_dir * side, normal * side)
+        return solid
+
     if end == 'blind':
         second = number('distance2', zero=True)
-        return _prism(profile, normal, -sign * second if second > 0 else 0.0, sign * number('distance'))
+        return flat_prism(-sign * second if second > 0 else 0.0, sign * number('distance'))
     if end == 'mid':
         distance = abs(number('distance'))
-        return _prism(profile, normal, -distance / 2, distance / 2)
+        return flat_prism(-distance / 2, distance / 2)
     target = params.get('target') or []
     point = target[0].get('point') if target and isinstance(target[0], dict) else None
     if end == 'vertex':
@@ -128,7 +172,7 @@ def extrude_solid(params, ctx, body=None):
         reach = float((np.asarray(point, dtype=float) - origin) @ normal)
         if abs(reach) < 1e-6:
             raise FeatureError('这个顶点就在草图平面上：拉不出厚度')
-        return _prism(profile, normal, 0.0, reach)
+        return flat_prism(0.0, reach)
     if _is_empty(body):
         raise FeatureError('完全贯穿 / 成形到面 / 成形到实体：要先有实体')
     low, high = bounds(body)
@@ -139,7 +183,7 @@ def extrude_solid(params, ctx, body=None):
         raise FeatureError('这个方向上没有实体：勾上“反向”试试')
     far = edge + sign * 1.0                                                 # 多出 1 mm, 保证穿透
     if end == 'through':
-        return _prism(profile, normal, 0.0, far)
+        return flat_prism(0.0, far, record_caps=False)
     if end in ('surface', 'offset'):
         from .. import features as more
         face = more._faces(body, target, '终止面', 1)[0] if target else None
@@ -162,7 +206,7 @@ def extrude_solid(params, ctx, body=None):
                 raise FeatureError('这张面就在草图平面上：拉不出厚度')
             toward = 1.0 if reach > 0 else -1.0
             if abs(slope) > 1 - 1e-9:                                   # 和草图平面平行: 直接拉到那个高度
-                return _prism(profile, normal, 0.0, reach - toward * gap)
+                return flat_prism(0.0, reach - toward * gap)
             # 斜的面: 先拉过头, 再把面那一边的削掉
             from OCP.BRepPrimAPI import BRepPrimAPI_MakeHalfSpace
             from OCP.gp import gp_Pln
@@ -177,7 +221,7 @@ def extrude_solid(params, ctx, body=None):
         if end == 'offset':
             raise FeatureError('到离指定面指定的距离：目前只支持平面')
         # 曲面: 按 "拉到碰上实体为止" 做 (这张面是实体的一部分)
-    if str(params.get('op', 'add')) != 'add':
+    if operation not in ('add', 'new'):
         raise FeatureError('成形到实体 / 成形到曲面只能用在加料上；切除请用“完全贯穿”或“成形到面”（平面）')
     from OCP.TopAbs import TopAbs_SOLID
     pieces = _boolean(BRepAlgoAPI_Cut, _prism(profile, normal, 0.0, far), body, '成形到实体')
@@ -201,9 +245,12 @@ def extrude_solid(params, ctx, body=None):
     return whole
 
 
-def combine(body, solid, operation, what='特征'):
-    """把一块工具体并进实体: add 加料 / cut 切除 / common 相交 (只留重叠的部分)。"""
+def combine(body, solid, operation, what='特征', *, history=None, track_tool=False, scope=None, solid_history=None,
+            independent=False):
+    """加料、独立加料、切除或求交。scope 是这一步输入形体中的实体序号，仅在内核内部使用。"""
     operation = str(operation)
+    if scope is not None and operation != 'cut':
+        raise FeatureError('只有切除可以指定要切的实体')
     from ..ops import hollow
     kind, wall = hollow.parse(operation)
     if kind in ('void', 'fill', 'pocket'):            # 空心件的三种方式, 见 ops/hollow.py
@@ -215,24 +262,43 @@ def combine(body, solid, operation, what='特征'):
         if kind == 'fill':
             return hollow.fill(body, solid, what)
         return hollow.pocket(body, solid, wall, what)
-    if operation not in ('add', 'cut', 'common'):
-        raise FeatureError(f'不认识的方式 {operation!r}，可用 add / cut / common / void / fill / pocket')
-    if operation != 'add' and _is_empty(body):
+    if operation not in ('add', 'new', 'cut', 'common'):
+        raise FeatureError(f'不认识的方式 {operation!r}，可用 add / new / cut / common / void / fill / pocket')
+    if operation not in ('add', 'new') and _is_empty(body):
         raise FeatureError(f'还没有实体，无法{"切除" if operation == "cut" else "求交"}')
-    solid = checked_tool_solid(solid, what)
+    solid = checked_tool_solid(solid, what, history=history if track_tool else None)
     if _is_empty(body):
         return solid
+    if operation == 'new':
+        return _compound([*solid_parts(body), *solid_parts(solid)])
+    if operation == 'add' and independent:
+        parts = solid_parts(body)
+        if len(parts) > 1:
+            return _join_independent(parts, solid, what, history, solid_history)
+    if operation == 'cut':
+        parts = solid_parts(body)
+        if scope is not None or len(parts) > 1:
+            return _each_solid(parts, solid, operation, what, history=history, scope=scope, solid_history=solid_history)
+    edits = [] if history is not None else None
     try:
-        result = _combine_checked(body, solid, operation, what)
+        result = _combine_checked(body, solid, operation, what, history=edits)
     except FeatureError:
+        if edits is not None:
+            edits.clear()
         result = None
         if operation == 'add':
-            result = _separated_add(body, solid, what)
+            result = _separated_add(body, solid, what, history=edits)
         else:
-            result = _each_solid(body, solid, operation, what)
+            parts = solid_parts(body)
+            if len(parts) > 1:
+                return _each_solid(parts, solid, operation, what, history=history, solid_history=solid_history)
         if result is None:
             raise
     _check_changed(body, solid, result, operation, what)
+    if history is not None:
+        history.extend(edits)
+    if solid_history is not None and operation in ('cut', 'common') and len(solid_parts(body)) == 1:
+        solid_history[0] = solid_parts(result)
     return result
 
 
@@ -257,59 +323,113 @@ def _check_changed(body, solid, result, operation, what):
     raise FeatureError(f'{what}没有改变实体：{reason}')
 
 
-def _raw_boolean(body, solid, operation):
+def _raw_boolean(body, solid, operation, *, history=None):
     if operation == 'add':
-        return _boolean(BRepAlgoAPI_Fuse, body, solid, '合并实体')
+        return _boolean(BRepAlgoAPI_Fuse, body, solid, '合并实体', history=history)
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     return _boolean(BRepAlgoAPI_Cut if operation == 'cut' else BRepAlgoAPI_Common, body, solid,
-                    '切除' if operation == 'cut' else '求交')
+                    '切除' if operation == 'cut' else '求交', history=history)
 
 
-def _combine_checked(body, solid, operation, what):
-    raw = _raw_boolean(body, solid, operation)
+def _combine_checked(body, solid, operation, what, *, history=None):
+    raw = _raw_boolean(body, solid, operation, history=history)
     if _is_empty(raw):
         raise FeatureError('切除后实体被完全切掉了' if operation == 'cut' else
                            '和现有实体没有重叠的部分' if operation == 'common' else '加料后实体丢失')
-    return _checked_result(body, solid, raw, operation, what)
+    return _checked_result(body, solid, raw, operation, what, history=history)
 
 
-def _checked_result(body, solid, raw, operation, what):
+def _checked_result(body, solid, raw, operation, what, *, history=None):
     check_boolean_volume(body, solid, raw, operation, what)
-    result = _unify(raw)
+    result = _unify(raw, history=history)
     check_boolean_shape(result, body, what)
     check_boolean_volume(body, solid, result, operation, what)
     check_unify_volume(raw, result, what)
     return result
 
 
-def _each_solid(body, solid, operation, what):
-    """切除 / 求交整块做不成, 而实体是好几块互相贴着、套着的 (导入的 STEP 零件: 螺丝插在孔里、轴承压在座里):
-    块和块之间的面会互相干扰, 布尔结果无效。改成一块一块分别做, 碰不到工具的块原样留着 (切除) 或扔掉 (求交)。"""
-    mapping = _indexed(body, TopAbs_SOLID)
-    parts = [mapping.FindKey(index) for index in range(1, mapping.Extent() + 1)]
-    if len(parts) < 2:
-        return None
+def _join_independent(parts, tool, what, history, solid_history):
+    """先找新料直接能并入的实体，再逐块合并。不把重叠的旧实体作为一个布尔输入或把它们的体积相加校验。"""
+    members = [(part, {index}, _rough_bounds(part)) for index, part in enumerate(parts)]
+    applied = [] if history is not None else None
+    for addition in solid_parts(tool):
+        low, high = _rough_bounds(addition)
+        joins = []
+        for index, (part, _, (part_low, part_high)) in enumerate(members):
+            if any(part_high[axis] < low[axis] or high[axis] < part_low[axis] for axis in range(3)):
+                continue
+            edits = [] if applied is not None and not joins else None
+            merged = solid_parts(combine(part, addition, 'add', what, history=edits, track_tool=edits is not None))
+            if len(merged) == 1:
+                joins.append((index, merged[0], edits))
+        if not joins:
+            members.append((addition, set(), (low, high)))
+            continue
+        first, joined, edits = joins[0]
+        parents = set(members[first][1])
+        if applied is not None:
+            applied.extend(edits)
+        for index, _, _ in joins[1:]:
+            part, ancestry, _ = members[index]
+            merged = solid_parts(combine(part, joined, 'add', what, history=applied, track_tool=applied is not None))
+            if len(merged) != 1:
+                raise FeatureError(f'{what}失败：接触的实体未能合并')
+            joined = merged[0]
+            parents.update(ancestry)
+        used = {index for index, _, _ in joins}
+        members = [member for index, member in enumerate(members) if index not in used]
+        members.append((joined, parents, _rough_bounds(joined)))
+    if history is not None:
+        history.extend(applied)
+    if solid_history is not None:
+        solid_history.update({index: [part] for part, parents, _ in members for index in parents})
+    return _pack_solids([part for part, _, _ in members])
+
+
+def _each_solid(parts, solid, operation, what, *, history=None, scope=None, solid_history=None):
+    """分别切实体。贴着或重叠的实体不会互相干扰，范围之外的实体原样保留。"""
     low, high = _rough_bounds(solid)
-    kept = []
-    for part in parts:
+    kept, picked, remaining, lineage = [], [], [], {}
+    edits = [] if history is not None else None
+    for index, part in enumerate(parts):
+        if scope is not None and index not in scope:
+            lineage[index] = [part]
+            kept.append(part)
+            continue
+        picked.append(part)
         part_low, part_high = _rough_bounds(part)
         if any(part_high[axis] < low[axis] or high[axis] < part_low[axis] for axis in range(3)):
-            if operation == 'cut':
-                kept.append(part)
-            continue
-        raw = _raw_boolean(part, solid, operation)
-        if _is_empty(raw):                      # 这一块被整个切掉了 / 和工具不重叠
-            continue
-        result = _checked_result(part, solid, raw, operation, what)
-        mapping = _indexed(result, TopAbs_SOLID)
-        kept += [mapping.FindKey(index) for index in range(1, mapping.Extent() + 1)]
+            pieces = [part] if operation == 'cut' else []
+        else:
+            raw = _raw_boolean(part, solid, operation, history=edits)
+            pieces = solid_parts(raw)
+            if not pieces and not _is_empty(raw):
+                raise FeatureError(f'{what}失败：布尔结果只有面，没有形成实体')
+            if pieces and not (len(pieces) == 1 and pieces[0].IsEqual(part) and operation == 'cut'):
+                pieces = solid_parts(_checked_result(part, solid, raw, operation, what, history=edits))
+        lineage[index] = pieces
+        kept.extend(pieces)
+        remaining.extend(pieces)
     if not kept:
         raise FeatureError('切除后实体被完全切掉了' if operation == 'cut' else '和现有实体没有重叠的部分')
-    builder, result = BRep_Builder(), TopoDS_Compound()
-    builder.MakeCompound(result)
-    for part in kept:
-        builder.Add(result, part)
-    return result
+    if remaining and operation == 'cut':
+        _check_changed(_pack_solids(picked), solid, _pack_solids(remaining), operation, what)
+    if history is not None:
+        history.extend(edits)
+    if solid_history is not None:
+        solid_history.update(lineage)
+    return _pack_solids(kept)
+
+
+def _pack_solids(parts):
+    return parts[0] if len(parts) == 1 else _compound(parts)
+
+
+def solid_parts(shape):
+    if shape is None or shape.IsNull():
+        return []
+    mapping = _indexed(shape, TopAbs_SOLID)
+    return [mapping.FindKey(index) for index in range(1, mapping.Extent() + 1)]
 
 
 def _rough_bounds(shape):
@@ -319,7 +439,7 @@ def _rough_bounds(shape):
     return (low.X(), low.Y(), low.Z()), (high.X(), high.Y(), high.Z())
 
 
-def _separated_add(body, solid, what):
+def _separated_add(body, solid, what, *, history=None):
     mapping = _indexed(body, TopAbs_SOLID)
     parts = [mapping.FindKey(index) for index in range(1, mapping.Extent() + 1)]
     mapping = _indexed(solid, TopAbs_SOLID)
@@ -333,7 +453,7 @@ def _separated_add(body, solid, what):
         for other_low, other_high in boxes[:index]:
             if not any(high[axis] <= other_low[axis] or other_high[axis] <= low[axis] for axis in range(3)):
                 return None
-    validated_base = checked_tool_solid(body, what)
+    validated_base = checked_tool_solid(body, what, history=history)
     builder, result = BRep_Builder(), TopoDS_Compound()
     builder.MakeCompound(result)
     builder.Add(result, validated_base)
@@ -453,7 +573,7 @@ def resolve_edges(shape, selection):
     return chosen
 
 
-def apply_blend(body, params, rounded):
+def apply_blend(body, params, rounded, *, history=None):
     what = '圆角' if rounded else '倒角'
     if _is_empty(body):
         raise FeatureError(f'还没有实体，无法{what}')
@@ -476,4 +596,6 @@ def apply_blend(body, params, rounded):
         result = None
     if _is_empty(result):
         raise FeatureError(f'{what}失败：{size:g} mm 对选中的边来说太大，或这些边不能做{what}')
+    if history is not None:
+        history.append(maker.Modified)
     return result

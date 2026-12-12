@@ -7,7 +7,10 @@ Rectangle {
     id: bar
     property var view                   // 三维视图 (Viewport)
     readonly property var state: app.viewState
+    readonly property bool orientationOpen: orientationButton.active
     function openAppearance() { lookPop.open() }
+    function toggleOrientation() { orientationButton.toggleList() }
+    function closeOrientation() { orientationButton.closeList() }
     height: 38
     width: row.implicitWidth + 12
     radius: 10
@@ -21,17 +24,21 @@ Rectangle {
         property var items: []
         property string current: ""
         property bool keepOpen: false
+        property bool keyboardNavigation: false
         property real itemWidth: 190
         signal picked(string id)
         implicitWidth: 42
         iconSize: 19
         active: list.opened
-        onClicked: list.opened ? list.close() : list.open()
+        function toggleList() { list.opened ? list.close() : list.open() }
+        function closeList() { list.close() }
+        onClicked: toggleList()
         Text { anchors.right: parent.right; anchors.rightMargin: 2; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: "▾"; color: Theme.cTextMuted; font.pixelSize: 9 }
         MenuList {
             id: list
             y: opener.height + 9
             items: opener.items; current: opener.current; keepOpen: opener.keepOpen; itemWidth: opener.itemWidth
+            keyboardNavigation: opener.keyboardNavigation
             anchorItem: opener
             onPicked: (id) => opener.picked(id)
         }
@@ -112,7 +119,10 @@ Rectangle {
         }
         Gap {}
         MenuBtn {
+            id: orientationButton
             icon: "cube"; tip: qsTr("视图定向：前、后、左、右、上、下、等轴测、正视于；新视图 = 记下现在的视角")
+            action: "view.orient"
+            keyboardNavigation: true
             items: app.orientations; itemWidth: 216
             onPicked: (id) => app.viewAction(id)
         }

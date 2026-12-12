@@ -8,10 +8,12 @@ import time
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.BRepTools import BRepTools
 
+from ...features import BODY_PATTERNS
 from .base import ANGULAR_DEFLECTION, FeatureError, display_deflection
+from .bodies import combine_selected, resolve_scope, tool_references, track_bodies
 from .sketches import build_sketch, Context
-from .faces import _copy_origins, _inherit_owners
-from .solids import apply_blend, combine, _is_empty
+from .faces import _advance_sides, _copy_origins, _inherit_owners, _resolve_support
+from .solids import apply_blend, combine, extrude_solid, _is_empty
 
 
 # ---------------------------------------------------------------------------
@@ -40,7 +42,8 @@ def _usable(steps, keys, limit):
     return 0 if count and steps[count - 1][1] is _MISSING else count    # 只有钥匙、没有样子的一步 (磁盘上读回来的中间步) 接不了
 
 
-_KEPT = ('sketches', 'curves', 'tools', 'display', 'info', 'helix_axis', 'owners', 'sources', 'origins')
+_KEPT = ('sketches', 'curves', 'tools', 'display', 'info', 'helix_axis', 'owners', 'sources', 'origins',
+         'extrusion_caps', 'extrusion_sides', 'linked_planes', 'body_refs', 'tool_refs')
 
 
 _MISSING = object()         # _STEPS 里只有钥匙、没有当时样子的一步 (从磁盘读回来的只有最后一步的样子)
@@ -131,33 +134,73 @@ def _rebuild(features, upto=None):
             on_step(index, len(features), feature.get('name') or identifier)
         kind, params = feature.get('type'), feature.get('params') or {}
         ctx.current = identifier
+        side_faces, created, body_sources, solid_history = {}, {}, {}, {}
+        tracks_sources = kind in ('extrude', 'import_step', 'combine_bodies') or kind in BODY_PATTERNS
+        history = [] if ctx.extrusion_sides or ctx.body_refs or tracks_sources else None
+        pattern = None
         try:
             if identifier in problems:
                 raise FeatureError(problems[identifier])
             if kind == 'variables':
                 pass                            # 只定义变量, 不出几何
             elif kind == 'sketch':
-                ctx.sketches[identifier] = build_sketch(params, features)
+                frame = None
+                if params.get('face_ref') is not None:
+                    origin, x_dir, y_dir, normal = _resolve_support(body, ctx, params['face_ref'])
+                    frame = (origin + normal * float(params.get('offset', 0.0)), x_dir, y_dir, normal)
+                ctx.sketches[identifier] = build_sketch(params, features, frame=frame)
+                if frame is not None:
+                    ctx.linked_planes[identifier] = frame
             elif kind == 'extrude' or kind in more.MAKERS:
-                solid = ctx.make(kind, params, body)
+                caps = {}
                 operation = params.get('op', more.DEFAULT_OP.get(kind, 'add'))
+                scope = resolve_scope(operation, params.get('body_scope'), ctx.body_refs) if kind == 'extrude' else None
+                if kind == 'extrude':
+                    solid = extrude_solid(params, ctx, body, cap_frames=caps, side_faces=side_faces, region_solids=body_sources)
+                    if body_sources:
+                        body_sources = {(params['sketch'], token): part for token, part in body_sources.items()}
+                elif kind == 'import_step':
+                    solid = more.MAKERS[kind](body, params, ctx, body_sources=body_sources)
+                else:
+                    solid = ctx.make(kind, params, body)
                 if operation == 'pocket' and params.get('wall'):
                     operation = f'pocket:{float(params["wall"]):g}'     # 壁厚跟着方式走: 镜像、阵列复制的凹槽也一样厚
-                body = combine(body, solid, operation)
+                if side_faces:
+                    frame = ctx.sketches[params['sketch']].frame
+                    created = {(identifier, token): (face, frame) for token, face in side_faces.items()}
+                body = combine(body, solid, operation, history=history, track_tool=bool(created or body_sources),
+                               scope=scope, solid_history=solid_history if ctx.body_refs else None,
+                               independent=operation == 'add' and ctx.has_independent_tools())
                 ctx.tools[identifier] = (solid, operation)
+                refs = tool_references(solid, identifier, body_sources) if operation in ('add', 'new') else {}
+                if refs:
+                    ctx.tool_refs[identifier] = [refs]
+                if caps:
+                    ctx.extrusion_caps[identifier] = caps
                 after, ctx.after_cut = getattr(ctx, 'after_cut', None) or [], None
+                if after:
+                    solid_history.clear()
                 for number, extra in enumerate(after):  # 加料以后还要按顺序切的 (螺柱: 先切牙, 再截回原长): 带牙的工具体积分不准, 先加光柱再切
-                    body = _threads().cut(body, extra, '切螺纹') if number == 0 else combine(body, extra, 'cut')
+                    body = (_threads().cut(body, extra, '切螺纹') if number == 0 else
+                            combine(body, extra, 'cut', history=history))
+            elif kind == 'combine_bodies':
+                body = combine_selected(body, params, ctx.body_refs, history=history, solid_history=solid_history, created=body_sources)
             elif kind == 'fillet':
-                body = apply_blend(body, params, True)
+                body = apply_blend(body, params, True, history=history)
             elif kind == 'chamfer':
-                body = apply_blend(body, params, False)
+                body = apply_blend(body, params, False, history=history)
             elif kind in more.MODIFIERS:
-                ctx.copied = ctx.copied_origins = None
-                body = more.MODIFIERS[kind](body, params, ctx)
-                if ctx.copied:                  # 阵列 / 镜像: 复制出来的这些记成它的工具体, 它自己也能再被阵列、镜像
-                    ctx.tools[identifier] = list(ctx.copied)
-                    ctx.sources[identifier] = list(ctx.copied_origins or ())
+                ctx.pattern = None
+                modify = more.MODIFIERS[kind]
+                body = modify(body, params, ctx, history=history) if kind in BODY_PATTERNS else modify(body, params, ctx)
+                pattern = ctx.pattern
+                if pattern and pattern.made:
+                    ctx.tools[identifier] = pattern.made
+                    ctx.sources[identifier] = pattern.origins
+                    ctx.tool_refs[identifier] = [tool_references(solid, identifier, sources) for (solid, _), sources in
+                                                 zip(pattern.made, pattern.made_sources)]
+                    for sources in pattern.made_sources:
+                        body_sources.update(sources)
             elif kind in more.CURVES:
                 ctx.curves[identifier] = more.CURVES[kind](body, params, ctx, identifier)
                 ctx.display.setdefault(identifier, ctx.curves[identifier])
@@ -169,11 +212,15 @@ def _rebuild(features, upto=None):
             if body is not before and not _is_empty(body):
                 # 归属和 "从哪个特征复制来的" 一起继承: 值是 (特征, 原件)
                 paired = {index: (owner, ctx.origins.get(index)) for index, owner in ctx.owners.items()}
-                paired = _inherit_owners(before, body, paired, (identifier, None), ctx.seen_faces)
-                if kind in more.MODIFIERS and ctx.copied:
-                    _copy_origins(body, paired, (identifier, None), ctx.copied, ctx.sources[identifier], ctx.seen_faces)
+                independent = ((kind in ('extrude', 'import_step') and operation == 'new') or
+                               bool(pattern and pattern.made and all(op == 'new' for _, op in pattern.made)))
+                paired = _inherit_owners(before, body, paired, (identifier, None), ctx.seen_faces, exact=independent)
+                if pattern and pattern.made and any(pattern.origins):
+                    _copy_origins(body, paired, (identifier, None), pattern.made, pattern.origins, ctx.seen_faces)
                 ctx.owners = {index: owner for index, (owner, _) in paired.items()}
                 ctx.origins = {index: origin for index, (_, origin) in paired.items() if origin}
+                ctx.extrusion_sides = _advance_sides(before, body, ctx.extrusion_sides, created, history)
+                ctx.body_refs = track_bodies(before, body, ctx.body_refs, identifier, body_sources, history, solid_history)
             _STEPS.append((keys[index], body, {name: dict(getattr(ctx, name)) for name in _KEPT}, dict(status)))
             _COST[keys[index]] = time.perf_counter() - step_began
         except FeatureError as error:
@@ -242,8 +289,11 @@ def _restore(features, keys, limit):
             continue
         body, tables, status = found
         try:
-            tables['sketches'] = {feature['id']: build_sketch(feature.get('params') or {}, features) for feature in features[:count]
-                                  if feature.get('type') == 'sketch' and status.get(feature['id']) == 'ok'}
+            linked_planes = tables.get('linked_planes', {})
+            tables['sketches'] = {
+                feature['id']: build_sketch(feature.get('params') or {}, features, frame=linked_planes.get(feature['id']))
+                for feature in features[:count] if feature.get('type') == 'sketch' and status.get(feature['id']) == 'ok'
+            }
         except Exception:
             return 0
         _STEPS[:] = [(key, _MISSING, None, None) for key in keys[:count - 1]] + [(keys[count - 1], body, tables, status)]

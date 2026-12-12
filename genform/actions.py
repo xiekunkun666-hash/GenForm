@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""软件里能点的每个功能登记成一条 "动作": 快捷键设置、右键手势轮都从这张表里挑。
+"""软件里能点的每个功能登记成一条 "动作": 快捷键、命令搜索和右键手势轮都从这张表里挑。
 
 动作 id 的写法:
     file.new / file.open …    文件
@@ -23,7 +23,8 @@ def _a(identifier, title, group, icon, key=''):
 _FEATURES = [('extrude', '拉伸凸台/基体', 'extrude', 'E'), ('revolve', '旋转凸台/基体', 'revolve', ''), ('sweep', '扫描', 'sweep', ''),
              ('loft', '放样凸台/基体', 'loft', ''), ('boundary', '边界凸台/基体', 'boundary', ''), ('cut', '拉伸切除', 'cut', ''),
              ('revolve_cut', '旋转切除', 'revolve', ''), ('sweep_cut', '扫描切除', 'sweep', ''), ('loft_cut', '放样切除', 'loft', ''),
-             ('fillet', '圆角', 'fillet', 'F'), ('chamfer', '倒角', 'chamfer', '')]
+             ('fillet', '圆角', 'fillet', 'F'), ('chamfer', '倒角', 'chamfer', ''),
+             ('combine_bodies', '组合实体', 'combine_bodies', '')]
 _TOOLS = [('select', '选择', ''), ('dimension', '智能尺寸', 'D'), ('line', '直线', 'L'), ('centerline', '中心线', ''), ('midline', '中点线', ''),
           ('rect', '边角矩形', 'R'), ('crect', '中心矩形', ''), ('rect3', '3 点边角矩形', ''), ('crect3', '3 点中心矩形', ''),
           ('pgram', '平行四边形', ''), ('ngon', '多边形', ''), ('slot', '直槽口', ''), ('cslot', '中心点直槽口', ''),
@@ -42,13 +43,13 @@ _STYLES = [('shaded_edges', '带边线上色'), ('shaded', '上色'), ('hlr', '�
 def _build():
     rows = [_a('file.new', '新建', '文件', 'new', 'Ctrl+N'), _a('file.open', '打开', '文件', 'open', 'Ctrl+O'),
             _a('file.save', '保存', '文件', 'save', 'Ctrl+S'), _a('file.export', '导出 STEP / STL', '文件', 'export', ''),
-            _a('app.settings', '设置', '文件', 'gear', 'Ctrl+,'),
+            _a('app.settings', '设置', '文件', 'gear', 'Ctrl+,'), _a('app.commands', '命令搜索', '文件', 'search', 'S'),
             _a('edit.undo', '撤销', '编辑', 'undo', 'Ctrl+Z'), _a('edit.redo', '重做', '编辑', 'redo', 'Ctrl+Y'),
             _a('edit.delete', '删除选中的', '编辑', 'cancel', 'Del')]
     rows += [_a(f'cmd:{kind}', title, '特征', icon, key) for kind, title, icon, key in _FEATURES]
     listed = {kind for kind, _, _, _ in _FEATURES}
     rows += [_a(f'cmd:{kind}', spec['title'], '特征', kind, '') for kind, spec in table.SPECS.items() if kind not in listed]
-    rows += [_a('sketch.start', '草图绘制', '草图', 'sketch', 'S'), _a('sketch.finish', '完成草图', '草图', 'finish', ''),
+    rows += [_a('sketch.start', '草图绘制', '草图', 'sketch', 'Shift+S'), _a('sketch.finish', '完成草图', '草图', 'finish', ''),
              _a('sketch.cancel', '放弃草图', '草图', 'cancel', '')]
     rows += [_a(f'tool:{tool}', title, '草图', 'fillet' if tool == 'fillet' else tool, key) for tool, title, key in _TOOLS]
     rows += [_a('sketch.pattern', '线性草图阵列', '草图', 'pattern'), _a('sketch.cpattern', '圆周草图阵列', '草图', 'cpattern'),
@@ -57,9 +58,13 @@ def _build():
              _a('sketch.rapid', '快速草图', '草图', 'rapid')]
     rows += [_a('eval.measure', '测量', '评估', 'measure', 'Ctrl+M'), _a('eval.process', '绑定工艺', '评估', 'process'),
              _a('eval.check', '设计检查', '评估', 'drc', 'F8')]
+    rows += [_a('assembly.insert', '插入零件', '文件', 'plus'), _a('assembly.interference', '干涉检查', '评估', 'clash'),
+              _a('assembly.bom', '物料清单', '评估', 'props'), _a('drawing.part', '选择零件', '文件', 'plus'),
+              _a('drawing.dimension', '智能尺寸', '编辑', 'dimension'), _a('drawing.fit', '整张图纸', '视图', 'fit')]
     rows += [_a('sim.static', '静力分析', '仿真', 'stress'), _a('sim.drag', '风阻估算', '仿真', 'wind'),
              _a('sim.assembly', '装配检查', '仿真', 'assembly')]
     rows += [_a(f'view:{name}', title, '视图', icon, key) for name, title, icon, key in _VIEWS]
+    rows += [_a('view.orient', '视图定向', '视图', 'cube', 'Space')]
     rows += [_a(f'style:{name}', title, '视图', name, '') for name, title in _STYLES]
     rows += [_a('view.section', '剖切视图 开/关', '视图', 'section', ''), _a('view.perspective', '透视图 开/关', '视图', 'perspective', ''),
              _a('view.planes', '主要基准面 显示/隐藏', '视图', 'plane', '')]

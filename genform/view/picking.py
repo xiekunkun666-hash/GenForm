@@ -205,18 +205,19 @@ def pick(camera, x, y, width, height, model):
     return pick_depth(camera, x, y, width, height, model)[0]
 
 
-def pick_depth(camera, x, y, width, height, model):
+def pick_depth(camera, x, y, width, height, model, *, faces_only=False):
     """和 pick 一样, 另外给出那一点沿视线方向离眼睛多远 → (命中或 None, 深度)。草图线拿这个深度比谁在前面。"""
     if not model or not model.get('has_body'):
         return None, np.inf
     origin, direction = camera.ray(x, y, width, height)
     triangle, distance = ray_model(camera, x, y, width, height, model)
-    segment, gap, depth = nearest_segment(camera, x, y, width, height, model['segments'])
-    if segment >= 0 and gap <= EDGE_REACH:
-        # 面的命中距离是沿射线量的, 边的深度是沿视线方向量的: 换成同一种再比
-        face_depth = distance * float(direction @ camera.basis()[0]) if triangle >= 0 else np.inf
-        if depth <= face_depth * (1 + EDGE_DEPTH_SLACK) + 0.05:
-            return ('edge', int(model['segment_edge'][segment])), depth
+    if not faces_only:
+        segment, gap, depth = nearest_segment(camera, x, y, width, height, model['segments'])
+        if segment >= 0 and gap <= EDGE_REACH:
+            # 面的命中距离是沿射线量的, 边的深度是沿视线方向量的: 换成同一种再比
+            face_depth = distance * float(direction @ camera.basis()[0]) if triangle >= 0 else np.inf
+            if depth <= face_depth * (1 + EDGE_DEPTH_SLACK) + 0.05:
+                return ('edge', int(model['segment_edge'][segment])), depth
     if triangle >= 0:
         return ('face', int(model['tri_face'][triangle])), distance * float(direction @ camera.basis()[0])
     return None, np.inf

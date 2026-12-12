@@ -36,6 +36,7 @@ Flickable {
         RibbonSeparator {}
         RibbonBtn { icon: "fillet"; text: qsTr("圆角"); tip: qsTr("圆角：给选中的边倒圆角"); action: "cmd:fillet"; onClicked: app.startCommand("fillet") }
         RibbonBtn { icon: "chamfer"; text: qsTr("倒角"); tip: qsTr("给选中的边倒斜角"); onClicked: app.startCommand("chamfer") }
+        RibbonBtn { objectName: "combineBodiesButton"; icon: "combine_bodies"; text: qsTr("组合实体"); tip: qsTr("对选中的实体做合并、相减或求交"); action: "cmd:combine_bodies"; onClicked: app.startCommand("combine_bodies") }
         RibbonBtn { icon: "rib"; text: qsTr("筋"); tip: qsTr("用一条开口的草图线做加强筋"); onClicked: app.startCommand("rib") }
         RibbonBtn { icon: "draft"; text: qsTr("拔模"); tip: qsTr("把选中的面相对中性面倾斜一个角度"); onClicked: app.startCommand("draft") }
         RibbonBtn { icon: "shell"; text: qsTr("抽壳"); tip: qsTr("掏空成等厚的壳, 选中的面成为开口"); onClicked: app.startCommand("shell") }

@@ -4,9 +4,10 @@ from __future__ import annotations
 from PySide6.QtCore import Property, Slot
 
 from ..sketcher import SketchEditor
-from ..i18n import localized
+from ..i18n import localized, tr
 from .. import features as table, planes
 from .common import HOLE_KINDS
+from .plane_pick import PICK_SKETCH_FACE
 from .signals import changed, sketchChanged
 
 
@@ -32,7 +33,7 @@ class ContextMixin:
             hole = kind in HOLE_KINDS and self._source_sketch(feature) is not None
             if kind == 'sketch':
                 add('edit_sketch', 'sketch', '编辑草图', '进入这个草图接着画')
-                add('sketch_plane', 'plane', '编辑草图平面', '把这个草图换到另一个基准面上')
+                add('sketch_plane', 'plane', '编辑草图平面', '为这个草图重选实体面或基准面')
             else:
                 add('edit', 'edit', '编辑特征', '改这个特征的参数')
                 if self._source_sketch(feature) is not None and not hole:
@@ -84,8 +85,7 @@ class ContextMixin:
         if self._sketch is not None or self._find(identifier) is None:
             return []
         rows = [{'id': 'rename', 'icon': 'edit', 'title': '重命名'}]
-        rows += [{'id': row['id'], 'icon': row['icon'], 'title': row['title']} for row in self._context_items(identifier)
-                 if row['id'] != 'sketch_plane']
+        rows += [{'id': row['id'], 'icon': row['icon'], 'title': row['title']} for row in self._context_items(identifier)]
         rows[1]['line'] = True
         rows.append({'id': 'isolate', 'icon': 'isolate', 'title': '孤立', 'line': True})
         if self._isolated is not None:
@@ -109,7 +109,7 @@ class ContextMixin:
             add('material', 'material', '编辑材质')
             if self._isolated is not None:
                 add('isolate_exit', 'eye', '退出孤立', True)
-            if self._hidden_keys or self._hidden_ids:
+            if self._hidden_keys or self._hidden_ids or self._hidden_bodies:
                 add('show_all', 'eye', '显示所有隐藏的', self._isolated is None)
             if any(row.get('expandable') for row in self.tree):
                 add('expand_all', 'tree_expand', '全部展开', True)
@@ -125,6 +125,16 @@ class ContextMixin:
         elif kind == 'origin':
             on = not self._view['hideAll'] and 'origin' not in self._off
             add('origin', 'eye_off' if on else 'eye', '隐藏原点' if on else '显示原点')
+        elif kind == 'body' and self._form is None and self._plane_pick is None:
+            body = next((body for body in self.session.model.get('bodies', ()) if body['id'] == identifier), None)
+            if body is not None:
+                hidden = self._body_hidden(body)
+                add('toggle', 'eye' if hidden else 'eye_off', '显示实体' if hidden else '隐藏实体')
+                if not hidden:
+                    add('zoom', 'zoom_sel', '放大所选范围')
+                add('isolate', 'isolate', '孤立')
+                if self._isolated is not None:
+                    add('isolate_exit', 'eye', '退出孤立')
         return rows
 
     @Slot(str, str, str)
@@ -132,6 +142,8 @@ class ContextMixin:
         """treeMenu 里点了一项 (编辑材质由界面自己弹材质列表)。"""
         if kind == 'plane':
             self.planeAction(identifier, action)
+        elif kind == 'body' and action != 'isolate_exit':
+            self._body_action(identifier, action)
         elif action == 'fit':
             self.viewAction('fit')
         elif action == 'appearance':
@@ -140,7 +152,7 @@ class ContextMixin:
             self.toggleShow('isolate_exit')
         elif action == 'show_all':
             self._exit_isolate()
-            self._hidden_keys, self._hidden_ids = set(), set()
+            self._hidden_keys, self._hidden_ids, self._hidden_bodies = set(), set(), set()
             self._apply_view()
             self.changed.emit()
         elif action == 'origin':
@@ -158,17 +170,22 @@ class ContextMixin:
         if not self._is_line_feature(feature) and not any(face.get('feature') == identifier for face in faces):
             self.notice.emit('孤立：这个特征现在没有留在实体上的面，没有可以单独显示的东西')
             return
-        if self._isolated is None:
-            self._isolated = {'keys': set(self._hidden_keys), 'ids': set(self._hidden_ids)}
-        self._isolated['name'] = feature['name']
+        self._remember_isolation(feature['name'])
+        self._hidden_bodies = set()
         self._hidden_keys = {self._face_key(face) for face in faces if face.get('feature') != identifier}
         self._hidden_ids = {other['id'] for other in self.session.document.features
                             if other['id'] != identifier and self._is_line_feature(other)}
         self.notice.emit(f'已孤立“{feature["name"]}”：只显示它。点视图上方的“退出孤立”回到原来的样子')
 
+    def _remember_isolation(self, name):
+        if self._isolated is None:
+            self._isolated = {'keys': set(self._hidden_keys), 'ids': set(self._hidden_ids), 'bodies': set(self._hidden_bodies)}
+        self._isolated['name'] = name
+
     def _exit_isolate(self):
         if self._isolated is not None:
             self._hidden_keys, self._hidden_ids = self._isolated['keys'], self._isolated['ids']
+            self._hidden_bodies = self._isolated['bodies']
             self._isolated = None
 
     @Property(str, notify=changed)
@@ -191,7 +208,7 @@ class ContextMixin:
     @localized
     def featureContext(self, identifier):
         """设计树里点一个特征弹出来的按钮。"""
-        if self._sketch is not None or self._picking_plane or self._form is not None:
+        if self._sketch is not None or self._picking_plane or self._plane_pick is not None or self._form is not None:
             return []
         return self._context_items(identifier)
 
@@ -220,21 +237,50 @@ class ContextMixin:
     @Slot(str, result='QVariantList')
     @localized
     def planeChoices(self, identifier):
-        """这个草图可以换到哪些基准面上: 三个主要基准面 + 排在它前面的基准面特征。"""
+        """列出重选实体面、三个主要基准面和此前的基准面特征。"""
         feature = self._find(identifier)
-        if feature is None:
+        if feature is None or feature['type'] != 'sketch':
             return []
-        now = feature['params'].get('plane', 'XY')
+        params = feature['params']
+        now = params.get('plane', 'XY') if params.get('face_ref') is None else None
         rows = [{'id': name, 'title': planes.NAMES[name], 'icon': 'plane', 'checked': now == name} for name in ('XZ', 'XY', 'YZ')]
         before = self.session.document.features[:self.session.document.features.index(feature)]
         rows += [{'id': other['id'], 'title': other['name'], 'icon': 'plane', 'checked': now == other['id']}
                  for other in before if other['type'] == 'plane']
+        if self._kind == 'part' and before:
+            rows.insert(0, {'id': PICK_SKETCH_FACE, 'title': '在模型上选面…', 'icon': 'select_other'})
         return rows
 
     @Slot(str, str)
     def setSketchPlane(self, identifier, plane):
-        if self._leave_modes():
-            self._run('edit_feature', {'id': identifier, 'params': {'plane': plane}})
+        feature = self._find(identifier)
+        if feature is None or feature['type'] != 'sketch' or not self._leave_modes():
+            return
+        if plane == PICK_SKETCH_FACE:
+            self._begin_plane_reselect(identifier)
+            return
+        if not any(row['id'] == plane for row in self.planeChoices(identifier)):
+            return
+        params = {'plane': plane}
+        if feature['params'].get('face_ref') is not None:
+            params.update(face_ref=None, offset=0.0)
+        self._run('edit_feature', {'id': identifier, 'params': params})
+
+    def _sketch_plane(self, sketch):
+        """草图实际所在的坐标系，包含重算后的关联面位置和偏移。"""
+        identifier, params = sketch['id'], sketch['params']
+        resolved = self.session.model.get('sketch_planes', {}).get(identifier)
+        if resolved is not None:
+            return resolved
+        if params.get('face_ref') is not None:
+            status = self.session.model.get('status', {}).get(identifier, '')
+            if status.startswith('error: '):
+                raise ValueError(status[7:])
+            document = self.session.document
+            if document.upto is not None and document.index(identifier) >= document.upto:
+                raise ValueError('这个草图在回退线之后。请先把回退线移到它后面')
+            raise ValueError('关联草图还未算出。请恢复上游特征，或用“编辑草图平面”重选')
+        return table.plane_frame(params.get('plane', 'XY'), self.session.document.features, float(params.get('offset') or 0.0))
 
     def _feature_frame(self, feature):
         """特征的草图平面 (基准面名, 或基准面特征算出来的坐标系); 没有草图的特征是 None。"""
@@ -243,8 +289,10 @@ class ContextMixin:
             return None
         ref = sketch['params'].get('plane', 'XY')
         try:
-            return ref if ref in planes.PLANES else table.plane_frame(ref, self.session.document.features)
-        except (ValueError, KeyError):
+            if sketch['params'].get('face_ref') is None and isinstance(ref, str) and ref in planes.PLANES:
+                return ref
+            return self._sketch_plane(sketch)
+        except (ValueError, KeyError, TypeError):
             return None
 
     def _feature_bounds(self, feature):
@@ -319,7 +367,11 @@ class ContextMixin:
         elif action in ('toggle', 'hide_solid') and scene is not None and scene['kind'] in ('face', 'edge'):
             touched = self._scene_faces(scene)
             if action == 'hide_solid':
-                self._set_faces_hidden(self._solid_faces(touched), True)
+                bodies = self._bodies_at(touched)
+                if bodies:
+                    self._hidden_bodies.update(body['id'] for body in bodies)
+                else:
+                    self._set_faces_hidden(self._solid_faces(touched), True)
             else:
                 self._set_faces_hidden([index for face_id in touched for index in self._part_faces(face_id)], True)
             self.notice.emit('已隐藏。要显示回来：视图上方“隐藏/显示项目”里点“显示隐藏的实体”，或在设计树里点做出它的特征再点“显示”')
@@ -389,7 +441,7 @@ class ContextMixin:
         """换成选这个面 (选择其他 / 选择背面), 小工具条跟着换成它的。"""
         faces = {face['id']: face for face in self.session.model.get('faces', ())}
         owner = faces.get(number, {}).get('feature')
-        self.session.selection.update(faces=[number], edges=[], plane=None, feature=owner)
+        self.session.selection.update(faces=[number], edges=[], plane=None, feature=owner, body=None)
         self._context = {'kind': 'face', 'id': number, 'feature': owner, 'faces': along}
         self._push_selection()
         self.contextRequested.emit(*self.viewport.click_at)
@@ -399,17 +451,22 @@ class ContextMixin:
     def sketchTitle(self):
         if self._sketch is None:
             return ''
+        if self._sketch.face_ref is not None:
+            link = '关联端面' if 'cap' in self._sketch.face_ref else '关联侧面'
+            return f'{self._sketch.name} · {tr(link)} ({self._plane_name(self._sketch.face_ref["feature"])})'
         return f'{self._sketch.name} · {self._plane_name(self._sketch.plane_ref or self._sketch.plane)}'
 
     def _plane_name(self, ref):
+        if isinstance(ref, dict):
+            return tr('固定平面')
         if ref in planes.NAMES:
             return planes.NAMES[ref]
         return next((feature['name'] for feature in self.session.document.features if feature['id'] == ref), str(ref))
 
-    def _sketch_editor(self, ref, **more):
-        """在基准面 ref (XY / XZ / YZ 或基准面特征的 id) 上的草图编辑器。"""
-        if ref in planes.PLANES:
-            return SketchEditor(plane=ref, **more)
+    def _sketch_editor(self, ref, *, face_ref=None, **more):
+        """在基准面或已算出的关联面上打开草图编辑器。"""
+        if face_ref is not None or (isinstance(ref, str) and ref in planes.PLANES):
+            return SketchEditor(plane=ref, face_ref=face_ref, **more)
         editor = SketchEditor(plane=table.plane_frame(ref, self.session.document.features), **more)
         editor.plane_ref = ref
         return editor

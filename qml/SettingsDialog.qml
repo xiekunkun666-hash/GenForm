@@ -143,6 +143,28 @@ Popup {
                 }
             }
             Note { width: parent.width - 40; text: qsTr("点了立刻生效。特征的名字（拉伸1、草图2…）是零件里存着的，不跟着换；内核报的出错原因目前只有中文。") }
+            Text { topPadding: 8; text: qsTr("三维鼠标操作"); color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize; font.bold: true }
+            Row {
+                spacing: 8
+                Repeater {
+                    model: [{ id: "solidworks", title: "GenForm / SOLIDWORKS" }, { id: "fusion", title: "Autodesk Fusion" }]
+                    delegate: Rectangle {
+                        required property var modelData
+                        objectName: "navigationPreset_" + modelData.id
+                        readonly property bool on: app.navigationPreset === modelData.id
+                        width: 178; height: 36; radius: 8
+                        color: on ? Theme.cAccentSoft : (navigationArea.containsMouse ? Theme.cBgHover : Theme.cBgWorkspace)
+                        border.width: 1; border.color: on ? Theme.cAccent : Theme.cDivider
+                        Text { anchors.centerIn: parent; text: modelData.title; color: parent.on ? Theme.cAccent : Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize; font.bold: parent.on }
+                        MouseArea { id: navigationArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.setNavigationPreset(modelData.id) }
+                    }
+                }
+            }
+            Note {
+                width: parent.width - 40
+                text: app.navigationPreset === "fusion" ? qsTr("中键拖动平移，Shift + 中键拖动旋转。滚轮缩放，双击中键适应全图。")
+                                                        : qsTr("中键拖动旋转，Ctrl 或 Shift + 中键拖动平移。滚轮缩放，双击中键适应全图。")
+            }
         }
 
         // ================= 快捷键 =================

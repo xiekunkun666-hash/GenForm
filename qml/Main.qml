@@ -36,12 +36,18 @@ ApplicationWindow {
     ]
     readonly property string vtolTitle: vtolStudies.find(item => item.key === vtolAnalysis.study)?.title ?? ""
 
+    function closeSelectionTools() {
+        const sceneOpen = sceneBar.visible
+        sceneBar.close()
+        return leftPanel.closeSelectionTools() || sceneOpen
+    }
 
     // ---- 快捷键: 每个功能的键在 "设置" 里改 (app.shortcuts); 只有取消和确认是固定的 ----
     Shortcut {
         sequence: "Escape"
-        enabled: !settingsDialog.opened
+        enabled: !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
         onActivated: {
+            if (root.closeSelectionTools()) return
             if (vtolAnalysis.playback.active) vtolAnalysis.closePlayback()
             else if (root.vtolOpen) vtolAnalysis.closeStudy()
             else app.escape()
@@ -51,7 +57,15 @@ ApplicationWindow {
         target: vtolAnalysis
         function onStudyChanged() { if (vtolAnalysis.study.length > 0) root.showVtolResults = true }
     }
-    Shortcut { sequences: ["Return", "Enter"]; enabled: !root.typing && app.sketchActive && !settingsDialog.opened; onActivated: app.enterKey() }
+    Shortcut {
+        sequences: ["Return", "Enter"]
+        enabled: !root.typing && (app.sketchActive || app.planePickState.canApply || (featureForm.visible && featureForm.form.accept !== ""))
+                 && !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
+        onActivated: {
+            if (app.sketchActive || app.planePickState.canApply) app.enterKey()
+            else featureForm.accept()
+        }
+    }
     Item {
         Repeater {
             model: app.shortcuts
@@ -60,9 +74,13 @@ ApplicationWindow {
                 Shortcut {
                     sequence: modelData.key
                     // 正在输入框里打字: 单个字母、Delete 让给输入框; 带 Ctrl 的照常
-                    enabled: !settingsDialog.opened && (!root.typing || modelData.key.indexOf("Ctrl+") >= 0)
-                             && (!app.startPage || modelData.id === "file.new" || modelData.id === "file.open" || modelData.id === "app.settings")
-                    onActivated: app.runAction(modelData.id)
+                    enabled: !settingsDialog.visible && !commandPalette.visible && (!root.typing || modelData.key.indexOf("Ctrl+") >= 0)
+                             && (!app.startPage || modelData.id === "file.new" || modelData.id === "file.open"
+                                 || modelData.id === "app.settings" || modelData.id === "app.commands")
+                    onActivated: {
+                        root.closeSelectionTools()
+                        app.runAction(modelData.id)
+                    }
                 }
             }
         }
@@ -75,6 +93,14 @@ ApplicationWindow {
             else if (which === "save") saveDialog.open()
             else if (which === "export") exportDialog.open()
             else if (which === "settings") settingsDialog.open()
+            else if (which === "part") partDialog.open()
+            else if (which === "bom") bomDialog.open()
+            else if (which === "orient" && viewport.visible && !app.startPage) viewBar.toggleOrientation()
+            else if (which === "commands" && !settingsDialog.visible && !newDialog.visible && !openDialog.visible
+                     && !saveDialog.visible && !exportDialog.visible && !partDialog.visible && !bomDialog.visible) {
+                viewBar.closeOrientation()
+                commandPalette.open()
+            }
         }
         function onAppearanceRequested() { viewBar.openAppearance() }
         function onContextRequested(x, y) {
@@ -91,6 +117,7 @@ ApplicationWindow {
     }
     SettingsDialog { id: settingsDialog }
     NewDialog { id: newDialog }
+    CommandPalette { id: commandPalette }
 
     // 文件拖进窗口: 打开装配体 / 工程图 / 零件, 装配体里拖零件 = 插入零部件 (app.dropFiles 按扩展名分)
     DropArea {
@@ -238,7 +265,7 @@ ApplicationWindow {
                 x: 12; y: 6; height: 54
                 visible: app.tab === "assembly"
                 spacing: 1
-                RibbonBtn { icon: "plus"; text: qsTr("插入零件"); tip: qsTr("多选 .gform / STEP / STL 文件，批量添加到装配体，也可直接拖入窗口"); onClicked: partDialog.open() }
+                RibbonBtn { icon: "plus"; text: qsTr("插入零件"); tip: qsTr("多选 .gform / STEP / STL 文件，批量添加到装配体，也可直接拖入窗口"); action: "assembly.insert"; onClicked: app.runAction(action) }
                 RibbonBtn {
                     icon: "screw"; text: qsTr("标准件")
                     tip: qsTr("插入标准件：深沟球轴承、HK 滚针、圆柱销、内六角螺丝、螺母、垫圈、六角铜柱、挡圈、钢球 — 选规格就按国标尺寸生成零件（绑好“标准件”工艺），文件放在装配体旁边的 standard/ 文件夹")
@@ -259,7 +286,7 @@ ApplicationWindow {
                 spacing: 1
                 RibbonBtn { icon: "measure"; text: qsTr("测量"); tip: qsTr("测量：点一个零部件看它的长宽高、体积、表面积；点两个看它们之间最短的距离和 ΔX ΔY ΔZ（视图里连一条线）"); action: "eval.measure"; active: app.measuring; onClicked: app.toggleMeasure() }
                 RibbonSeparator {}
-                RibbonBtn { icon: "clash"; text: qsTr("干涉检查"); tip: qsTr("干涉检查：零件两两求重叠，有重叠的标出来"); onClicked: sim.runInterference() }
+                RibbonBtn { icon: "clash"; text: qsTr("干涉检查"); tip: qsTr("干涉检查：零件两两求重叠，有重叠的标出来"); action: "assembly.interference"; onClicked: app.runAction(action) }
                 RibbonBtn { icon: "order"; text: qsTr("装配顺序"); tip: qsTr("装配顺序检查：自己找一个能装的顺序（按拆卸倒推），装不进去的零件标出挡路的件"); onClicked: sim.runSequence() }
                 RibbonBtn { icon: "thread"; text: qsTr("螺纹检查"); tip: qsTr("螺纹检查：螺丝和螺纹孔自动配对，查拧进去够不够长（铝 1.5d、钢 1d）、螺丝尖会不会顶到孔底、两边的螺纹相位对不对得上"); onClicked: sim.runFasteners() }
                 RibbonBtn { icon: "check"; text: qsTr("对齐螺纹"); tip: qsTr("对齐螺纹相位：按螺纹检查算出来的相位改螺纹孔特征，螺丝和孔的牙正好咬上（不用手算 360×Δz/螺距）"); onClicked: sim.alignThreads() }
@@ -267,7 +294,7 @@ ApplicationWindow {
                 RibbonSeparator {}
                 RibbonBtn { icon: "drc"; text: app.checkBusy ? qsTr("检查中…") : qsTr("设计检查"); tip: qsTr("装配体的设计检查：零件之间有没有压进去（干涉）、间隙是不是太小、有没有悬空没装在任何东西上的零件、零件绑没绑工艺，再按标准件 / 外购件 / 非标件汇总物料清单和成本；有问题的零件标红，结果在底部的日志窗口"); active: app.checkOpen; enabled: !app.checkBusy; onClicked: app.runCheck() }
                 RibbonSeparator {}
-                RibbonBtn { icon: "props"; text: qsTr("物料清单"); tip: qsTr("物料清单（BOM）：每种零件几件、标准件还是非标件、规格、工艺、材质、估算单价，存成 CSV（Excel 能直接打开）"); onClicked: bomDialog.open() }
+                RibbonBtn { icon: "props"; text: qsTr("物料清单"); tip: qsTr("物料清单（BOM）：每种零件几件、标准件还是非标件、规格、工艺、材质、估算单价，存成 CSV（Excel 能直接打开）"); action: "assembly.bom"; onClicked: app.runAction(action) }
                 RibbonBtn { icon: "rules"; text: qsTr("设计规则"); tip: qsTr("设计规则：公差、件与件最小间隙…（在设置里）；实时检查和设计检查都按它查"); onClicked: settingsDialog.openPage("rules") }
             }
 
@@ -278,10 +305,10 @@ ApplicationWindow {
                 spacing: 1
                 RibbonBtn { icon: "open"; text: qsTr("选择零件"); tip: qsTr("选择零件：这张图纸画哪个零件（.gform 或 .step 文件）"); onClicked: partDialog.open() }
                 RibbonSeparator {}
-                RibbonBtn { icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点两个点（线的端点、圆心），再点一下放下——上下拉出去是水平尺寸，左右拉出去是竖直尺寸；点一个圆 = 标直径"); active: drawing.state.tool === "dimension"; onClicked: drawing.useTool("dimension") }
+                RibbonBtn { icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点两个点（线的端点、圆心），再点一下放下——上下拉出去是水平尺寸，左右拉出去是竖直尺寸；点一个圆 = 标直径"); active: drawing.state.tool === "dimension"; action: "drawing.dimension"; onClicked: app.runAction(action) }
                 RibbonBtn { icon: "trash"; text: qsTr("删除尺寸"); tip: qsTr("删除选中的那个尺寸（先点一下它的数字；按 Delete 也行）"); enabled: drawing.state.selected; onClicked: drawing.deleteSelected() }
                 RibbonSeparator {}
-                RibbonBtn { icon: "fit"; text: qsTr("整张图纸"); tip: qsTr("把整张图纸放满窗口"); onClicked: drawing.fit() }
+                RibbonBtn { icon: "fit"; text: qsTr("整张图纸"); tip: qsTr("把整张图纸放满窗口"); action: "drawing.fit"; onClicked: app.runAction(action) }
                 RibbonSeparator {}
                 RibbonBtn { icon: "export"; text: qsTr("导出"); tip: qsTr("导出：PDF / DXF / SVG / PNG"); onClicked: app.runAction("file.export") }
                 RibbonBtn { icon: "cube"; text: qsTr("回到零件"); tip: qsTr("回到零件：离开工程图，继续改现在打开的零件"); onClicked: app.backToPart() }
@@ -400,23 +427,49 @@ ApplicationWindow {
                     anchors.top: parent.top; anchors.topMargin: 58
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: app.hint !== ""
-                    width: hintText.implicitWidth + 28; height: 30; radius: 15
+                    width: hintRow.implicitWidth + 28; height: 30; radius: 15
                     color: Qt.rgba(Theme.cBg.r, Theme.cBg.g, Theme.cBg.b, 0.90)
                     border.width: 1; border.color: Theme.cAccentLine
-                    Text {
-                        id: hintText
+                    Row {
+                        id: hintRow
                         anchors.centerIn: parent
-                        text: app.hint
-                        color: Theme.cText
-                        font.family: Theme.font; font.pixelSize: Theme.smallSize
+                        spacing: 3
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: app.hint
+                            color: Theme.cText
+                            font.family: Theme.font; font.pixelSize: Theme.smallSize
+                        }
+                        IconBtn {
+                            objectName: "applySketchPlane"
+                            visible: app.planePickState.active
+                            enabled: app.planePickState.canApply
+                            width: 28; height: 28; icon: "finish"; tint: Theme.cGood
+                            tip: qsTr("应用草图平面")
+                            onClicked: app.acceptSketchPlane()
+                        }
+                        IconBtn {
+                            visible: app.planePickState.active
+                            width: 28; height: 28; icon: "cancel"; tint: Theme.cBad
+                            tip: qsTr("取消换面")
+                            onClicked: app.cancelSketchPlane()
+                        }
                     }
                 }
 
                 // 视图上方正中的一排小按钮: 取景、剖切、视图定向、显示样式、显示哪些东西、外观、布景
                 ViewBar {
                     id: viewBar
+                    objectName: "viewBar"
                     anchors.top: parent.top; anchors.topMargin: 10
                     anchors.horizontalCenter: parent.horizontalCenter
+                    view: viewport
+                }
+
+                ViewCube {
+                    visible: viewport.visible && !app.startPage
+                    anchors.top: viewBar.bottom; anchors.topMargin: 6
+                    anchors.right: parent.right; anchors.rightMargin: 10
                     view: viewport
                 }
 
@@ -424,11 +477,18 @@ ApplicationWindow {
                 MenuList {
                     id: viewMenu
                     property string target: ""
+                    property bool choosingPlane: false
                     itemWidth: 196
                     onPicked: (id) => {
-                        if (target.startsWith("part:")) sim.partAction(parseInt(target.slice(5)), id)       // 装配体的零部件
+                        if (choosingPlane) app.setSketchPlane(target, id)
+                        else if (target.startsWith("part:")) sim.partAction(parseInt(target.slice(5)), id)       // 装配体的零部件
                         else if (target === "") app.treeAction("root", "", id)
                         else if (id === "rename") { viewRename.target = target; viewRename.x = viewMenu.x; viewRename.y = viewMenu.y; viewRename.open() }
+                        else if (id === "sketch_plane") {
+                            choosingPlane = true
+                            items = app.planeChoices(target)
+                            open()
+                        }
                         else if (id === "delete") app.deleteFeature(target)
                         else app.contextAction(target, id)
                     }
@@ -460,6 +520,7 @@ ApplicationWindow {
                                     : identifier !== "" ? app.featureMenu(identifier) : app.treeMenu("root", "")
                         if (items.length === 0) return
                         viewMenu.target = identifier
+                        viewMenu.choosingPlane = false
                         viewMenu.items = items
                         viewMenu.x = Math.min(x, viewArea.width - viewMenu.itemWidth - 12)
                         viewMenu.y = Math.min(y, Math.max(0, viewArea.height - 40 - items.length * 32))
@@ -547,7 +608,7 @@ ApplicationWindow {
                 }
 
                 // 在视图里点中面 / 边 / 草图线弹出来的小工具条
-                ContextBar { id: sceneBar }
+                ContextBar { id: sceneBar; objectName: "sceneContextBar" }
 
                 // 确认角 (草图里才有): ✓ 保存并退出草图, ✕ 放弃这次画的
                 Column {
@@ -586,6 +647,7 @@ ApplicationWindow {
 
                 // 参数面板: 浮在视图左上角
                 FormPanel {
+                    id: featureForm
                     anchors.left: parent.left; anchors.leftMargin: 12
                     anchors.top: parent.top; anchors.topMargin: app.sketchActive ? 40 : 12
                     width: 300

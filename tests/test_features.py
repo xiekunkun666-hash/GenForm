@@ -335,8 +335,10 @@ class TableTests(unittest.TestCase):
             self.assertTrue(kind in kernel.MAKERS or kind in kernel.MODIFIERS or kind in kernel.CURVES or kind in kernel.REFERENCES, kind)
             form = forms.new_form(kind, session)
             self.assertEqual(form['title'], spec['title'])
-            self.assertEqual({f['key'] for f in form['fields'] if f['type'] != 'info'},
-                             {f['key'] for f in spec['fields'] if f['kind'] not in ('edges', 'faces')}, kind)
+            expected = {field['key'] for field in spec['fields'] if field['kind'] not in ('edges', 'faces')}
+            if kind in features.BODY_PATTERNS:
+                expected.add('pattern_objects')
+            self.assertEqual({field['key'] for field in form['fields'] if field['type'] != 'info'}, expected, kind)
         self.assertEqual(forms.new_form('revolve_cut', session)['title'], '旋转切除')
 
     def test_form_round_trip_creates_and_edits(self):

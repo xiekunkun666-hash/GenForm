@@ -103,12 +103,14 @@ def _piece(prim, start, end):
             'a0': math.degrees(base + start / prim[2]), 'a1': math.degrees(base + end / prim[2])}
 
 
-def trim(shapes, index, point):
+def trim(shapes, index, point, *, lineage=None):
     """剪掉 shapes[index] 上 point 所在的那一段 (到它和别的线的交点为止; 没有交点就整条删掉) → 新的图形列表。"""
     shapes = copy.deepcopy(list(shapes))
     pieces = explode(shapes[index])
     if len(pieces) > 1:
         shapes[index:index + 1] = pieces
+        if lineage is not None:
+            lineage[index:index + 1] = [None] * len(pieces)
         index += min(range(len(pieces)), key=lambda k: nearest(pieces[k], point)[0])
     target = shapes[index]
     if target['type'] not in ('line', 'arc', 'circle'):
@@ -129,10 +131,14 @@ def trim(shapes, index, point):
     if prim[0] == 'circle':
         if len(cuts) < 2:
             del shapes[index]
+            if lineage is not None:
+                del lineage[index]
             return shapes
         lower = max((cut for cut in cuts if cut <= click), default=cuts[-1] - total)
         upper = min((cut for cut in cuts if cut > click), default=cuts[0] + total)
         shapes[index] = _piece(prim, upper, lower + total)
+        if lineage is not None:
+            lineage[index] = None
         return shapes
     lower = max((cut for cut in cuts if cut <= click), default=0.0)
     upper = min((cut for cut in cuts if cut > click), default=total)
@@ -142,6 +148,10 @@ def trim(shapes, index, point):
     if upper < total:
         kept.append(_piece(prim, upper, total))
     shapes[index:index + 1] = kept
+    if lineage is not None and len(kept) != 1:
+        lineage[index:index + 1] = [None] * len(kept)
+    if len(kept) == 1 and target.get('construction'):
+        kept[0]['construction'] = True
     return shapes
 
 
@@ -160,19 +170,22 @@ def corner_near(shapes, point, tolerance):
     return best
 
 
-def fillet(shapes, point, radius, tolerance):
+def fillet(shapes, point, radius, tolerance, *, lineage=None):
     """把 point 附近两条直线相交的尖角倒成半径 radius 的圆弧 → 新的图形列表。"""
     if radius <= 0:
         raise ValueError('圆角半径必须是正数')
     corner = corner_near(shapes, point, tolerance)
     if corner is None:
         raise ValueError('点在两条直线相交的尖角上')
-    result = []
-    for shape in copy.deepcopy(list(shapes)):      # 这个角所在的矩形 / 多边形先拆成一条条线
+    result, origins = [], []
+    for index, shape in enumerate(copy.deepcopy(list(shapes))):
         if shape['type'] in ('rect', 'polygon', 'ngon') and any(dist(v, corner) <= JOIN for v in vertices(shape)):
-            result += explode(shape)
+            pieces = explode(shape)
+            result += pieces
+            origins.extend([None] * len(pieces))
         else:
             result.append(shape)
+            origins.append(index)
     meeting = []                                    # (线的序号, 它在角上的是哪一头)
     for index, shape in enumerate(result):
         if shape['type'] == 'line':
@@ -204,6 +217,8 @@ def fillet(shapes, point, radius, tolerance):
         first, second = second, first
     result.append({'type': 'arc', 'cx': centre[0], 'cy': centre[1], 'r': radius,
                    'a0': math.degrees(first), 'a1': math.degrees(second)})
+    if lineage is not None:
+        lineage[:] = origins + [None]
     return result
 
 

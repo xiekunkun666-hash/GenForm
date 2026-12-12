@@ -29,7 +29,7 @@ The project is currently under development. The desktop window uses native Win32
 | Category | Current Capabilities |
 | --- | --- |
 | 2D sketching | Lines, centerlines, rectangles, polygons, circles, arcs, ellipses, straight slots, arc slots, splines, equation-driven curves, points, and text |
-| Sketch editing | Snapping, box selection, dragging, trimming, extending, fillets, offsets, mirroring, moving, linear and circular patterns, dimension editing, and sketch repair |
+| Sketch editing | Snapping, box selection, dragging, driving dimensions, geometric constraints, trimming, extending, fillets, offsets, mirroring, moving, linear and circular patterns, and sketch repair |
 | Solid modeling | Extrudes, revolves, sweeps, lofts, boundary bosses, and their corresponding additive and cut operations |
 | Feature modifications | Fillets, chamfers, holes, advanced holes, studs, physical threads, ribs, drafts, shells, wraps, and split lines |
 | Patterns and mirrors | Linear, circular, curve-driven, sketch-driven, table-driven, fill, and variable patterns, plus mirrors |
@@ -38,7 +38,7 @@ The project is currently under development. The desktop window uses native Win32
 | 3D view | Face and edge picking, standard views, panning, rotation, zooming, display styles, sections, perspective, appearance, and materials |
 | Files and automation | `.gform` documents, STEP/STL export, view screenshots, a local TCP interface, and MCP tool calls |
 
-Some features use simplified implementations. For example, sketch geometric relations are not solved continuously, and boundary bosses currently handle profiles in only one direction. Read [Current Limitations](#current-limitations) before use.
+Some features use simplified implementations. For example, boundary bosses currently handle profiles in only one direction. Read [Current Limitations](#current-limitations) before use.
 
 ## Requirements and Installation
 
@@ -120,14 +120,30 @@ The following example creates a rectangular base with a circular through-hole:
 2. Click "Sketch", or select the rectangle tool directly to enter sketch editing.
 3. Draw a rectangle and use "Smart Dimension" to set its width and height, for example `60 × 40 mm`.
 4. Click "Finish Sketch", select "Extruded Boss/Base", enter `12 mm`, and confirm. You can also select extrude directly while editing a sketch; the software saves the sketch before opening the parameter panel.
-5. Create another sketch on the XY reference plane, draw a circle with a radius of `8 mm`, and finish the sketch.
-6. Select "Extruded Cut" and cut `12 mm` in the direction entering the solid. The default XY normal is +Z, so a cut along +Z from a sketch on the bottom passes through this base.
+5. Select the top face of the base, click "Sketch", draw a circle with a radius of `8 mm`, and finish the sketch.
+6. Select "Extruded Cut" and confirm. A cut from a linked face defaults to "Through all" in the direction into the solid.
 7. Select the edges to modify and add fillets or chamfers.
 8. Save as `.gform`; export STEP or STL when sending the model to another CAD application or slicing software.
 
 Double-click an existing sketch feature to edit it again. Changing feature parameters recomputes the model in history order. Features with errors are marked red in the design tree with an explanation; you can change their parameters or undo.
 
+In a sketch, press `D`, pick a line, rectangle edge, circle, or two endpoints, and click empty space to place the dimension and enter its value. Double-click the annotation to edit it again. Driving dimensions are kept while dragging. Reference values appear in parentheses and can be switched to driving in the PropertyManager. Line chains keep shared endpoints together; with horizontal/vertical snapping enabled, new horizontal or vertical lines also keep their direction. Ctrl-click objects or endpoints to add a geometric relation in the PropertyManager. Select a relation badge and press `Delete` to remove it.
+
+A sketch on a supported extrusion face shows "Linked End Face" or "Linked Side Face" in its title. Changing the base thickness moves a sketch on the top face. Changing the width moves a side-face sketch along with the holes or bosses built from it.
+
+To change the support, right-click the sketch and choose **Edit Sketch Plane → Select Face from Model…**. The viewport shows the solid as it was before the sketch, so later bosses cannot hide its faces. Click a flat face and press Enter or click ✓ to apply; press `Esc` to cancel. Use the same menu if the original face is missing, split, or merged. You can also select a datum plane directly, or use an unsupported flat face as a fixed plane.
+
 Only **closed profiles** in a sketch participate in extrusion. Inner closed profiles are treated as holes. Open lines and construction lines can remain as references but do not generate extruded solids. "Discard Sketch" does not write the current edits to the document history.
+
+In a multi-body part, choose **Extruded Boss/Base → Operation → New Body** to keep touching or overlapping solids separate. **Merge Result** joins the extrusion to the bodies it contacts. Select, hide, or isolate individual bodies in the design tree under **Solid Bodies**.
+
+Choose **Extruded Cut → Feature Scope → Selected Bodies** to cut only the bodies you select in the viewport, tree, or panel. **All Intersected Bodies** is the default. When editing a cut, body picking uses the model as it was before that feature. If an upstream change merges, splits, or removes a referenced body, reselect it in the panel. For automation, pass references from `list_bodies` to `extrude.body_scope`.
+
+Use **Features → Combine Bodies** (or search for “Combine Bodies” with `S`) to operate directly on existing bodies. Pick a target, then one or more tool bodies. **Join** fuses the selected bodies into one, **Cut** subtracts the tools from the target, and **Intersect** keeps the volume shared by all selected bodies. **Keep Tools** retains the original tools. Unselected bodies are left alone. Double-click the feature in the tree to edit it; turn off **Preview Result** to see the original bodies clearly. For automation, pass references from `list_bodies` as `target` and `tools` in `combine_bodies`.
+
+To copy a whole body with its holes and fillets, choose **Solid Bodies** under **Object Type** in a linear pattern, circular pattern, mirror, or another supported pattern. Pick bodies in the viewport, tree, or panel. Copies remain separate bodies. **Features** instead copies selected features. Select a body in the tree before starting the command to use it automatically. Click the direction label to pick a direction in the viewport, or **Bodies to Copy** to return to body picking. Double-click a pattern or mirror to edit it against the historical model. For automation, pass `ref` values from `list_bodies` in `bodies`.
+
+Imported STEP solids can also be selected for scoped cuts, combines, and copies. Choose **New Body** when importing into a part to keep the imported solids separate. Reopening the same STEP retains its references; if the source file is updated, select the bodies again.
 
 ## Mouse Controls and Keyboard Shortcuts
 
@@ -141,9 +157,14 @@ Only **closed profiles** in a sketch participate in extrusion. Inner closed prof
 | Middle-button drag | Rotate the view |
 | Ctrl / Shift + middle-button drag | Pan the view |
 | Scroll wheel | Zoom toward the cursor |
+| Double-click the middle button | Fit all |
 | Right-button drag | Open the eight-direction gesture wheel and execute the action in the corresponding direction |
 
 Modeling and sketch editing each have their own gesture wheel, customizable in Settings. Return the gesture to the center before releasing to cancel.
+
+The table shows the default **GenForm / SOLIDWORKS** preset. Choose **Autodesk Fusion** under **Settings → General → 3D Mouse Navigation** to pan with the middle button and orbit with `Shift` + middle drag. Changes take effect immediately and persist across launches.
+
+Click the faces, edges, or corners of the view cube to change orientation without changing zoom. The reset button underneath restores the isometric view and fits the model.
 
 ### Common Default Keyboard Shortcuts
 
@@ -152,14 +173,17 @@ Modeling and sketch editing each have their own gesture wheel, customizable in S
 | Ctrl + N | New part | Ctrl + O | Open document |
 | Ctrl + S | Save document | Ctrl + , | Open Settings |
 | Ctrl + Z | Undo | Ctrl + Y | Redo |
-| Delete | Delete selected objects | S | Enter sketch mode |
+| Delete | Delete selected objects | S | Open Command Search |
+| Shift + S | Enter sketch mode | Space | Open View Orientation |
 | L / R / C / A | Line / Rectangle / Circle / Arc | D | Smart Dimension |
 | T / O / M | Trim / Offset / Move | E / F | Extrude / Fillet |
 | Z | Fit all | Ctrl + 7 | Isometric view |
 | Ctrl + 1 / 2 | Front / Back view | Ctrl + 3 / 4 | Left / Right view |
 | Ctrl + 5 / 6 | Top / Bottom view | Ctrl + 8 | Normal to |
 
-Undo during sketch editing operates on snapshots of sketch geometry. Document-level undo operates on committed feature history.
+In sketch mode, undo and redo restore geometry, dimensions, and geometric relations together. Outside sketch mode, they operate on committed feature history.
+
+Press `S` or click the magnifier in the title bar to see common commands for the current workspace, or search for an action such as `Extrude` or `BOM`. Use the arrow keys and Enter to run the highlighted command, or Esc to close. Existing custom shortcuts take precedence; you can rebind Command Search in Settings.
 
 ## Documents and Export
 
@@ -377,6 +401,7 @@ Tests cover the geometry kernel, features, command sessions, sketch editing, and
 ### Desktop Smoke Tests
 
 ```powershell
+.\.venv\Scripts\python.exe -m tests.smoke_cad_workflow
 .\.venv\Scripts\python.exe tests\smoke_gui.py
 .\.venv\Scripts\python.exe tests\smoke_ui.py
 .\.venv\Scripts\python.exe tests\smoke_features.py
@@ -385,26 +410,27 @@ Tests cover the geometry kernel, features, command sessions, sketch editing, and
 .\.venv\Scripts\python.exe tests\smoke_quit.py
 ```
 
+- `smoke_cad_workflow.py`: exercises command search, face sketches, scoped cuts, combining and patterning bodies, feature editing, navigation settings, and the view cube in an offscreen Qt window.
 - `smoke_gui.py`: verifies modeling, error handling, undo, dimension changes, screenshots, export, and saving through the local interface.
 - `smoke_ui.py`: simulates mouse operations and captures images of the actual window.
 - `smoke_features.py`: checks interactions on the Features page and with reference geometry.
 - `smoke_sketch.py` / `smoke_sketch2.py`: check interactions with sketch tools and editing operations.
 - `smoke_quit.py`: checks that the application exits normally after modeling.
 
-These scripts launch real windows. Scripts using the mouse and screen capture require an interactive desktop; avoid covering the test window or using the mouse at the same time. Default output goes to `build/smoke/` and includes screenshots, logs, and exported files. `smoke_gui.py` also accepts a custom output directory. `build/` is ignored by Git.
+All scripts except the offscreen `smoke_cad_workflow.py` launch desktop windows. Avoid covering the test window when running screen capture tests. Default output goes to `build/smoke/` and includes screenshots, logs, and exported files. `smoke_gui.py` also accepts a custom output directory. `build/` is ignored by Git.
 
 ## Current Limitations
 
-- **Sketches do not have continuous constraint solving.** "Add Geometric Relation" adjusts geometry once according to the relation. Smart Dimension changes geometry parameters without retaining driving dimension annotations. Offset, mirror, pattern, and converted references produce copies as they exist at that moment.
-- **Modeling currently uses a single solid.** There is no multi-body management. Assemblies only have "Assembly Check" on the Simulation page (positioning parts, checking interference, and checking assembly sequences), without mates. `op: common` intersects with the current solid.
-- **Sketching on faces.** Select a planar face on the part and click "Sketch". Axis-aligned faces use the corresponding reference plane with an offset; an inclined face automatically creates a reference plane feature first.
+- **Constraints only act within one sketch.** Offset, mirror, pattern, and converted references still create copies. Smart Dimension does not yet support angle annotations.
+- **Multi-body modeling**: Scoped cuts, combines, and body copies require stable references. Some solids produced by splitting and indistinguishable coincident STEP solids can be shown separately but cannot be referenced. You cannot pattern or mirror a scoped cut as a feature, but you can copy the whole body the cut was made on.
+- **Sketching on faces.** A single-profile extrusion's unambiguous flat end faces can be linked. Sketches on other planar faces use a fixed plane and do not move with the face.
 - **Simulation provides estimates.** Static analysis divides the part into small cubes to solve it (stress accuracy is approximately ±20%, with underestimation at sharp corners). Drag is calculated only from frontal area and a drag coefficient, rather than a flow-field simulation. Assembly sequencing tests straight-line insertion only in the six directions ±X, ±Y, and ±Z. Modal, thermal, and fatigue analyses are not yet available.
 - **Topological references use a simplified implementation.** Coordinate-based edge and face references rely on nearby geometry matching. Large upstream dimension changes may require references to be selected again.
 - **Some features have limited scope.** Boundary bosses currently use a loft algorithm; wraps support cylindrical faces only; ribs support extension parallel to the sketch only; draft uses a neutral plane.
 - **Patterns and mirrors have object restrictions.** Copying selected features requires tool bodies generated by those features, such as extrudes, revolves, sweeps, lofts, holes, and studs. Modifying features such as fillets and shells cannot be copied in the same way.
 - **3D sketches currently use coordinate input.** `sketch3d` and surface curves are not drawn directly with the mouse in the 3D view.
 - **Threads generate physical geometry.** Computation may be slow; cosmetic thread lines are not yet available.
-- STL loads as a mesh reference and is not converted to an editable exact solid. A view cube and installer have not yet been implemented.
+- STL loads as a mesh reference and is not converted to an editable exact solid. There is no installer yet.
 
 ## Troubleshooting
 

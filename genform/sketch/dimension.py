@@ -41,6 +41,78 @@ def _dim_direction(mode, p, q):
     return ((q[0] - p[0]) / span, (q[1] - p[1]) / span) if span > 1e-12 else (1.0, 0.0)
 
 
+def _dimension_line(shape, spec):
+    if spec is None and shape['type'] == 'line':
+        return (float(shape['x1']), float(shape['y1'])), (float(shape['x2']), float(shape['y2']))
+    if spec and spec[0] == 's' and shape['type'] in ('rect', 'polygon', 'ngon'):
+        corners = geom.vertices(shape)
+        number = int(spec[1:])
+        if 0 <= number < len(corners):
+            return tuple(map(float, corners[number])), tuple(map(float, corners[(number + 1) % len(corners)]))
+    return None
+
+
+def _dimension_spot(shape, spec):
+    if _dimension_line(shape, spec) is not None:
+        return None
+    if spec is None:
+        return tuple(map(float, geom.anchor(shape)))
+    return dict(_dimension_spots(shape)).get(spec)
+
+
+def dimension_points(shapes, dim):
+    first = shapes[dim['a']]
+    first_pick = dim.get('pa')
+    if dim.get('b') is None:
+        single = dim.get('single')
+        if single == 'len':
+            return _dimension_line(first, first_pick)
+        if single not in ('d', 'r') or first['type'] != ('circle' if single == 'd' else 'arc'):
+            return None
+        centre = float(first.get('cx', 0.0)), float(first.get('cy', 0.0))
+        radius, place = float(first['r']), dim.get('place')
+        way = geom._unit(place[0] - centre[0], place[1] - centre[1]) \
+            if place and _distance(place, centre) > 1e-9 else (math.sqrt(0.5), math.sqrt(0.5))
+        rim = centre[0] + way[0] * radius, centre[1] + way[1] * radius
+        back = (centre[0] - way[0] * radius, centre[1] - way[1] * radius) if single == 'd' else centre
+        return back, rim
+    second, second_pick = shapes[dim['b']], dim.get('pb')
+    line_a, line_b = _dimension_line(first, first_pick), _dimension_line(second, second_pick)
+    spot_a, spot_b = _dimension_spot(first, first_pick), _dimension_spot(second, second_pick)
+    if (spot_a is None and line_a is None) or (spot_b is None and line_b is None):
+        return None
+    if line_a and line_b:
+        spot_b = tuple((start + end) / 2 for start, end in zip(*line_b))
+    if spot_a is None:
+        spot_a = geom._nearest_on_line(spot_b, *line_a)
+    elif spot_b is None:
+        spot_b = geom._nearest_on_line(spot_a, *line_b)
+    return spot_a, spot_b
+
+
+def dimension_value(shapes, dim):
+    pair = dimension_points(shapes, dim)
+    mode = dim.get('mode', 'a')
+    if pair is None or mode not in ('a', 'h', 'v', 'd', 'r') or (mode in ('d', 'r') and mode != dim.get('single')):
+        raise ValueError('找不到尺寸的标注位置')
+    if mode in ('d', 'r'):
+        return float(shapes[dim['a']]['r']) * (2 if mode == 'd' else 1)
+    return _dim_value(mode, pair)
+
+
+def _dimension_indices(dim):
+    return {dim['a']} if dim.get('b') is None else {dim['a'], dim['b']}
+
+
+def _dimension_key(dim):
+    first = dim['a'], dim.get('pa') or ''
+    if dim.get('b') is not None:
+        return dim.get('mode', 'a'), tuple(sorted((first, (dim['b'], dim.get('pb') or ''))))
+    if dim.get('ta') == 'rect' and first[1].startswith('s'):
+        first = first[0], f's{int(first[1][1:]) % 2}'
+    return dim.get('mode', 'a'), first, dim.get('single')
+
+
 class DimensionMixin:
     """智能尺寸 (草图编辑器的一部分)。"""
 
@@ -70,7 +142,7 @@ class DimensionMixin:
         if self.operation['single']:                    # 一条线 / 一个圆: 尺寸先跟着鼠标走
             single = self.operation['single']
             self.operation['mode'] = single if single in ('d', 'r') else 'a'
-            self.operation['distance'] = round(_dim_value(self.operation['mode'], self._dim_points(self.operation)), 6)
+            self.operation['distance'] = round(dimension_value(self.shapes, self.operation), 6)
 
     def _single_kind(self, index, spec):
         """只点这一处能标什么: 'len' 线 / 边的长度, 'd' 圆的直径, 'r' 圆弧的半径; 点 (端点、圆心…) 是 None (等第二处)。"""
@@ -83,27 +155,53 @@ class DimensionMixin:
             return 'r'
         return None
 
-    def _single_points(self, operation):
-        """单个尺寸量的两点: 线 = 两端; 圆 = 朝光标的那条直径的两端; 圆弧 = 圆心和朝光标的弧上一点。"""
-        a, kind = operation['a'], operation.get('single')
-        if kind == 'len':
-            return self._dim_line(a, operation.get('pa'))
-        shape = self.shapes[a]
-        centre, radius = (float(shape.get('cx', 0.0)), float(shape.get('cy', 0.0))), float(shape['r'])
-        place = operation.get('place')
-        way = geom._unit(place[0] - centre[0], place[1] - centre[1]) \
-            if place and _distance(place, centre) > 1e-9 else (0.7071, 0.7071)
-        rim = (centre[0] + way[0] * radius, centre[1] + way[1] * radius)
-        if kind == 'd':
-            return (centre[0] - way[0] * radius, centre[1] - way[1] * radius), rim
-        return centre, rim
-
-    def _place_dimension(self):
-        """把正在拉的尺寸放下: 存进草图 (dims), 选中它 (属性管理器里改数)。工具还是智能尺寸, 接着标下一个。"""
+    def _place_dimension(self, wanted=None):
         operation = self.operation
-        self.dims.append(self._dim_record(operation))
+        dim = self._dim_record(operation)
+        measured = dimension_value(self.shapes, dim)
+        if wanted is None:
+            if (dim.get('b') is not None or measured > 1e-8) and self._can_drive(dim):
+                dim['target'] = measured
+        elif not self._can_drive(dim, explain=True) or not self._solve_dimension(dim, wanted):
+            return
+        else:
+            dim['target'] = wanted
+        self.dims.append(dim)
         self.operation, self.selection = None, []
         self.relation = f'dim:{len(self.dims) - 1}'
+
+    def _can_drive(self, dim, number=None, *, explain=False):
+        if all(self.shapes[index].get('fixed') for index in _dimension_indices(dim)):
+            if explain:
+                self.message = '标注的图形都固定了，请先解除固定'
+            return False
+        if any('target' in other and index != number and _dimension_key(dim) == _dimension_key(other)
+               for index, other in self._live_dims()):
+            if explain:
+                self.message = '这里已经有一个驱动尺寸'
+            return False
+        return True
+
+    def toggle_dimension(self):
+        if not self.relation or not self.relation.startswith('dim:'):
+            return
+        number = int(self.relation[4:])
+        dim = dict(self.dims[number])
+        if 'target' in dim:
+            del dim['target']
+        elif self._can_drive(dim, number, explain=True):
+            value = dimension_value(self.shapes, dim)
+            if not self._solve_dimension(dim, value, number):
+                return
+            dim['target'] = value
+        else:
+            return
+        self.dims[number] = dim
+
+    def set_dimension(self, number, wanted):
+        dim = self.dims[number]
+        if 'target' in dim and self._solve_dimension(dim, wanted, number):
+            self.dims[number] = dict(dim, target=wanted)
 
     def _dimension_pick(self, point, pixel):
         """智能尺寸点到了什么 → (图形序号, 点): 点 'e0' / 'e1' 端点, 'c' 圆心, 'v0'… 矩形 / 多边形的角, 's0'… 它们的边,
@@ -136,46 +234,13 @@ class DimensionMixin:
         return a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along
 
     def _dim_line(self, index, spec):
-        """一处选取是 "一条线" (整条直线 / 矩形、多边形的一条边) → 它的两端; 是点就是 None。"""
-        shape = self.shapes[index]
-        if spec is None and shape['type'] == 'line':
-            return (float(shape['x1']), float(shape['y1'])), (float(shape['x2']), float(shape['y2']))
-        if spec and spec[0] == 's':
-            corners = geom.vertices(shape)
-            number = int(spec[1:]) % len(corners)
-            return tuple(map(float, corners[number])), tuple(map(float, corners[(number + 1) % len(corners)]))
-        return None
+        return _dimension_line(self.shapes[index], spec)
 
     def _dim_spot(self, index, spec):
-        """一处选取 → 量距离用的点; 整条直线是 None (要按另一处找垂足)。"""
-        shape = self.shapes[index]
-        if self._dim_line(index, spec) is not None:
-            return None
-        if spec is None:
-            return tuple(map(float, geom.anchor(shape)))      # 点、圆、矩形…: 用它自己的位置 / 中心
-        return dict(_dimension_spots(shape)).get(spec)
+        return _dimension_spot(self.shapes[index], spec)
 
     def _dim_points(self, operation):
-        """两处选取 → (第一处上的点, 第二处上的点); 量不了是 None。整条线用垂足 (两条平行线 = 它们的间距)。"""
-        a, b = operation['a'], operation.get('b')
-        if b is None:
-            return self._single_points(operation) if operation.get('single') and a < len(self.shapes) else None
-        if max(a, b) >= len(self.shapes):
-            return None
-        p, q = self._dim_spot(a, operation.get('pa')), self._dim_spot(b, operation.get('pb'))
-
-        first, second = self._dim_line(a, operation.get('pa')), self._dim_line(b, operation.get('pb'))
-
-        def foot(line, point):                          # 落在直线 (不是线段) 上的垂足
-            return geom._nearest_on_line(point, *line)
-
-        if p is None and q is None:
-            q = (second[0][0] + second[1][0]) / 2, (second[0][1] + second[1][1]) / 2
-        if p is None:
-            return foot(first, q), q
-        if q is None:
-            return p, foot(second, p)
-        return p, q
+        return dimension_points(self.shapes, operation)
 
     def _dim_mode(self, operation, pair):
         """标注放在哪 → 'h' 水平距离 / 'v' 竖直距离 / 'a' 连线距离。有一处是整条直线时只有垂直距离 ('a')。"""
@@ -287,20 +352,6 @@ class DimensionMixin:
                 alive.append((number, dim))
         return alive
 
-    def _forget_shapes(self, removed):
-        """删了这些序号的图形: 尺寸跟着改序号, 量到删掉的图形的尺寸去掉。"""
-        removed = set(removed)
-        kept = []
-        for dim in self.dims:
-            if dim.get('a') in removed or dim.get('b') in removed:
-                continue
-            dim = dict(dim)
-            for key in ('a', 'b'):
-                if isinstance(dim.get(key), int):
-                    dim[key] -= sum(1 for index in removed if index < dim[key])
-            kept.append(dim)
-        self.dims = kept
-
     def dim_labels(self):
         """尺寸的数字 → [(文字, (x, y) 尺寸线中点, 编号)...]: 放下的 (编号 "dim:序号", 点它选中) 和正在拉的 (编号空)。"""
         rows = []
@@ -308,7 +359,9 @@ class DimensionMixin:
             segments, middle = self._dim_graphics(dim)
             if middle is not None:
                 mode = dim.get('mode', 'a')
-                rows.append((_DIM_PREFIX.get(mode, '') + f'{_dim_value(mode, self._dim_points(dim)):.4g}', middle, f'dim:{number}'))
+                value = dim['target'] if 'target' in dim else dimension_value(self.shapes, dim)
+                label = _DIM_PREFIX.get(mode, '') + f'{float(value):.6g}'
+                rows.append((label if 'target' in dim else f'({label})', middle, f'dim:{number}'))
         operation = self.operation
         if self.tool == 'dimension' and operation and operation['kind'] == 'dimension' \
                 and (operation.get('b') is not None or operation.get('single')):
@@ -338,17 +391,14 @@ class DimensionMixin:
         if 0 <= number < len(self.dims):
             self.dims[number] = dict(self.dims[number], place=[float(point[0]), float(point[1])])
 
-    def _apply_single(self, operation):
+    def _apply_single(self, shapes, operation):
         """单个图形的尺寸改成 wanted: 圆 / 圆弧改半径 (圆心不动); 直线改长度 (起点不动, 按量法挪终点);
         矩形的边改宽 / 高 (左边 / 下边不动); 正多边形的边改边长; 多边形的边挪后一个角。"""
         kind, index, spec = operation.get('single'), operation['a'], operation.get('pa')
         wanted = float(operation['distance'])
-        shape = self.shapes[index]
-        if not kind or wanted <= 1e-9:
-            self.message = '尺寸要大于 0'
-            return
+        shape = shapes[index]
         if kind in ('d', 'r'):
-            self.shapes[index] = dict(shape, r=wanted / 2 if kind == 'd' else wanted)
+            shapes[index] = dict(shape, r=wanted / 2 if kind == 'd' else wanted)
             return
         mode = operation.get('mode', 'a')
         if shape['type'] == 'line':
@@ -357,20 +407,20 @@ class DimensionMixin:
             if mode == 'a' and now <= 1e-9:
                 return
             way = _dim_direction(mode, p, q)
-            self.shapes[index] = dict(shape, x2=q[0] + way[0] * (wanted - now), y2=q[1] + way[1] * (wanted - now))
+            shapes[index] = dict(shape, x2=q[0] + way[0] * (wanted - now), y2=q[1] + way[1] * (wanted - now))
             return
         side = int(spec[1:])
         if shape['type'] == 'rect':
             corners = geom.vertices(shape)
             if side % 2 == 0:
                 left = min(x for x, _ in corners)
-                self.shapes[index] = dict(shape, w=wanted, cx=left + wanted / 2)
+                shapes[index] = dict(shape, w=wanted, cx=left + wanted / 2)
             else:
                 bottom = min(y for _, y in corners)
-                self.shapes[index] = dict(shape, h=wanted, cy=bottom + wanted / 2)
+                shapes[index] = dict(shape, h=wanted, cy=bottom + wanted / 2)
         elif shape['type'] == 'ngon':
             sides = int(shape.get('sides', 6))
-            self.shapes[index] = dict(shape, r=wanted / (2 * math.sin(math.pi / sides)))
+            shapes[index] = dict(shape, r=wanted / (2 * math.sin(math.pi / sides)))
         elif shape['type'] == 'polygon':
             points = [list(point) for point in shape['points']]
             start, end = points[side % len(points)], points[(side + 1) % len(points)]
@@ -378,31 +428,29 @@ class DimensionMixin:
             if span > 1e-9:
                 points[(side + 1) % len(points)] = [start[0] + (end[0] - start[0]) * wanted / span,
                                                     start[1] + (end[1] - start[1]) * wanted / span]
-                self.shapes[index] = dict(shape, points=points)
+                shapes[index] = dict(shape, points=points)
 
-    def _apply_dimension(self, operation):
+    def _aim_dimension(self, shapes, operation):
         """把第二处挪到要的距离: 选的是直线端点就只挪那个端点, 矩形的角 / 边就只挪那个角 / 那条边 (矩形跟着变大小),
         多边形的角就只挪那个角, 不然整个图形沿量的方向平移。"""
         if operation.get('b') is None:
-            self._apply_single(operation)
+            self._apply_single(shapes, operation)
             return
-        pair = self._dim_points(operation)
+        pair = dimension_points(shapes, operation)
         wanted = float(operation['distance'])
         if pair is None or wanted < 0:
             return
         mode = operation.get('mode', 'a')
         now = _dim_value(mode, pair)
-        if mode == 'a' and now <= 1e-9:
-            return
         direction = _dim_direction(mode, *pair)
         dx, dy = direction[0] * (wanted - now), direction[1] * (wanted - now)
         index, spec = operation['b'], operation.get('pb')
-        shape = self.shapes[index]
+        shape = shapes[index]
         if shape['type'] == 'line' and spec in ('e0', 'e1'):
             moved = dict(shape)
             end = '1' if spec == 'e0' else '2'
             moved['x' + end], moved['y' + end] = float(shape['x' + end]) + dx, float(shape['y' + end]) + dy
-            self.shapes[index] = moved
+            shapes[index] = moved
         elif shape['type'] == 'rect' and spec and spec[0] in 'vs':
             corners = [list(corner) for corner in geom.vertices(shape)]
             number = int(spec[1:]) % 4
@@ -415,13 +463,28 @@ class DimensionMixin:
                     corners[moving] = [corners[moving][0] + dx, corners[moving][1] + dy]
                 made = _rect_from(corners)
             if made['w'] > 1e-9 and made['h'] > 1e-9:
-                self.shapes[index] = dict(shape, **made)
-            else:
-                self.message = '矩形会被压扁，没有改'
+                shapes[index] = dict(shape, **made)
         elif shape['type'] == 'polygon' and spec and spec[0] == 'v':
             points = [list(point) for point in shape['points']]
             number = int(spec[1:]) % len(points)
             points[number] = [points[number][0] + dx, points[number][1] + dy]
-            self.shapes[index] = dict(shape, points=points)
+            shapes[index] = dict(shape, points=points)
         else:
-            self.shapes[index] = geom.moved(shape, dx, dy)
+            shapes[index] = geom.moved(shape, dx, dy)
+
+    def _solve_dimension(self, dim, wanted, number=None):
+        if not math.isfinite(wanted) or wanted < 0 or (dim.get('b') is None and wanted <= 1e-8):
+            self.message = '尺寸要大于 0' if dim.get('b') is None else '距离必须是有效的非负数'
+            return False
+        dims = list(self.dims)
+        drive = dict(dim, target=wanted)
+        if number is None:
+            dims.append(drive)
+        else:
+            dims[number] = drive
+        changed = _dimension_indices(dim)
+        aimed = list(self.shapes)
+        if not self.shapes[dim['a'] if dim.get('b') is None else dim['b']].get('fixed'):
+            self._aim_dimension(aimed, dict(dim, distance=wanted))
+        anchor = (dim['a'],) if len(changed) > 1 else ()
+        return self._constrain_edit(aimed, dims=dims, changed=changed, keep=anchor)

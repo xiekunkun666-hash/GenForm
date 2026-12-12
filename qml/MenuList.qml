@@ -9,20 +9,47 @@ Popup {
     property bool keepOpen: false       // 点了不关 (一串开关项连着点)
     property real itemWidth: 196
     property Item anchorItem: null      // 菜单挂在谁下面: 靠窗口右边时往左挪, 不伸到窗口外面去
+    property bool keyboardNavigation: false
+    property int keyIndex: 0
     signal picked(string id)
 
+    function choose(id) {
+        if (!keepOpen) close()
+        picked(id)
+    }
+
     padding: 6
+    focus: keyboardNavigation
     background: Rectangle { color: Theme.cBgCard; radius: 9; border.width: 1; border.color: Theme.cDivider }
     onAboutToShow: if (anchorItem) x = Math.min(0, anchorItem.Window.width - 8 - anchorItem.mapToItem(null, 0, 0).x - implicitWidth)
+    onOpened: {
+        keyIndex = 0
+        if (keyboardNavigation) entries.forceActiveFocus(Qt.PopupFocusReason)
+    }
 
     contentItem: Column {
+        id: entries
         spacing: 2
+        Keys.onPressed: (event) => {
+            if (!menu.keyboardNavigation || menu.items.length === 0) return
+            if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                const step = event.key === Qt.Key_Down ? 1 : -1
+                menu.keyIndex = (menu.keyIndex + step + menu.items.length) % menu.items.length
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                menu.choose(menu.items[menu.keyIndex].id)
+            } else if (event.key === Qt.Key_Escape) {
+                menu.close()
+            } else return
+            event.accepted = true
+        }
         Repeater {
             model: menu.items
             delegate: Column {
                 id: entry
                 required property var modelData
+                required property int index
                 readonly property bool on: modelData.checked === true || (menu.current !== "" && menu.current === modelData.id)
+                readonly property bool highlighted: menu.keyboardNavigation && menu.keyIndex === index
                 spacing: 2
                 Item {
                     visible: entry.modelData.line === true
@@ -31,13 +58,13 @@ Popup {
                 }
                 Rectangle {
                     width: menu.itemWidth; height: 30; radius: 6
-                    color: itemArea.containsMouse ? Theme.cBgHover : (entry.on ? Theme.cAccentSoft : "transparent")
+                    color: entry.highlighted || entry.on ? Theme.cAccentSoft : (itemArea.containsMouse ? Theme.cBgHover : "transparent")
                     Icon {
                         x: 9
                         anchors.verticalCenter: parent.verticalCenter
                         size: 18
                         name: entry.modelData.icon || entry.modelData.id
-                        color: entry.on || itemArea.containsMouse ? Theme.cAccent : Theme.cIcon
+                        color: entry.highlighted || entry.on || itemArea.containsMouse ? Theme.cAccent : Theme.cIcon
                     }
                     Text {
                         x: 36
@@ -57,7 +84,8 @@ Popup {
                     MouseArea {
                         id: itemArea
                         anchors.fill: parent; hoverEnabled: true
-                        onClicked: { if (!menu.keepOpen) menu.close(); menu.picked(entry.modelData.id) }
+                        onEntered: { if (menu.keyboardNavigation) menu.keyIndex = entry.index }
+                        onClicked: menu.choose(entry.modelData.id)
                     }
                 }
             }

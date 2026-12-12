@@ -8,6 +8,7 @@ from ..document import DocumentError
 from .. import features as table, forms, planes
 from ..i18n import localized
 from .common import PREVIEW_TINT
+from .feature_pick import INPUT_MODES
 from .signals import formChanged
 
 
@@ -19,8 +20,11 @@ class PreviewMixin:
         """面板刚开 / 换了要点的东西: 顶点能不能点、箭头在不在。"""
         pick = self._form.get('pick') if self._form else None
         if self.viewport is not None:
-            self.viewport.pick_vertices = bool(pick and pick['kind'] == 'vertex') or self._measure is not None
-            if not (pick and pick['kind'] == 'vertex') and self._measure is None:
+            bodies = forms.selecting_bodies(self._form)
+            if self._plane_pick is None:
+                self.viewport.pick_faces_only = bodies or bool(self._form and self._form['kind'] == 'extrude' and pick and pick['kind'] == 'face')
+            self.viewport.pick_vertices = bool(not bodies and pick and pick['kind'] == 'vertex') or self._measure is not None
+            if not self.viewport.pick_vertices and self._measure is None:
                 self.viewport.set_overlay()
         self._show_handle()
         self._show_axis()
@@ -39,9 +43,7 @@ class PreviewMixin:
         if sketch is None or lines is None or not len(lines):
             return None
         try:
-            frame = table.plane_frame(sketch['params'].get('plane', 'XY'), self.session.document.features,
-                                      float(sketch['params'].get('offset') or 0.0))
-            _, _, _, normal = planes.frame(frame)
+            _, _, _, normal = planes.frame(self._sketch_plane(sketch))
         except (ValueError, KeyError, TypeError):
             return None
         points = np.asarray(lines, dtype=float).reshape(-1, 3)
@@ -84,6 +86,12 @@ class PreviewMixin:
         return self._preview_note
 
     def _preview(self):
+        if self._form is not None and self._form['kind'] in ('combine_bodies', *table.BODY_PATTERNS):
+            self._clear_preview()
+            if not forms.values_of(self._form).get('show_preview', True):
+                return
+        else:
+            self._preview_ticket += 1
         self._preview_timer.start()
 
     def _clear_preview(self, note=''):
@@ -103,14 +111,15 @@ class PreviewMixin:
         if spec.get('reference') or spec.get('curve'):      # 基准面、曲线这些不改实体: 没有可预览的
             return
         try:
-            name, args = forms.to_command(form, self.session)
+            name, args = forms.to_command(form, self.session, model=self._feature_pick_model(), selection=self._feature_pick_selection())
         except (DocumentError, KeyError, ValueError, TypeError):
             self._clear_preview()                           # 还没填全 / 还没选边: 不是错, 只是还没东西可看
             return
         if name in ('fillet', 'chamfer') and not args.get('edges'):
             self._clear_preview()
             return
-        if name == 'edit_feature':          # 编辑面板刚打开、还什么都没改: 结果就是现在的实体, 不用让内核再算一遍
+        step_preview = form['kind'] in ('combine_bodies', *table.BODY_PATTERNS)
+        if name == 'edit_feature' and not step_preview:     # 编辑面板刚打开、还什么都没改: 结果就是现在的实体, 不用让内核再算一遍
             feature = self._find(args['id']) or {}
             current = feature.get('params') or {}
             if feature.get('type') in table.SPECS:          # 老文档里没有的新参数: 按默认值算
@@ -135,7 +144,7 @@ class PreviewMixin:
             if self._preview_note:
                 self._preview_note = ''
                 self.formChanged.emit()
-        self.session.preview(name, args, done)
+        self.session.preview(name, args, done, at_feature=step_preview and bool(form['editing']))
 
     @Slot()
     def acceptForm(self):
@@ -147,7 +156,7 @@ class PreviewMixin:
             self._sketch_changed()
             return
         try:
-            name, args = forms.to_command(form, self.session)
+            name, args = forms.to_command(form, self.session, model=self._feature_pick_model(), selection=self._feature_pick_selection())
         except (DocumentError, KeyError, ValueError) as error:
             self.notice.emit(f'参数不对: {error}')
             return
@@ -156,6 +165,8 @@ class PreviewMixin:
             return
 
         def done(result):
+            if self._form is None or self._form['fields'] is not form['fields']:
+                return
             # 新建的特征算失败了: 面板换成它的编辑面板, 改个数就能再试, 不用重新来一遍
             if not form['editing'] and result.get('id') and not result.get('ok'):
                 self.editFeature(result['id'])
@@ -174,11 +185,15 @@ class PreviewMixin:
 
     def _close_form(self):
         if self._form is not None and self._sketch is None:
+            was_picking = self._form['kind'] in INPUT_MODES
             self._form = None
+            self._release_feature_input()
             self.session.selection['vertices'] = []
             self._form_picks()
             self._clear_preview()
             self.formChanged.emit()
+            if was_picking:
+                self._push_selection()
 
     def _refresh_form_info(self):
         """选边变了: 圆角 / 倒角面板上的 "已选 N 条边" 跟着变。"""
@@ -187,7 +202,7 @@ class PreviewMixin:
             return
         self._preview()                     # 选的边 / 面变了: 预览跟着变
         if form['kind'] in table.SPECS or form['kind'] == 'extrude':
-            text = forms.pick_text(form, self.session)
+            text = forms.pick_text(form, self.session, selection=self._feature_pick_selection())
         else:
             text = forms.edges_text(len(self.session.selection['edges']))
         for field in form['fields']:

@@ -12,6 +12,7 @@ class Signals:
     hoverChanged = Signal(str)              # 光标下的东西的文字说明 (状态栏用)
     shotSaved = Signal(str)                 # 截图存好了 (路径; 失败为空字符串)
     sketchEdited = Signal()                 # 草图编辑器里的内容变了 (画完一笔、选中变了、拖完了)
+    sketchDimensionEdit = Signal()
     darkChanged = Signal()
     labelsChanged = Signal()
     axesChanged = Signal()                  # 视角转了 (左下角的坐标系跟着转)

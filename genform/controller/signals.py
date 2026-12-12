@@ -8,6 +8,7 @@ class Signals:
     """控制器发给界面的信号 (AppController 继承它)。"""
     changed = Signal()              # 特征列表 / 忙碌 / 撤销状态 / 标题 / 选择
     formChanged = Signal()
+    sketchDimensionEditRequested = Signal()
     sketchChanged = Signal()        # 进入或退出草图、换工具、等着选基准面
     hoverTextChanged = Signal()
     notice = Signal(str)            # 要让用户看到的一句话 (出错原因等)

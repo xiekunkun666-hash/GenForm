@@ -1,7 +1,9 @@
 """零件里的实体块和面: 认面、隐藏 / 显示、孤立时要用的面集合。"""
 from __future__ import annotations
 
-from .. import features as table
+from PySide6.QtCore import Slot
+
+from .. import features as table, forms
 from .common import SHOW_OF, solid_blocks
 
 
@@ -36,9 +38,79 @@ class SolidMixin:
 
     def _hidden_faces(self):
         """被隐藏的面 (编号)。改了模型以后, 类型、形心、面积都没变的面还认得出来, 照样隐藏着。"""
-        if not self._hidden_keys or not self.session.model.get('has_body'):
-            return set()
-        return {face['id'] for face in self.session.model.get('faces') or () if self._face_key(face) in self._hidden_keys}
+        model = self.session.model
+        hidden = {face['id'] for face in model.get('faces', ()) if self._face_key(face) in self._hidden_keys} if self._hidden_keys else set()
+        if self._hidden_bodies:
+            groups = model.get('bodies', ())
+            visible = {face for body in groups if body['id'] not in self._hidden_bodies for face in body['faces']}
+            hidden.update(face for body in groups if body['id'] in self._hidden_bodies for face in body['faces'] if face not in visible)
+        return hidden
+
+    def _forget_temporary_bodies(self):
+        bodies = self.session.model.get('bodies')
+        if bodies is self._shown_bodies:
+            return
+        self._shown_bodies = bodies
+        groups = [self._hidden_bodies]
+        if self._isolated is not None:
+            groups.append(self._isolated['bodies'])
+        for hidden in groups:
+            hidden.difference_update({identifier for identifier in hidden if identifier.startswith('@body:')})
+
+    def _bodies_at(self, face_ids, model=None):
+        model = self.session.model if model is None else model
+        faces = set(face_ids)
+        return [body for body in model.get('bodies', ()) if faces.intersection(body['faces'])]
+
+    def _body_hidden(self, body):
+        return body['id'] in self._hidden_bodies or (bool(body['faces']) and set(body['faces']) <= self._hidden_faces())
+
+    @Slot(str)
+    def selectBody(self, identifier):
+        if self._kind != 'part' or self._sketch is not None or self._picking_plane or self._plane_pick is not None:
+            return
+        if self._form is not None:
+            if self._form['kind'] == 'extrude' and any(field['key'] == 'body_scope' and not field.get('hidden')
+                                                       for field in self._form['fields']):
+                self.focusField('body_scope')
+                self._take_form_body(identifier)
+            elif self._form['kind'] == 'combine_bodies':
+                self._take_form_body(identifier)
+            elif forms.values_of(self._form).get('pattern_objects') == 'bodies':
+                self.focusField('bodies')
+                self._take_form_body(identifier)
+            return
+        body = next((body for body in self.session.model.get('bodies', ()) if body['id'] == identifier), None)
+        if body is not None:
+            self._drop_context()
+            self.session.selection.update(body=identifier, faces=list(body['faces']), feature=None, edges=[], plane=None)
+            self._push_selection()
+
+    def _body_action(self, identifier, action):
+        item = next(((body, name) for body, name in forms.named_bodies(self.session.model, self.session.document)
+                     if body['id'] == identifier), None)
+        if item is None:
+            return
+        body, name = item
+        if action == 'zoom':
+            if self.viewport is not None:
+                box = self.viewport.face_bounds(body['faces'])
+                if box is not None:
+                    self.viewport.zoom_to(*box)
+            return
+        if action == 'isolate':
+            self._remember_isolation(name)
+            self._hidden_keys = set()
+            self._hidden_bodies = {other['id'] for other in self.session.model['bodies'] if other['id'] != identifier}
+            self._hidden_ids = {feature['id'] for feature in self.session.document.features if self._is_line_feature(feature)}
+        elif action == 'toggle':
+            if self._body_hidden(body):
+                self._hidden_bodies.discard(identifier)
+                self._set_faces_hidden(body['faces'], False)
+            else:
+                self._hidden_bodies.add(identifier)
+        self._apply_view()
+        self.changed.emit()
 
     def _set_faces_hidden(self, face_ids, hide):
         faces = self.session.model.get('faces') or []
@@ -62,6 +134,9 @@ class SolidMixin:
 
     def _solid_faces(self, face_ids):
         """这些面所在的那几整块相连的实体上的全部面。"""
+        bodies = self._bodies_at(face_ids)
+        if bodies:
+            return sorted({face for body in bodies for face in body['faces']})
         owner, blocks = self._solids()
         return [index for block in sorted({owner[index] for index in face_ids if 0 <= index < len(owner)}) for index in blocks[block]]
 

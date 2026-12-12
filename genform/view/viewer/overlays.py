@@ -225,7 +225,8 @@ class OverlayMixin:
                     chosen = self._sketch.relation
                     for (kind, tag, _, _, ident), (x, y), ahead in zip(marks, screen, depth):
                         if ahead > 0 and -20 <= x <= width + 20 and -20 <= y <= height + 20:
-                            rows.append({'text': tag, 'x': float(x), 'y': float(y), 'kind': 'relation', 'icon': 'rel_' + kind,
+                            rows.append({'text': tag, 'x': float(x), 'y': float(y), 'kind': 'relation',
+                                         'icon': 'lock' if kind == 'fixed' else 'rel_' + kind, 'hint': '|' in ident or not ident,
                                          'id': ident, 'chosen': bool(ident) and ident == chosen})
             else:
                 for text, position, *kind in self._overlay[2]:

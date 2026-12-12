@@ -437,6 +437,8 @@ class AssemblyMixin:
         if part['path']:
             add('open', 'open', '打开零件', '离开装配体去改这个零件（改完点“返回装配体”回来）')
         add('edit', 'move', '编辑位置', '在属性管理器里改它的平移、转角')
+        if part['path'].lower().endswith('.gform'):
+            add('sketch', 'sketch', '草图绘制', '打开这个零件，选一个平面画草图')
         if part['path']:
             add('mirror', 'mirror', '取消镜像' if part.get('mirror') else '镜像', '换成左右相反方位的那个件')
         add('hide', 'eye' if index in self._hidden_parts else 'eye_off', '显示' if index in self._hidden_parts else '隐藏', '在视图里不画它（还在装配体里）')
@@ -465,6 +467,9 @@ class AssemblyMixin:
             return
         elif action == 'open':
             self.openPart(index)
+            return
+        elif action == 'sketch':
+            self._open_part(index, sketch=True)
             return
         elif action == 'mirror':
             self.mirrorPart(index)
@@ -500,15 +505,33 @@ class AssemblyMixin:
     @Slot(int)
     def openPart(self, index):
         """打开这个零部件的零件文件 (离开装配体): 装配体有没保存的修改就先提示。"""
+        self._open_part(index)
+
+    def _open_part(self, index, sketch=False):
         if not (0 <= index < len(self._parts)) or not self._parts[index]['path']:
+            return
+        path = self._parts[index]['path']
+        native = path.lower().endswith('.gform')
+        if sketch and not native:
             return
         if self.dirty or (self.layout_mode() and self.app.session.document.dirty):
             self.app.notice.emit('装配体有没保存的修改：先保存装配体，再打开零件')
             return
-        back = self.path
-        self.app.openDocument(self._parts[index]['path'])
-        if self.app.docKind == 'part':
-            self.app._set_return(back)            # 零件页上出 "返回装配体"
+        back, to_layout = self.path, self.layout_mode()
+
+        def opened():
+            self.app._set_return(back, to_layout=to_layout)
+            if sketch:
+                self.app.session.selection.update(plane=None, feature=None)
+                self.app._push_selection()
+                self.app.startSketch()
+
+        if native:
+            self.app.openDocument(path, opened)
+        else:
+            self.app.openDocument(path)
+            if self.app.docKind == 'part':
+                opened()
 
 
     def layout_mode(self):

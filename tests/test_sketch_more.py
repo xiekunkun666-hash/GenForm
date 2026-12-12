@@ -243,7 +243,7 @@ class Editing(unittest.TestCase):
             made.move(end, PIXEL)
             made.release(end, PIXEL)
             self.assertEqual(made.dims[0]['place'], [float(end[0]), float(end[1])])
-        self.assertEqual((made.dims[0]['mode'], made.dim_labels()[0][0], made.relation), ('h', '40', 'dim:0'))
+        self.assertEqual((made.dims[0]['mode'], made.dim_labels()[0][0], made.relation), ('h', '(40)', 'dim:0'))
         click(made, (0.3, 0.5))                         # 尺寸界线旁边压着图形: 还是选中图形
         self.assertEqual(made.selection, [0])
 

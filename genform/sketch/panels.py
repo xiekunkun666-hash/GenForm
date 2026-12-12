@@ -1,6 +1,7 @@
 """带面板的操作 (阵列、几何关系、修复) 和面板内容: 选中图形的精确尺寸、工具参数、改数。"""
 from __future__ import annotations
 
+import copy
 import math
 
 from ..sketchgeom import dist as _distance
@@ -52,24 +53,30 @@ class PanelMixin:
         if operation['kind'] in ('pattern', 'cpattern'):
             self.operation = operation
             copies = self._preview_shapes()
+            for shape in copies:
+                shape.pop('entity_id', None)
             self.operation = None
             self.shapes += copies
         elif operation['kind'] == 'relation':
-            chosen = list(self.selection)
-            self._try(lambda: geom.relate(self.shapes, chosen, operation['choice']))
-            self.selection = chosen if not self.message else self.selection
+            self.relate_now(operation['choice'])
         elif operation['kind'] == 'dimension':
             if operation['b'] is not None:
-                self._apply_dimension(operation)
-                if not self.message:
-                    self.dims.append(self._dim_record(operation))
-            self.selection = []
+                self.operation = operation
+                self._place_dimension(float(operation['distance']))
+            else:
+                self.selection = []
         elif operation['kind'] == 'repair':
             if any(issue['fixable'] for issue in self.issues):
-                self.shapes, fixed = geom.repair(self.shapes)
-                left = len(geom.diagnose(self.shapes))
-                self.message = f'修了 {fixed} 处' + (f'，还有 {left} 处要自己改（见“修复草图”）' if left else '，草图没有问题了')
-                self.selection, self.hover = [], None
+                fixed = 0
+
+                def repaired(lineage):
+                    nonlocal fixed
+                    candidate, fixed = geom.repair(self.shapes, lineage=lineage)
+                    return candidate
+
+                if self._try(repaired):
+                    left = len(geom.diagnose(self.shapes))
+                    self.message = f'修了 {fixed} 处' + (f'，还有 {left} 处要自己改（见“修复草图”）' if left else '，草图没有问题了')
             self.issues = []
 
     def cancel_operation(self):
@@ -100,12 +107,11 @@ class PanelMixin:
             return {'title': '添加几何关系', 'accept': '添加', 'cancel': '取消',
                     'fields': [{'key': 'choice', 'label': '关系', 'type': 'choice', 'value': operation['choice'], 'options': options},
                                {'key': 'hint', 'label': '', 'type': 'info',
-                                'value': '第一个选中的图形不动，其余的向它看齐。\n这是照关系摆一次：软件还没有约束求解，之后再拖动不会自动保持。'}]}
+                                'value': '添加后会保持这个关系。固定的图形优先作为参照。'}]}
         if operation and operation['kind'] == 'dimension':
             if operation['b'] is not None:
                 label = {'h': '水平距离', 'v': '竖直距离'}.get(operation.get('mode'), '距离')
-                tip = '确定后第二处移动到这个距离：选的是直线端点就只挪那个端点（改一次，不是保持住的约束）' if operation.get('placed') \
-                    else '移动鼠标拉出标注：往上下拉是水平距离，往左右拉是竖直距离，斜着拉是两点连线；点一下放下'
+                tip = '移动鼠标拉出标注，点一下放下；也可以输入数值后点“确定”。'
                 return {'title': '智能尺寸', 'accept': '确定', 'cancel': '取消',
                         'fields': [{'key': 'distance', 'label': label, 'type': 'number', 'value': float(operation['distance']), 'unit': 'mm'},
                                    {'key': 'hint', 'label': '', 'type': 'info', 'value': tip}]}
@@ -221,10 +227,24 @@ class PanelMixin:
                 wanted = float(value)
             except (TypeError, ValueError):
                 return
-            dim = self.dims[int(self.relation[4:])]
-            if math.isfinite(wanted) and wanted >= 0:
-                self._apply_dimension(dict(dim, distance=wanted))
+            self.set_dimension(int(self.relation[4:]), wanted)
             return
+        index = self.selected
+        if index is None or not (self.dims or self.constraints):
+            self._set_field(key, value)
+            return
+        original = self.shapes
+        candidate = list(original)
+        candidate[index] = copy.deepcopy(original[index])
+        self.shapes = candidate
+        try:
+            self._set_field(key, value)
+        finally:
+            self.shapes = original
+        if candidate[index] != original[index]:
+            self._constrain_edit(candidate, changed=(index,), keep=(index,), strict=True)
+
+    def _set_field(self, key, value):
         if key in ('edge_length',) and self._edge() is not None:     # 矩形一条边的长度 = 它的宽或高
             index, side = self._edge()
             key = 'w' if side % 2 == 0 else 'h'
@@ -249,7 +269,9 @@ class PanelMixin:
             return
         if key in ('dx', 'dy') and shape is not None and shape['type'] == 'line':
             try:
-                shape['x2' if key == 'dx' else 'y2'] = shape['x1' if key == 'dx' else 'y1'] + float(value)
+                delta = float(value)
+                if math.isfinite(delta):
+                    shape['x2' if key == 'dx' else 'y2'] = shape['x1' if key == 'dx' else 'y1'] + delta
             except (TypeError, ValueError):
                 pass
             return
@@ -295,6 +317,9 @@ class PanelMixin:
                 shape['r'] = value / 2
         elif key == 'sides':
             if 3 <= round(value) <= 100:
+                if self._has_annotations(self.selected) and round(value) != shape.get('sides', 6):
+                    self.message = '这个图形有标注，请先删除尺寸和几何关系再改边数'
+                    return
                 shape['sides'] = int(round(value))
         elif key in ('len', 'dir') and shape['type'] in ('line', 'slot'):
             first, second = (shape['x1'], shape['y1']), (shape['x2'], shape['y2'])

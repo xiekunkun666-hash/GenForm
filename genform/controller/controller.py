@@ -8,9 +8,11 @@ from ..settings import Settings
 from .. import i18n
 from .context import ContextMixin
 from .documents import DocumentMixin
+from .feature_pick import FeaturePickMixin, INPUT_MODES
 from .formpick import FormPickMixin
 from .manufacture import ManufactureMixin
 from .measuring import MeasureMixin
+from .plane_pick import PlanePickMixin
 from .preview import PreviewMixin
 from .selection import SelectionMixin
 from .shortcuts import ShortcutMixin
@@ -22,7 +24,7 @@ from .viewbar import ViewBarMixin
 from .common import _ViewAdapter
 
 
-class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, ContextMixin, DocumentMixin, SketchingMixin,
+class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, ContextMixin, DocumentMixin, SketchingMixin, PlanePickMixin, FeaturePickMixin,
                     ManufactureMixin, MeasureMixin, FormPickMixin, PreviewMixin, SelectionMixin, Signals, QObject):
     """QML 里的 app: 界面读的属性、按钮调的槽都在这里 (分在各个混入类里), 改模型交给 session。"""
 
@@ -32,15 +34,17 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         self.viewport = None
         self.window = None
         self._form = None
+        self._feature_input = None
         self._hover = ''
         self._shown_revision = None
         self._tree_rows = None          # 设计树上一次给 QML 的样子 (见 StateMixin.tree)
         self._folder_chains = {}        # 特征 id → 它在哪几层文件夹里 (见 _build_tree)
         self._revealed = None           # 上一次替它展开过文件夹的选中特征
         self._sketch = None             # 正在编辑的草图 (SketchEditor)
-        self._sketch_history = []       # 草图里每一步之前的轮廓 (草图内的撤销)
-        self._sketch_seen = []          # 上一次看到的轮廓: 和现在不一样就说明刚才那一下改了东西
+        self._sketch_history, self._sketch_redo = [], []
+        self._sketch_seen = None
         self._picking_plane = False     # 点了 "草图" 但还没选基准面
+        self._plane_pick = None
         self._planes_were_visible = True    # 为了让用户选基准面临时把它们显示出来之前, 原来是不是显示着
         self._pending_tool = 'select'   # 选好基准面进草图后直接拿起哪个工具
         self._tab = 'feature'           # 工具栏现在翻在哪一页: feature / sketch
@@ -57,6 +61,8 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         i18n.set_language(self.settings.language)
         self._hidden_ids = set()        # 用户单独隐藏的草图 / 曲线 / 参考几何体 (特征 id; 只在这次打开期间)
         self._hidden_keys = set()       # 用户隐藏的面: 各张面的 _face_key (改了模型以后靠它认出还是不是那张面)
+        self._hidden_bodies = set()
+        self._shown_bodies = None
         self._isolated = None           # 孤立中: {'name': 特征名, 'keys': 原来隐藏的面, 'ids': 原来隐藏的线} (退出时恢复)
         self._solid_cache = None
         self._context = None            # 视图里刚点中的东西: {'kind', 'id', 'feature', 'faces' 这个位置一路穿过的面}
@@ -75,6 +81,7 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         self._kind = 'part'             # 现在开着的是哪种文档: part 零件 / assembly 装配体 / drawing 工程图
         self._start = True              # 开着开始页: 刚打开软件还没选新建 / 打开哪个文档 (带文件启动、拖进文件、AI 接口改模型时收起)
         self._return = ''               # 从哪个装配体过来的 (打开零件 / 回到零件以后, 零件页上 "返回装配体" 回这个文件)
+        self._return_to_layout = False
         session.on_progress = self.progressChanged.emit
         session.view = _ViewAdapter(self)
         session.listen(self._on_session)
@@ -92,10 +99,12 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
 
     def attach_viewport(self, viewport):
         self.viewport = viewport
+        viewport.navigation_preset = self.settings.navigation
         viewport.picked.connect(self._on_picked)
         viewport.boxed.connect(self._on_boxed)
         viewport.hoverChanged.connect(self._on_hover)
         viewport.sketchEdited.connect(self._on_sketch_edited)
+        viewport.sketchDimensionEdit.connect(self._focus_sketch_dimension)
         viewport.gestureTriggered.connect(self.runGesture)
         viewport.menuRequested.connect(self._on_view_menu)
         viewport.planesVisibleChanged.connect(self._planes_toggled)
@@ -108,8 +117,15 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
 
     def _on_session(self):
         self._check_model_changed()
-        if self.viewport is not None and self._shown_revision != (self.session.model_revision, id(self.session.model)):
-            self._shown_revision = (self.session.model_revision, id(self.session.model))
+        self._forget_temporary_bodies()
+        revision = (self.session.model_revision, id(self.session.model))
+        if self._plane_pick is not None and (not self._plane_pick_current(self._plane_pick) or self._shown_revision != revision):
+            self._stop_plane_reselect()
+        if self.viewport is not None and self._shown_revision != revision:
+            if self._feature_input is not None:
+                self._release_feature_input(restore=False)
+                self._apply_view(rebuild=False)
+            self._shown_revision = revision
             self.viewport.set_hidden(self._hidden_features(), rebuild=False)
             self.viewport.set_hidden_faces(self._hidden_faces(), rebuild=False)
             self.viewport.set_names({feature['id']: feature['name'] for feature in self.session.document.features})
@@ -123,6 +139,10 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
                 self._preview()             # 面板还开着 (编辑特征时点了确定): 预览跟着新的模型重算
                 self._show_handle()
             self.viewport.set_selection(self.session.selection)
-            self._refresh_form_info()
+            if self._form is not None and self._form['kind'] in INPUT_MODES:
+                self._sync_feature_input()
+                self._refresh_feature_picker()
+            else:
+                self._refresh_form_info()
         self._push_appearance()
         self.changed.emit()

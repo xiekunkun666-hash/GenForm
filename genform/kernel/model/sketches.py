@@ -6,13 +6,15 @@ from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
 from OCP.BRep import BRep_Builder
 from OCP.Geom import Geom_BezierCurve
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
 from OCP.TopoDS import TopoDS_Compound
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Circ, gp_Dir, gp_Elips, gp_Pnt, gp_Vec
 
 from ..occ_compat import _PointArray
 from ... import planes, sketchgeom
+from ...sketch.constraints import solve
 from .base import FeatureError
-from .solids import _boolean, extrude_solid
+from .solids import _boolean, _follow_edits, _indexed, extrude_solid
 
 
 # ---------------------------------------------------------------------------
@@ -31,8 +33,10 @@ class Sketch:
     """一个草图算出来的东西。profile: 能拉伸的面 (没有封闭轮廓时是 None); frame: 坐标系; curves: 全部曲线 (显示、
     作路径用); shapes: 原始的图形参数; wires: 最外层的封闭轮廓 (放样、沿螺旋线扫描用)。"""
 
-    def __init__(self, profile, frame, curves, shapes, wires):
+    def __init__(self, profile, frame, curves, shapes, wires, profile_edges, profile_regions):
         self.profile, self.frame, self.curves, self.shapes, self.wires = profile, frame, curves, shapes, wires
+        self.profile_edges = profile_edges
+        self.profile_regions = profile_regions
 
 
 class Context:
@@ -44,7 +48,8 @@ class Context:
         self.curves = {}                # 曲线特征 id → 一条线 (Wire)
         self.tools = {}                 # 造型特征 id → (工具体, 方式): 阵列和镜像复制的就是它; 阵列 / 镜像 → [(工具体, 方式)...]
         self.after_cut = None           # 造型特征加完料以后还要切掉的 (螺柱的螺纹牙), rebuild 切完清掉
-        self.copied = None              # 正在算的阵列 / 镜像复制出来的 [(工具体, 方式)...] (见 ops/patterns.py)
+        self.pattern = None
+        self.tool_refs = {}
         self.seen_faces = {}            # 本轮面几何缓存 (hash → [记录...]), 见 faces._face_record
         self.sources = {}               # 阵列 / 镜像 id → 和 tools 里一份份复制体对应的 "原件特征 id" 列表
         self.origins = {}               # 当前实体的面序号 → 这张面是从哪个特征复制来的 (只有阵列、镜像做出的面有)
@@ -52,6 +57,13 @@ class Context:
         self.info = {}                  # 特征 id → 算出来的一句话 (质心坐标、边界框尺寸)
         self.helix_axis = {}            # 螺旋线 id → 轴的方向
         self.current = None             # 正在算的特征 id (造工具体的函数要往 info 里写一句时用)
+        self.extrusion_caps = {}
+        self.extrusion_sides = {}
+        self.linked_planes = {}
+        self.body_refs = {}
+
+    def has_independent_tools(self):
+        return any(op == 'new' for entry in self.tools.values() for _, op in (entry if isinstance(entry, list) else [entry]))
 
     def make(self, kind, params, body):
         """按参数造一个工具体 (变量阵列: 同一个特征换几个尺寸再造一遍)。"""
@@ -90,12 +102,15 @@ def _prim_edge(prim, frame):
     raise FeatureError(f'内核不认识的草图曲线 {kind!r}')
 
 
-def _loop_wire(loop, frame):
+def _loop_wire(loop, frame, lineage, edges):
     maker = BRepBuilderAPI_MakeWire()
     for prim, _ in loop:
         maker.Add(_prim_edge(prim, frame))
         if not maker.IsDone():
             raise FeatureError('轮廓的线没有首尾相接（或有重合的线）')
+        token = lineage.get(id(prim))
+        if token is not None and prim[0] == 'line':
+            edges.setdefault(token, []).append(maker.Edge())
     return maker.Wire()
 
 
@@ -161,15 +176,20 @@ def _nested(outer, inner):
     return bool(off) and all(sketchgeom.contains(outer, point) for point in off)
 
 
-def build_sketch(params, features=()):
+def build_sketch(params, features=(), *, frame=None):
     """草图 → Sketch。
     封闭图形和首尾相接成圈的线是轮廓: 套在偶数层里的是实心, 奇数层是孔。没围成圈的线、点只显示, 不参与拉伸。"""
-    frame = plane_frame(params, features)
+    if frame is None:
+        if params.get('face_ref') is not None:
+            raise FeatureError('草图的关联面尚未解析')
+        frame = plane_frame(params, features)
     shapes = list(params.get('shapes', ()))
     if not shapes:
         raise FeatureError('草图里没有轮廓')
     try:
-        loops, _ = sketchgeom.loops(shapes)
+        shapes = solve(shapes, params.get('dims', ()), params.get('constraints', ()))
+        lineage = {}
+        loops, _ = sketchgeom.loops(shapes, lineage=lineage)
         rings = [sketchgeom.loop_ring(loop) for loop in loops]
         curves = [_prim_edge(prim, frame) for shape in shapes if not shape.get('construction')    # 构造线只在编辑草图时看得见
                   for prim in sketchgeom.prims(shape) if prim[0] != 'point']
@@ -179,11 +199,12 @@ def build_sketch(params, features=()):
     inside = {(outer, inner): areas[outer] > areas[inner] and _nested(rings[outer], rings[inner])
               for outer in range(len(rings)) for inner in range(len(rings)) if outer != inner}
     depths = [sum(1 for other in range(len(rings)) if other != index and inside[other, index]) for index in range(len(rings))]
-    faces, outer = [], []
+    faces, outer, edges, regions = [], [], {}, {}
     for index, loop in enumerate(loops):
         if depths[index] % 2:
             continue
-        wire = _loop_wire(loop, frame)
+        boundary = {}
+        wire = _loop_wire(loop, frame, lineage, boundary)
         if depths[index] == 0:
             outer.append(wire)
         maker = BRepBuilderAPI_MakeFace(wire, True)
@@ -192,15 +213,35 @@ def build_sketch(params, features=()):
         face = maker.Shape()
         for hole in range(len(loops)):
             if depths[hole] == depths[index] + 1 and inside[index, hole]:
-                hole_face = BRepBuilderAPI_MakeFace(_loop_wire(loops[hole], frame), True).Shape()
-                face = _boolean(BRepAlgoAPI_Cut, face, hole_face, '草图挖孔')
+                hole_wire = _loop_wire(loops[hole], frame, lineage, boundary)
+                hole_face = BRepBuilderAPI_MakeFace(hole_wire, True).Shape()
+                history = [] if boundary else None
+                face = _boolean(BRepAlgoAPI_Cut, face, hole_face, '草图挖孔', history=history)
+                if history:
+                    boundary = {token: _follow_edits(candidates, history) for token, candidates in boundary.items()}
+        for token, candidates in boundary.items():
+            edges.setdefault(token, []).extend(candidates)
         faces.append(face)
+        tokens = [lineage.get(id(prim)) for prim, _ in loop]
+        if all(tokens) and len(set(tokens)) == len(tokens):
+            region = _indexed(face, TopAbs_FACE)
+            if region.Extent() == 1:
+                regions.setdefault(tuple(sorted(tokens)), []).append(region.FindKey(1))
     for shape in shapes:
         if shape.get('type') == 'text':
             letters = _text_faces(shape, frame)
             faces += letters
             curves += letters
-    return Sketch(_compound(faces) if faces else None, frame, _compound(curves), shapes, outer)
+    profile = _compound(faces) if faces else None
+    profile_edges = {}
+    if profile is not None and edges:
+        mapping = _indexed(profile, TopAbs_EDGE)
+        for token, candidates in edges.items():
+            found = {index for candidate in candidates if (index := mapping.FindIndex(candidate))}
+            if len(found) == 1:
+                profile_edges[token] = mapping.FindKey(found.pop())
+    profile_regions = {key: items[0] for key, items in regions.items() if len(items) == 1}
+    return Sketch(profile, frame, _compound(curves), shapes, outer, profile_edges, profile_regions)
 
 
 def _compound(shapes):
