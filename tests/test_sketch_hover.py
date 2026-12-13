@@ -35,17 +35,21 @@ class DimensionHover(unittest.TestCase):
         made.set_tool('line')
         self.assertIsNone(made.hover_dim)
 
-class SizedColour(unittest.TestCase):
-    def test_only_the_dimensioned_rect_side_turns_black(self):
+class DefinedColour(unittest.TestCase):
+    def test_only_fully_constrained_geometry_turns_black(self):
         made = editor('select')
-        made.shapes = [{'type': 'rect', 'cx': 20, 'cy': 10, 'w': 40, 'h': 20}, {'type': 'line', 'x1': 0, 'y1': 30, 'x2': 40, 'y2': 30}]
-        made.dims = [{'a': 0, 'pa': 's0', 'b': None, 'pb': None, 'mode': 'a', 'place': [20, -8], 'ta': 'rect', 'single': 'len'},
+        made.shapes = [{'type': 'rect', 'cx': 20, 'cy': 10, 'w': 40, 'h': 20},
+                       {'type': 'line', 'x1': 0, 'y1': 30, 'x2': 40, 'y2': 30},
+                       {'type': 'line', 'x1': 0, 'y1': 60, 'x2': 40, 'y2': 60, 'fixed': True}]
+        made.dims = [{'a': 0, 'pa': 's0', 'b': None, 'pb': None, 'mode': 'a', 'place': [20, -8], 'ta': 'rect', 'single': 'len', 'target': 40},
                      {'a': 1, 'pa': None, 'b': None, 'pb': None, 'mode': 'a', 'place': [20, 38], 'ta': 'line', 'single': 'len'}]
         lines = made.drawing()[0]
         black = {(tuple(map(round, a)), tuple(map(round, b))) for a, b, state in lines if state == 4}
+        blue = {(tuple(map(round, a)), tuple(map(round, b))) for a, b, state in lines if state == 0}
         corners = [tuple(map(round, corner)) for corner in geom.vertices(made.shapes[0])]
-        self.assertEqual(black, {(corners[0], corners[1]), ((0, 30), (40, 30))})     # 矩形只有标了的那条边, 直线整条
-        self.assertTrue(any(state == 0 for *_, state in lines))                # 矩形别的边还是蓝的
+        self.assertEqual(black, {((0, 60), (40, 60))})
+        self.assertIn((corners[0], corners[1]), blue)
+        self.assertIn(((0, 30), (40, 30)), blue)
 
 
 if __name__ == '__main__':

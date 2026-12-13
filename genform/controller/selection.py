@@ -9,6 +9,9 @@ class SelectionMixin:
 
     # ---- 三维视图里的选择 ----
     def _on_picked(self, kind, identifier, additive):
+        if self._kind == 'assembly' and getattr(self.sim, '_mate_draft', None) is not None:
+            self.sim.pick_mate_face(kind, identifier)
+            return
         if self._plane_pick is not None:
             self._choose_plane_face(kind, identifier)
             return
@@ -107,6 +110,8 @@ class SelectionMixin:
     def _on_view_menu(self, kind, identifier):
         """视图里右键单击: 右键点着的是已经选中的面 / 边就不动选择, 不然先像左键一样选上它; 然后在那里弹出它所属特征的
         右键菜单 (和设计树里右键那个特征一样)。点在空白处: 零件的菜单。"""
+        if self._kind == 'assembly' and getattr(self.sim, '_mate_draft', None) is not None:
+            return
         if self._kind == 'assembly' and self._sketch is None and kind != 'sketch' and self._measure is None:
             # 装配体: 零部件的菜单 ('part:序号'); 空白处 = 装配体的菜单 ('part:-1')
             index = identifier if kind == 'component' else -1
@@ -148,6 +153,8 @@ class SelectionMixin:
             return
         self._drop_context()
         if self._kind == 'assembly':
+            if getattr(self.sim, '_mate_draft', None) is not None:
+                return
             components = list(found.get('components', []))
             if found.get('body'):
                 components += [index for index, part in enumerate(self.sim._parts) if not part['path']]

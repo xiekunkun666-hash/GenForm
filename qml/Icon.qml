@@ -75,6 +75,8 @@ Canvas {
             c.beginPath(); c.ellipse(6, 3, 12, 5); c.stroke(); c.beginPath(); c.arc(12, 18.5, 6, 0.08, Math.PI - 0.08); c.stroke(); c.lineWidth = 2.6; line(6, 5.5, 6, 18.5); line(18, 5.5, 18, 18.5); break
         case "section":     // 一块料被一个面切开
             closed(3, 7, 12, 7, 12, 19, 3, 19); c.lineWidth = 1; line(4.5, 17, 10.5, 9); line(4.5, 12.5, 7.5, 8.5); line(7.5, 17.5, 10.5, 13.5); c.lineWidth = 2.2; line(16, 3, 16, 21); c.lineWidth = 1.2; c.globalAlpha = 0.5; closed(16, 7, 21, 7, 21, 19, 16, 19); c.globalAlpha = 1; break
+        case "offset_section":
+            c.globalAlpha = 0.5; closed(5, 5, 19, 5, 19, 19, 5, 19); c.globalAlpha = 1; line(2.5, 10, 12, 10, 12, 15, 21.5, 15); line(4, 6, 4, 9, 2.5, 7.5); line(20, 11, 20, 14, 21.5, 12.5); break
         // ---- 特征 ----
         case "hole_adv":
             line(3, 5, 7.5, 5, 7.5, 11, 10, 11, 10, 19, 14, 19, 14, 11, 16.5, 11, 16.5, 5, 21, 5); break
@@ -160,12 +162,20 @@ Canvas {
             line(7, 11, 12, 6, 17, 11); line(7, 18, 12, 13, 17, 18); break
         case "tree_chevron":    // 设计树的展开箭头 (朝右, 展开时界面把它转 90°)
             line(9.5, 6.5, 15, 12, 9.5, 17.5); break
+        case "page_prev":
+            line(15, 5, 8, 12, 15, 19); break
+        case "page_next":
+            line(9, 5, 16, 12, 9, 19); break
         case "tree":        // 设计树页签: 一个根 + 往下分出去的几层
             closed(4, 3.5, 10, 3.5, 10, 8.5, 4, 8.5); line(7, 8.5, 7, 18, 12, 18); line(7, 12, 12, 12)
             closed(12, 10, 20, 10, 20, 14, 12, 14); closed(12, 16, 20, 16, 20, 20, 12, 20); break
         case "props":       // PropertyManager 页签: 一张单子, 每行一个名称 + 值
             closed(4, 3.5, 20, 3.5, 20, 20.5, 4, 20.5); line(7.5, 8.5, 10.5, 8.5); line(13, 8.5, 16.5, 8.5)
             line(7.5, 12.5, 10.5, 12.5); line(13, 12.5, 16.5, 12.5); line(7.5, 16.5, 10.5, 16.5); line(13, 16.5, 16.5, 16.5); break
+        case "balloon":
+            ring(15, 8.5, 6); line(10, 12, 3, 20, 4.5, 16); line(3, 20, 7, 19); line(13.5, 7, 15, 5.5, 15, 11.5); break
+        case "auto_balloon":
+            ring(6, 6, 3.5); ring(18, 6, 3.5); ring(18, 18, 3.5); line(9, 9, 12, 12, 15, 9); line(12, 12, 15, 15); break
         case "appearance":  // 一个带高光的球
             ring(12, 12, 8.5); c.beginPath(); c.arc(9, 8.8, 2.3, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.35; c.beginPath(); c.arc(12, 12, 8.5, 0.15, Math.PI * 0.85); c.closePath(); c.fill(); c.globalAlpha = 1; break
         case "scene":
@@ -387,6 +397,13 @@ Canvas {
             closed(2.5, 6.5, 21.5, 6.5, 21.5, 17.5, 2.5, 17.5); dot(6.6, 10.4); dot(10.2, 10.4); dot(13.8, 10.4); dot(17.4, 10.4); line(7.5, 14.3, 16.5, 14.3); break
         case "gesture":     // 手势轮
             ring(12, 12, 2.2); around(); break
+        case "star":
+        case "star_fill": {
+            const points = [12, 2.5, 14.8, 8.6, 21.5, 9.1, 16.4, 13.7, 17.9, 20.5, 12, 17.1, 6.1, 20.5, 7.6, 13.7, 2.5, 9.1, 9.2, 8.6]
+            if (icon.name === "star_fill") fill(1, ...points)
+            closed(...points)
+            break
+        }
         case "search":
             ring(10.5, 10.5, 6); line(15, 15, 20.5, 20.5); break
         case "reset":       // 转回去的箭头

@@ -20,7 +20,7 @@ Popup {
             Repeater {
                 model: [{ id: "part", icon: "cube", title: qsTr("零件"), text: qsTr("一个实体：画草图，再拉伸、切除、倒角…") },
                         { id: "assembly", icon: "assembly", title: qsTr("装配体"), text: qsTr("把几个零件摆到一起，查干涉、查装配顺序") },
-                        { id: "drawing", icon: "drawing", title: qsTr("工程图"), text: qsTr("零件的三视图排在图纸上，标尺寸，导出 PDF / DXF") }]
+                        { id: "drawing", icon: "drawing", title: qsTr("工程图"), text: qsTr("给零件或装配体出图，标尺寸，导出 PDF / DXF") }]
                 delegate: Rectangle {
                     id: card
                     required property var modelData
@@ -53,7 +53,7 @@ Popup {
         }
         Text {
             width: 178 * 3 + 28; wrapMode: Text.Wrap
-            text: qsTr("装配体和工程图是在现在打开的零件上做的：零件里有实体，它就是装配体的第一个零件、工程图画的那个零件；也可以进去以后再选别的零件文件")
+            text: qsTr("可从当前零件或已保存的装配体生成工程图，也可以在图纸上选择源模型文件。")
             color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: 11
         }
     }

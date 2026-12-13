@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Property, Slot
 
 from ..i18n import localized
-from .. import planes, sketchgeom
+from .. import planes
 from .common import DRAW_TOOLS, TOOL_HINTS
 from .signals import changed
 
@@ -51,6 +51,7 @@ class SketchingMixin:
         self._begin_sketch()
 
     def _begin_sketch(self):
+        self.sim.cancelFaceMate()
         self._stop_plane_reselect()
         self._close_form()
         plane = self.session.selection.get('plane')
@@ -126,6 +127,7 @@ class SketchingMixin:
 
     def _enter_sketch(self, editor):
         self._close_form()
+        self.sim.cancelFaceMate()
         self.sim.close()
         self._stop_picking_plane()
         self._drop_context()
@@ -137,9 +139,6 @@ class SketchingMixin:
             self._outliner = Outliner()
         editor.outliner = self._outliner
         editor.snaps = self._snaps
-        # 实体的边投影到草图平面 (转换实体引用用): 进草图时不算, 等真选了那个工具再算 — 边多的零件要算好一会儿
-        editor.references = (sketchgeom.project_edges(self.session.model, editor.plane, editor.offset)
-                             if editor.tool == 'convert' else [])
         self.session.selection.update(faces=[], edges=[], plane=None)
         if self.viewport is not None:
             self.viewport.set_selection(self.session.selection)
@@ -153,10 +152,53 @@ class SketchingMixin:
     @Slot(str)
     def setSketchTool(self, tool):
         if self._sketch is not None:
-            if tool == 'convert':       # 侧影 / 交叉曲线用过这个位置: 换回实体的边
-                self._sketch.references = sketchgeom.project_edges(self.session.model, self._sketch.plane, self._sketch.offset)
-            self._sketch.set_tool(tool)
+            if tool == 'convert':
+                self._start_sketch_projection('link')
+            else:
+                self._sketch.set_tool(tool)
+                self._sketch_changed()
+
+    def _start_sketch_projection(self, mode, target=None):
+        editor = self._sketch
+        if editor is None:
+            self.notice.emit('这个功能在画草图时用：先进入草图')
+            return
+        revision = self.session.document.revision
+        if self.session.model_revision != revision:
+            self.notice.emit('模型正在重算，算好后再选择投影')
+            return
+        self._release_sketch_projection()
+        self._drop_context()
+        editor.start_projection(mode, target)
+        request = {'revision': revision, 'model': None}
+        self._sketch_projection = request
+        self._sketch_changed()
+
+        def ready(result, error):
+            if (self._sketch_projection is not request or self._sketch is not editor or editor.tool != 'convert'
+                    or self.session.document.revision != revision):
+                return
+            editor.offer_projections(result['references'] if result else (), result.get('face_loops') if result else None)
+            available = any(shape.get('projection_ref') for shape in editor.references) if mode == 'reselect' else editor.references
+            if error or not available:
+                editor.set_tool('select')
+                message = {'section': '草图平面没有切到实体', 'reselect': '没有同类型且可关联的实体边'}.get(mode, '没有找到可投影的边')
+                self.notice.emit(error or message)
+            elif self.viewport is not None and result['model'] is not None:
+                request['model'] = result['model']
+                self._apply_view(rebuild=False)
+                self.viewport.set_model(dict(request['model'], sketches={}))
             self._sketch_changed()
+
+        frame = planes.frame(editor.plane, editor.offset)
+        self.session.query('sketch_projection', {'id': editor.feature, 'mode': mode, 'plane': planes.frame_data(frame)}, ready)
+
+    def _release_sketch_projection(self, restore=True):
+        request, self._sketch_projection = self._sketch_projection, None
+        if restore and request is not None and request['model'] is not None and self.viewport is not None:
+            self._apply_view(rebuild=False)
+            self.viewport.set_model(self.session.model)
+            self.viewport.set_selection(self.session.selection)
 
     @Slot()
     def finishSketch(self):
@@ -169,6 +211,12 @@ class SketchingMixin:
             return
         if not editor.shapes:
             self.notice.emit('草图里还没有图形：先画一个，或点右上角的 ✕ 放弃这个草图')
+            return
+        if any(editor.projection_broken(shape) for shape in editor.shapes):
+            self.notice.emit('草图还有断开的投影，请先重选来源、解除关联或删除')
+            return
+        if any(editor.derivation_issue(shape) for shape in editor.shapes):
+            self.notice.emit('请先修好断开的等距或镜向，也可以解除关联或删除图形')
             return
         again = self._rapid and then is None and self._pending_tool in DRAW_TOOLS
         self._exit_sketch()
@@ -195,6 +243,7 @@ class SketchingMixin:
             self._exit_sketch()
 
     def _exit_sketch(self):
+        self._release_sketch_projection()
         self._sketch, self._sketch_history, self._sketch_redo = None, [], []
         self._sketch_seen = None
         self._form = None
@@ -242,6 +291,8 @@ class SketchingMixin:
 
     def _sync_sketch(self):
         """草图编辑器里的东西被这边改了 (工具、尺寸、撤销): 让视图和面板跟上。"""
+        if self._sketch.tool != 'convert':
+            self._release_sketch_projection()
         if self.viewport is not None:
             self.viewport.refresh_sketch()
         self._sketch_form()
@@ -255,6 +306,8 @@ class SketchingMixin:
             return
         added_dimension = len(editor.dims) > len(self._sketch_seen[1])
         self._record_sketch_edit()
+        if editor.tool != 'convert':
+            self._release_sketch_projection()
         self._sketch_form()
         self.sketchChanged.emit()
         self.changed.emit()
@@ -278,7 +331,12 @@ class SketchingMixin:
             info['key'] = ('rel:' + editor.relation) if editor.relation else ('tool:' + info['tool']) if info.get('tool') \
                 else ','.join(str(index) for index in sorted(editor.selection)) + (f':s{editor.edge[1]}' if editor._edge() else '')
             if info.get('tool'):
-                info['note'] = TOOL_HINTS.get(info['tool'], '') + '\n' + '点 ✓ 或按 Esc 结束，回到选择。'
+                copy_tool = editor.tool in ('offset', 'mirror')
+                hint = editor.projection_hint() if editor.tool == 'convert' else editor.copy_hint() if copy_tool else TOOL_HINTS.get(info['tool'], '')
+                info['note'] = hint + '\n' + ('按 Esc 取消。' if copy_tool else '点 ✓ 或按 Esc 结束，回到选择。')
+                if editor.tool == 'convert':
+                    info['title'] = {'copy': '复制实体边', 'reselect': '重选投影来源', 'section': '交叉曲线',
+                                     'silhouette': '侧影实体'}.get(editor.projection_mode, info['title'])
             info.setdefault('actions', [])
             info.setdefault('note', '')
         return info
@@ -320,6 +378,23 @@ class SketchingMixin:
             editor.delete_relation()
         elif action == 'toggle_dimension':
             editor.toggle_dimension()
+        elif action == 'projection_reselect':
+            if editor.selected is not None and editor.shapes[editor.selected].get('projection_ref'):
+                self._start_sketch_projection('reselect', editor.selected)
+            return
+        elif action == 'projection_unlink':
+            editor.set_tool('select')
+            editor.unlink_projections()
+        elif action in ('derived_source', 'derived_axis'):
+            editor.start_derived_pick(action.removeprefix('derived_'))
+        elif action == 'derived_unlink':
+            editor.set_tool('select')
+            editor.unlink_derived()
+        elif action == 'derived_link_mode':
+            if editor.tool in ('offset', 'mirror') and editor.derivation_pick is None:
+                editor.link_copies = not editor.link_copies
+        elif action == 'offset_chain_mode':
+            editor.toggle_offset_chain()
         elif action.startswith('rel:'):
             editor.relate_now(action[4:])
         elif action.startswith('flag:'):
@@ -333,3 +408,5 @@ class SketchingMixin:
         if action not in ('select_other',) and not action.startswith('flag:'):
             self._drop_context()
         self._sketch_changed()
+        if action == 'toggle_dimension':
+            self._focus_sketch_dimension()

@@ -44,7 +44,7 @@ Rectangle {
                 Repeater {
                     model: [{ id: "part", icon: "cube", title: qsTr("零件"), text: qsTr("一个实体：画草图，再拉伸、切除、倒角…") },
                             { id: "assembly", icon: "assembly", title: qsTr("装配体"), text: qsTr("把几个零件摆到一起，查干涉、装配顺序，做运动副和动画") },
-                            { id: "drawing", icon: "drawing", title: qsTr("工程图"), text: qsTr("零件的三视图排在图纸上，标尺寸，导出 PDF / DXF") }]
+                            { id: "drawing", icon: "drawing", title: qsTr("工程图"), text: qsTr("给零件或装配体出图，标尺寸，导出 PDF / DXF") }]
                     delegate: Rectangle {
                         id: card
                         required property var modelData

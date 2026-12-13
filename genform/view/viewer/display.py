@@ -200,6 +200,17 @@ class DisplayMixin:
         self._set('planes', self._make_planes())
         self._redraw()
 
+    def set_mate_pick(self, active, current=None, picks=(), skip=None):
+        if self.mate_picking and not active:
+            self.forceActiveFocus()
+        self.mate_picking = active
+        self._mate_current = current if active else None
+        self._mate_current_faces = [face for number, face in picks if number == current] if active else []
+        self._mate_skip = skip if active else None
+        self.clear_hover()
+        self._set('states', self._make_states())
+        self.update()
+
     def _make_states(self):
         def marks(owner, chosen, hovered):
             states = np.zeros(len(owner), dtype=np.float32)
@@ -216,7 +227,12 @@ class DisplayMixin:
         if not chosen_faces and not selection['edges'] and selection.get('feature') and self._sketch is None:
             # 只选着一个特征 (设计树里点的): 它做出来的那些面都亮起来
             chosen_faces = [face['id'] for face in self._model.get('faces', ()) if face.get('feature') == selection['feature']]
-        return {'faces': marks(self._vertex_face, chosen_faces, hover[1] if hover and hover[0] == 'face' else None),
+        hovered_face = hover[1] if hover and hover[0] == 'face' else None
+        if self.mate_picking:
+            chosen_faces = self._mate_current_faces
+            if hover and hover[0] == 'part_face' and hover[1][0] == self._mate_current:
+                hovered_face = hover[1][1]
+        return {'faces': marks(self._vertex_face, chosen_faces, hovered_face),
                 'edges': marks(self._point_edge, selection['edges'], hover[1] if hover and hover[0] == 'edge' else None),
                 'sketches': sketches}
 

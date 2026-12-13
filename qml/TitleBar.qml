@@ -80,8 +80,8 @@ Rectangle {
             onClicked: app.runAction("file.export")
         }
         Rectangle { width: 1; height: 18; color: Theme.cDivider; Layout.leftMargin: 6; Layout.rightMargin: 6 }
-        IconBtn { icon: "undo"; tip: qsTr("撤销"); action: "edit.undo"; enabled: app.canUndo && !app.startPage; onClicked: app.undo() }
-        IconBtn { icon: "redo"; tip: qsTr("重做"); action: "edit.redo"; enabled: app.canRedo && !app.startPage; onClicked: app.redo() }
+        IconBtn { objectName: "documentUndo"; icon: "undo"; tip: qsTr("撤销"); action: "edit.undo"; enabled: app.canUndo && !app.startPage; onClicked: app.undo() }
+        IconBtn { objectName: "documentRedo"; icon: "redo"; tip: qsTr("重做"); action: "edit.redo"; enabled: app.canRedo && !app.startPage; onClicked: app.redo() }
         Item { Layout.fillWidth: true }
         IconBtn { icon: "search"; tip: qsTr("命令搜索"); action: "app.commands"; onClicked: app.runAction(action) }
         IconBtn { icon: "gear"; tip: qsTr("设置：快捷键、鼠标笔势（右键手势轮）、AI 接口"); action: "app.settings"; onClicked: titleBar.openSettings() }

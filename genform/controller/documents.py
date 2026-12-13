@@ -47,6 +47,7 @@ class DocumentMixin:
         """点标题栏左上角的标志: 回到开始页 (开着的文档不动, 选了别的才换)。"""
         if self._sketch is None:
             self._stop_plane_reselect()
+            self.sim.cancelFaceMate()
             self._set_start(True)
 
     @Slot(str)
@@ -75,6 +76,7 @@ class DocumentMixin:
             self.notice.emit('正在编辑草图：先点“完成草图”或“放弃”')
             return False
         self._stop_measure()
+        self.sim.cancelFaceMate()
         self.sim.close()
         self._close_form()
         self._stop_picking_plane()
@@ -82,6 +84,9 @@ class DocumentMixin:
 
     @Slot()
     def undo(self):
+        if self._kind == 'drawing':
+            self.drawing.undo()
+            return
         if self._sketch is not None:
             self._restore_sketch_step(self._sketch_history, self._sketch_redo)
             return
@@ -90,6 +95,9 @@ class DocumentMixin:
 
     @Slot()
     def redo(self):
+        if self._kind == 'drawing':
+            self.drawing.redo()
+            return
         if self._sketch is not None:
             self._restore_sketch_step(self._sketch_redo, self._sketch_history)
             return
@@ -271,6 +279,9 @@ class DocumentMixin:
         if self._measure is not None:
             self._stop_measure()
             return
+        if self.sim.faceMate['active']:
+            self.sim.cancelFaceMate()
+            return
         if self.sim.mode:
             self.sim.close()
             return
@@ -290,7 +301,14 @@ class DocumentMixin:
 
     @Slot()
     def enterKey(self):
-        if self._plane_pick is not None:
+        if self._kind == 'drawing':
+            if self.drawing._auto_balloon_ready():
+                self.drawing.placeAutoBalloons()
+            else:
+                self.drawing.previewOffsetSection()
+        elif self.sim.faceMate['active']:
+            self.sim.acceptFaceMate()
+        elif self._plane_pick is not None:
             self.acceptSketchPlane()
         elif self._sketch is not None and self._sketch.key('enter'):
             self._sketch_changed()

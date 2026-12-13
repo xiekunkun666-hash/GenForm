@@ -4,11 +4,12 @@ from __future__ import annotations
 import json
 import os
 import re
+from uuid import uuid4
 
 import numpy as np
 from PySide6.QtCore import Property, QUrl, Slot
 
-from .. import asm_rules, bom, checks, i18n, rules as design_rules
+from .. import asm_rules, assembly_document, assembly_mates as mating, bom, checks, i18n, rules as design_rules
 from .signals import changed
 
 RED = (1.0, 0.18, 0.16)
@@ -37,7 +38,7 @@ class AssemblyMixin:
             if not os.path.isfile(path) or not path.lower().endswith(('.gform', '.step', '.stp', '.stl')):
                 rejected.append(os.path.basename(path))
                 continue
-            added.append({'name': os.path.splitext(os.path.basename(path))[0], 'path': path, 'move': [0.0, 0.0, 0.0],
+            added.append({'id': uuid4().hex, 'name': os.path.splitext(os.path.basename(path))[0], 'path': path, 'move': [0.0, 0.0, 0.0],
                           'turn': [0.0, 0.0, 0.0], 'mirror': False})
         if added:
             self._parts.extend(added)
@@ -86,6 +87,7 @@ class AssemblyMixin:
             mapping = {old: old - (old > index) for old in range(len(self._parts) + 1) if old != index}
             self._joints_renumber(mapping)
             self._mates_renumber(mapping)
+            self._remap_part_display(mapping)
             self._parts_changed()
 
     @Slot(int, int)
@@ -98,7 +100,15 @@ class AssemblyMixin:
             mapping.update({index: target, target: index})
             self._joints_renumber(mapping)
             self._mates_renumber(mapping)
+            self._remap_part_display(mapping)
             self._parts_changed(meshes=False)
+
+    def _remap_part_display(self, mapping):
+        self._shown = sorted((mapping[number], mesh) for number, mesh in self._shown if number in mapping)
+        self._mesh_sources = {mapping[number]: stamp for number, stamp in self._mesh_sources.items() if number in mapping}
+        self._hidden_parts = {mapping[number] for number in self._hidden_parts if number in mapping}
+        self._alone_part = mapping.get(self._alone_part)
+        self._picked = mapping.get(self._picked, -1)
 
     @Slot(int, str, int, str)
     def placePart(self, index, field, axis, text):
@@ -114,7 +124,7 @@ class AssemblyMixin:
         formulas = part.setdefault('formula', {}).setdefault(field, [None, None, None])
         if text.startswith('='):                # 用全局变量的表达式: 变量改了跟着变
             formulas[axis] = text
-            self._parts_changed()
+            self._parts_changed(fit=False)
             return
         try:
             value = float(text)
@@ -125,20 +135,20 @@ class AssemblyMixin:
         if part[field][axis] != value or formulas[axis]:
             formulas[axis] = None
             part[field][axis] = value
-            self._parts_changed()
+            self._parts_changed(fit=False)
 
     @Slot(int)
     def mirrorPart(self, index):
         """镜像 / 不镜像这个零件 (对它自己的 XZ 面: 左边的件 → 右边的件)。"""
         if 0 <= index < len(self._parts) and self._parts[index]['path']:
             self._parts[index]['mirror'] = not self._parts[index].get('mirror')
-            self._parts_changed()
+            self._parts_changed(fit=False)
 
     @Slot(str)
     def saveAssembly(self, where):
         """把装配体存成 .gasm: 零件文件的位置 (相对这个文件)、各自的位置和转角, 顺序就是装配顺序。"""
         path = (QUrl(where).toLocalFile() if '://' in where else where) or self.path
-        if not path:
+        if not path or not self._mate_layout_ready():
             return
         if not path.lower().endswith('.gasm'):
             path += '.gasm'
@@ -153,11 +163,11 @@ class AssemblyMixin:
                 return os.path.relpath(target, folder).replace(os.sep, '/')
             except ValueError:              # 不在同一个盘上: 只能记完整路径
                 return os.path.abspath(target).replace(os.sep, '/')
-        rows = [dict({'name': part['name'], 'file': relative(part['path'] or own), 'move': self._place_to_row(part, 'move'),
+        rows = [dict({'id': part['id'], 'name': part['name'], 'file': relative(part['path'] or own), 'move': self._place_to_row(part, 'move'),
                       'turn': self._place_to_row(part, 'turn')},
                      **({'mirror': True} if part.get('mirror') else {}))
                 for part in self._parts]
-        data = {'format': 'genform-assembly', 'version': 1, 'parts': rows}
+        data = {'format': assembly_document.FORMAT, 'version': 1, 'parts': rows}
         if self._joints:                        # 运动副 (车门的铰链…): 存定义, 不存开到多少
             data['joints'] = self._joints_to_file()
         self._params_to_file(data)              # 全局变量和配合
@@ -183,6 +193,11 @@ class AssemblyMixin:
         if not self._parts:
             self.app.notice.emit('装配体里还没有零件')
             return
+        if not self._mate_layout_ready():
+            return
+        if self._mate_errors:
+            self.app.notice.emit('请先在属性管理器里修复失效的配合，再导出 STEP')
+            return
         if not path.lower().endswith(('.step', '.stp')):
             path += '.step'
 
@@ -197,26 +212,18 @@ class AssemblyMixin:
         """打开 .gasm。里面指着现在打开的这个零件的那一项就是 "当前零件"; 都不是的话当前零件排在最前面。"""
         path = QUrl(where).toLocalFile() if '://' in where else where
         try:
-            with open(path, 'r', encoding='utf-8') as handle:
-                data = json.load(handle)
-            if data.get('format') != 'genform-assembly':
-                raise ValueError('不是 GenForm 装配体文件')
-            folder, parts = os.path.dirname(os.path.abspath(path)), []
+            data = assembly_document.read(path)
+            parts = assembly_document.components(data, path)
             own = os.path.normcase(os.path.abspath(self.app.session.document.path)) if self.app.session.document.path else None
-            moving = {index for joint in data.get('joints') or [] for index in joint.get('parts') or []}
-            for number, row in enumerate(data['parts']):
-                target = os.path.normpath(os.path.join(folder, row['file']))
-                (move, move_formula), (turn, turn_formula) = self._place_from_row(row, 'move'), self._place_from_row(row, 'turn')
-                # 开着的零件就是 "当前零件" (视图里直接画它的文档, 不挪): 只认摆在原点、没转、没镜像、不在运动副里的那一项。
-                # 摆在别处的 (从装配体里打开一个零件再返回: 行星轮在 (18, 0, 0)) 按文件读, 不然它会跑到原点去
-                mine = (own is not None and os.path.normcase(target) == own and not any(not part['path'] for part in parts)
-                        and not any(float(value) for value in move + turn) and not any(move_formula + turn_formula)
-                        and not row.get('mirror') and number not in moving)
-                parts.append({'name': '当前零件' if mine else str(row.get('name') or os.path.splitext(os.path.basename(target))[0]),
-                              'path': '' if mine else target, 'move': move, 'turn': turn, 'mirror': bool(row.get('mirror'))})
-                if any(move_formula) or any(turn_formula):          # 位置写成 "=表达式" 的 (用全局变量)
-                    parts[-1]['formula'] = {'move': move_formula, 'turn': turn_formula}
-        except (OSError, ValueError, KeyError, TypeError) as error:
+            _, mates = assembly_document.configuration(data, len(parts))
+            moving = assembly_document.joint_members(data) | {row['part'] for row in mates if row['kind'] in mating.FACE_KINDS}
+            if own is not None:
+                for number, part in enumerate(parts):
+                    if (os.path.normcase(part['path']) == own and not any(part['move'] + part['turn'])
+                            and 'formula' not in part and not part['mirror'] and number not in moving):
+                        part['path'] = ''
+                        break
+        except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
             self.app.notice.emit(f'打不开这个装配体：{error}')
             return False
         missing = [part['name'] for part in parts if part['path'] and not os.path.isfile(part['path'])]
@@ -237,6 +244,9 @@ class AssemblyMixin:
         self._params_from_file(data, len(parts) - inserted)
         if inserted:
             self._mates_renumber({number: number + 1 for number in range(len(parts))})
+        self._shown = []
+        self._mesh_sources.clear()
+        self._mate_errors.clear()
         self._parts = parts
         self._parts_changed()
         self.path, self.dirty = path, False
@@ -244,8 +254,11 @@ class AssemblyMixin:
         self.changed.emit()                     # 设计树顶上的装配体名字
         return True
 
-    def _parts_changed(self, meshes=True):
-        self._apply_layout()                    # 位置里的表达式、配合 (params.py)
+    def _parts_changed(self, meshes=True, *, layout=True, fit=True):
+        self._clear_face_mate()
+        self._limit_feedback = (-1, '')
+        if layout:
+            self._apply_layout()
         self.dirty = True
         self.app.changed.emit()             # 标题上的 * 号
         self._assembly.update(clashes=None, steps=None, fasteners=None, stack=None, error='')
@@ -256,41 +269,60 @@ class AssemblyMixin:
         self._ticket += 1
         self._running = ''
         self._live_schedule()                   # 实时检查: 过一会儿把变了的几对重新查
-        if meshes:
-            self._show_parts()
+        if meshes or self._mesh_loading:
+            self._show_parts(fit=fit)
+        else:
+            if layout:
+                self._apply_face_layout()
+            self._push_parts()
         self._paint()
         self.changed.emit()
 
-    def _show_parts(self):
+    def _show_parts(self, *, fit=True):
         """视图里把装配体里别的零件也画出来 (现在打开的这个零件本来就在画)。"""
         self._mesh_ticket += 1
         ticket = self._mesh_ticket
-        others = [(number, part) for number, part in enumerate(self._parts) if part['path']]
+        self._clear_face_mate()
+        others = [(number, dict(part)) for number, part in enumerate(self._parts) if part['path']]
         viewport = self.app.viewport
-        if viewport is None:
+        self._mesh_loading = False
+        if viewport is None and not self._has_face_mates():
             return
         if not others:
-            viewport.set_extras([])
+            self._shown = []
+            self._mesh_sources = {}
+            self._apply_face_layout()
+            self._push_parts()
             return
+        self._mesh_loading = True
+        sources = {number: self._mesh_stamp(part) for number, part in others}
+        poses = {number: mating.pose(part) for number, part in others}
+        self._push_parts()
 
         def done(result, error):
             if ticket != self._mesh_ticket or self._mode != 'assembly':
                 return
+            self._mesh_loading = False
+            self._mesh_sources = sources
             if error:
                 self._assembly['error'] = error
                 self._shown = []
-                viewport.set_extras([])
                 self.app.notice.emit(f'装配体零件加载失败：{error}')
             else:
                 failures = [mesh['error'] for mesh in result if mesh.get('error')]
                 self._assembly['error'] = '\n'.join(failures)
-                self._shown = [(number, mesh) for (number, _), mesh in zip(others, result) if not mesh.get('error')]
-                self._push_parts()
-                viewport.fit()              # 别的零件可能摆在画面外面
+                self._shown = [(number, dict(mesh, assembly_pose=poses[number]))
+                               for (number, _), mesh in zip(others, result) if not mesh.get('error')]
                 if failures:
                     self.app.notice.emit(f'{len(failures)} 个文件加载失败：' + '；'.join(failures))
+            self._apply_face_layout()
+            self._push_parts()
+            if viewport is not None and fit and not error:
+                viewport.fit()
             self.changed.emit()
         self.app.session.query('meshes', {'parts': [part for _, part in others], 'allow_partial': True}, done)
+        if self._mesh_loading:
+            self.changed.emit()
 
     def _push_parts(self):
         """把算好的零件网格送给视图: 零件自己的颜色 (每个顶点); 装配检查报错的零件整个标红、不透明; 选中的往蓝里调;
@@ -300,11 +332,14 @@ class AssemblyMixin:
             return
         shown, labels = [], self._labels()
         selected = self._selected_part_indices() if hasattr(self, '_selected_part_indices') else {self._picked}
+        mating_now = getattr(self, '_mate_draft', None) is not None
         for number, mesh in self._shown:
-            mesh = self._moved_mesh(number, mesh)       # 运动副动过的: 门开着
             if number in self._hidden_parts or (self._alone_part is not None and number != self._alone_part):
                 continue
-            if number in self._red:
+            mesh = self._moved_mesh(number, mesh)       # 运动副动过的: 门开着
+            if mating_now:
+                mesh = self._mate_tinted_mesh(number, self._mate_preview_mesh(number, mesh))
+            elif number in self._red:
                 mesh = dict(mesh, color=RED, tints=None, alpha=1.0)
             elif number in selected or number in getattr(self, '_measured', ()):
                 mesh = dict(mesh, tints=self._picked_tints(mesh['tints']))
@@ -358,7 +393,8 @@ class AssemblyMixin:
             short, color = KIND_LOOK.get((info or {}).get('kind'), ('', ''))
             rows.append({'index': index, 'label': label if part['path'] else i18n.tr(part['name']), 'name': part['name'],
                          'path': part['path'], 'file': os.path.basename(part['path']) if part['path'] else '',
-                         'fixed': index == 0, 'mirror': bool(part.get('mirror')), 'hidden': index in self._hidden_parts,
+                         'fixed': self._is_fixed_for_mate(index) if hasattr(self, '_is_fixed_for_mate') else index == 0,
+                         'mirror': bool(part.get('mirror')), 'hidden': index in self._hidden_parts,
                          'selected': index in selected, 'bad': index in self._red,
                          'kind': i18n.tr(short) if (info or {}).get('bound') else '', 'kindColor': color,
                          'spec': (info or {}).get('spec') or '', 'process': (info or {}).get('process') or '',
@@ -451,6 +487,7 @@ class AssemblyMixin:
         if action == 'zoom':
             mesh = next((mesh for number, mesh in self._shown if number == index), None)
             if mesh is not None and self.app.viewport is not None:
+                mesh = self._moved_mesh(index, mesh)
                 self.app.viewport.zoom_to(mesh['low'], mesh['high'])
             return
         if action == 'fit':
@@ -558,6 +595,13 @@ class AssemblyMixin:
         if not self._parts:
             done([checks._issue('error', 'no_parts', '装配体里还没有零件')])
             return
+        if not self._mate_layout_ready():
+            done([checks._issue('warning', 'mate_loading', '正在重新计算配合，请等零件加载完成')])
+            return
+        if self._mate_errors:
+            done([checks._issue('error', 'mate_failed', '装配体有失效的配合', error)
+                  for error in dict.fromkeys(self._mate_errors.values())])
+            return
         rules = design_rules.effective(getattr(self.app.session, 'design_rules', None) or {})
         names = [part['name'] for part in self._parts]
 
@@ -663,7 +707,7 @@ class AssemblyMixin:
         if not self.app.session.model.get('has_body') and any(not part['path'] for part in self._parts):
             self.app.notice.emit('当前零件里还没有实体')
             return False
-        return True
+        return self._mate_layout_ready()
 
     @Slot()
     def runInterference(self):

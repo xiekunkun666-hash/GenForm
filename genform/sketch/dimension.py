@@ -5,6 +5,8 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import geometry_linked, geometry_locked
+from . import angular
 from .common import HIT_PIXELS, _rect_from
 
 
@@ -24,6 +26,27 @@ def _dimension_spots(shape):
 
 
 _DIM_PREFIX = {'d': 'Ø', 'r': 'R'}       # 直径 / 半径尺寸的数字前面加的记号
+ANGLE_RANGE = '草图角度必须在 0° 到 180° 之间'
+
+
+def dimension_caption(dim):
+    mode = dim.get('mode')
+    if mode == 'angle':
+        return '夹角', '°'
+    return {'h': '水平距离', 'v': '竖直距离', 'd': '直径', 'r': '半径'}.get(mode, '距离'), 'mm'
+
+
+def _dimension_text(mode, value, digits):
+    suffix = '°' if mode == 'angle' else ''
+    return _DIM_PREFIX.get(mode, '') + f'{float(value):.{digits}g}' + suffix
+
+
+def _target_error(dim, value):
+    if dim.get('mode') == 'angle':
+        return '' if 0 <= value <= 180 else ANGLE_RANGE
+    if dim.get('b') is None:
+        return '' if math.isfinite(value) and value > 1e-8 else '尺寸要大于 0'
+    return '' if math.isfinite(value) and value >= 0 else '距离必须是有效的非负数'
 
 
 def _dim_value(mode, pair):
@@ -50,6 +73,20 @@ def _dimension_line(shape, spec):
         if 0 <= number < len(corners):
             return tuple(map(float, corners[number])), tuple(map(float, corners[(number + 1) % len(corners)]))
     return None
+
+
+def _angle_lines(shapes, dim):
+    refs = [(dim.get(key), dim.get('p' + key)) for key in ('a', 'b')]
+    if refs[0] == refs[1] or refs[1][0] is None:
+        raise ValueError('找不到尺寸的标注位置')
+    lines = tuple(_dimension_line(shapes[index], pick) for index, pick in refs)
+    if None in lines or dim.get('sense') not in (-1, 1):
+        raise ValueError('找不到尺寸的标注位置')
+    return lines
+
+
+def angular_turn(shapes, dim):
+    return angular.turn(*angular.directions(_angle_lines(shapes, dim), dim['rays']))
 
 
 def _dimension_spot(shape, spec):
@@ -91,8 +128,10 @@ def dimension_points(shapes, dim):
 
 
 def dimension_value(shapes, dim):
-    pair = dimension_points(shapes, dim)
     mode = dim.get('mode', 'a')
+    if mode == 'angle':
+        return abs(math.degrees(angular_turn(shapes, dim)))
+    pair = dimension_points(shapes, dim)
     if pair is None or mode not in ('a', 'h', 'v', 'd', 'r') or (mode in ('d', 'r') and mode != dim.get('single')):
         raise ValueError('找不到尺寸的标注位置')
     if mode in ('d', 'r'):
@@ -116,10 +155,9 @@ def _dimension_key(dim):
 class DimensionMixin:
     """智能尺寸 (草图编辑器的一部分)。"""
 
-    # ---- 智能尺寸 ----
-    # 点一个图形 = 改它的主尺寸; 再点第二个 (点或线) = 两者之间的距离, 这时标注跟着鼠标走:
-    # 往上下拉是水平距离、往左右拉是竖直距离、斜着拉是两点连线; 再点一下放下, 在面板里改数。
-    # 端点 / 圆心 / 点图形附近先算点 (所以能选两个点), 点在线身上算整条线 (线到线、点到线量垂直距离)。
+    def _two_selected_lines(self):
+        return len(self.selection) == 2 and all(shape['type'] == 'line' for shape in self._chosen())
+
     def _press_dimension(self, pick):
         if pick is None:
             return
@@ -128,11 +166,18 @@ class DimensionMixin:
         if operation and operation['kind'] == 'dimension' and operation['b'] is None \
                 and (index, spec) != (operation['a'], operation.get('pa')):
             trial = dict(operation, b=index, pb=spec, place=None, placed=False, single=None)
-            pair = self._dim_points(trial)                  # 点了第二个: 标它们之间的距离
-            if pair is None or _distance(*pair) < 1e-9:
-                self.message = '这两处重合，标不了距离'
-                return
-            trial.update(mode='a', distance=round(_distance(*pair), 6))
+            lines = self._dim_line(trial['a'], trial.get('pa')), self._dim_line(index, spec)
+            axes = angular.directions(lines) if all(line is not None and _distance(*line) > 1e-9 for line in lines) else None
+            if axes is not None and abs(angular.cross(*axes)) > 1e-8:
+                turn = angular.turn(*axes)
+                trial.update(mode='angle', rays=[1, 1], sense=1 if turn >= 0 else -1,
+                             distance=round(abs(math.degrees(turn)), 6))
+            else:
+                pair = self._dim_points(trial)
+                if pair is None or _distance(*pair) < 1e-9:
+                    self.message = '这两处重合，标不了距离'
+                    return
+                trial.update(mode='a', distance=round(_distance(*pair), 6))
             self.operation = trial
             self.selection = list(dict.fromkeys([operation['a'], index]))
             return
@@ -160,9 +205,9 @@ class DimensionMixin:
         dim = self._dim_record(operation)
         measured = dimension_value(self.shapes, dim)
         if wanted is None:
-            if (dim.get('b') is not None or measured > 1e-8) and self._can_drive(dim):
+            if (dim.get('b') is not None or measured > 1e-8) and self._can_drive(dim, measured):
                 dim['target'] = measured
-        elif not self._can_drive(dim, explain=True) or not self._solve_dimension(dim, wanted):
+        elif not self._can_drive(dim, measured, explain=True) or not self._solve_dimension(dim, wanted):
             return
         else:
             dim['target'] = wanted
@@ -170,15 +215,26 @@ class DimensionMixin:
         self.operation, self.selection = None, []
         self.relation = f'dim:{len(self.dims) - 1}'
 
-    def _can_drive(self, dim, number=None, *, explain=False):
-        if all(self.shapes[index].get('fixed') for index in _dimension_indices(dim)):
+    def _can_drive(self, dim, measured, number=None, *, explain=False):
+        error = _target_error(dim, measured)
+        if error:
             if explain:
-                self.message = '标注的图形都固定了，请先解除固定'
+                self.message = error
+            return False
+        measured_shapes = [self.shapes[index] for index in _dimension_indices(dim)]
+        if all(geometry_locked(shape) for shape in measured_shapes):
+            if explain:
+                self.message = ('这个尺寸由关联图形决定，可保留为参考尺寸' if any(geometry_linked(shape) for shape in measured_shapes)
+                                else '标注的图形都固定了，请先解除固定')
             return False
         if any('target' in other and index != number and _dimension_key(dim) == _dimension_key(other)
                for index, other in self._live_dims()):
             if explain:
                 self.message = '这里已经有一个驱动尺寸'
+            return False
+        if not self._dimension_is_independent(dict(dim, target=measured), number):
+            if explain:
+                self.message = '现有约束已定住这个尺寸，可保留为参考尺寸'
             return False
         return True
 
@@ -189,13 +245,13 @@ class DimensionMixin:
         dim = dict(self.dims[number])
         if 'target' in dim:
             del dim['target']
-        elif self._can_drive(dim, number, explain=True):
+        else:
             value = dimension_value(self.shapes, dim)
-            if not self._solve_dimension(dim, value, number):
+            if dim.get('mode') == 'angle' and 0 < value < 180:
+                dim['sense'] = 1 if angular_turn(self.shapes, dim) >= 0 else -1
+            if not self._can_drive(dim, value, number, explain=True) or not self._solve_dimension(dim, value, number):
                 return
             dim['target'] = value
-        else:
-            return
         self.dims[number] = dim
 
     def set_dimension(self, number, wanted):
@@ -271,20 +327,29 @@ class DimensionMixin:
         if not (operation and operation['kind'] == 'dimension' and (operation.get('b') is not None or operation.get('single'))) \
                 or operation.get('placed'):
             return
-        pair = self._dim_points(operation)
-        if pair is None:
-            return
         operation['place'] = tuple(point)
-        operation['mode'] = self._dim_mode(operation, pair)
-        operation['distance'] = round(_dim_value(operation['mode'], pair), 6)
+        if operation.get('mode') == 'angle':
+            found = angular.sector(_angle_lines(self.shapes, operation), point)
+            if found is not None:
+                operation['rays'], operation['sense'] = found
+        else:
+            pair = self._dim_points(operation)
+            if pair is None:
+                return
+            operation['mode'] = self._dim_mode(operation, pair)
+        operation['distance'] = round(dimension_value(self.shapes, operation), 6)
+        operation.pop('value_entered', None)
 
     def _dim_graphics(self, operation):
         """标注怎么画 → (线段 [(a, b)...], 数字放哪)。尺寸界线 + 两头带箭头的尺寸线。"""
+        mode = operation.get('mode', 'a')
+        if mode == 'angle':
+            return angular.graphics(_angle_lines(self.shapes, operation), operation['rays'], operation['sense'],
+                                    operation.get('place'), self._pixel)
         pair = self._dim_points(operation)
         if pair is None:
             return [], None
         p, q = pair
-        mode = operation.get('mode', 'a')
         if mode in ('d', 'r'):                          # 直径: 穿过圆心两头带箭头; 半径: 圆心到弧上一个箭头; 光标在外面拉一根引线
             place = tuple(operation.get('place') or q)
             segments, size = [(p, q)], 9 * self._pixel
@@ -326,11 +391,14 @@ class DimensionMixin:
 
     def _dim_record(self, operation):
         place = operation.get('place')
-        return {'a': operation['a'], 'pa': operation.get('pa'), 'b': operation['b'], 'pb': operation.get('pb'),
-                'mode': operation.get('mode', 'a'), 'place': list(place) if place else None,
-                'ta': self.shapes[operation['a']]['type'],
-                'tb': self.shapes[operation['b']]['type'] if operation.get('b') is not None else None,
-                'single': operation.get('single') if operation.get('b') is None else None}
+        record = {'a': operation['a'], 'pa': operation.get('pa'), 'b': operation['b'], 'pb': operation.get('pb'),
+                  'mode': operation.get('mode', 'a'), 'place': list(place) if place else None,
+                  'ta': self.shapes[operation['a']]['type'],
+                  'tb': self.shapes[operation['b']]['type'] if operation.get('b') is not None else None,
+                  'single': operation.get('single') if operation.get('b') is None else None}
+        if record['mode'] == 'angle':
+            record.update(rays=list(operation['rays']), sense=operation['sense'])
+        return record
 
     def _live_dims(self):
         """还对得上的尺寸 → [(序号, 尺寸)...]。对不上的 (图形删了、换了种类) 不画也不存。"""
@@ -345,11 +413,10 @@ class DimensionMixin:
             elif not (isinstance(b, int) and 0 <= b < len(self.shapes)) or self.shapes[b]['type'] != dim.get('tb'):
                 continue
             try:
-                pair = self._dim_points(dim)
+                dimension_value(self.shapes, dim)
             except (KeyError, IndexError, ValueError, TypeError):
-                pair = None
-            if pair is not None:
-                alive.append((number, dim))
+                continue
+            alive.append((number, dim))
         return alive
 
     def dim_labels(self):
@@ -360,14 +427,14 @@ class DimensionMixin:
             if middle is not None:
                 mode = dim.get('mode', 'a')
                 value = dim['target'] if 'target' in dim else dimension_value(self.shapes, dim)
-                label = _DIM_PREFIX.get(mode, '') + f'{float(value):.6g}'
+                label = _dimension_text(mode, value, 6)
                 rows.append((label if 'target' in dim else f'({label})', middle, f'dim:{number}'))
         operation = self.operation
         if self.tool == 'dimension' and operation and operation['kind'] == 'dimension' \
                 and (operation.get('b') is not None or operation.get('single')):
             segments, middle = self._dim_graphics(operation)
             if middle is not None:
-                rows.append((_DIM_PREFIX.get(operation.get('mode'), '') + f'{float(operation["distance"]):.4g}', middle, ''))
+                rows.append((_dimension_text(operation.get('mode'), operation['distance'], 4), middle, ''))
         return rows
 
     def _dim_at(self, point, pixel):
@@ -472,9 +539,35 @@ class DimensionMixin:
         else:
             shapes[index] = geom.moved(shape, dx, dy)
 
+    def _aim_angle(self, shapes, dim, wanted):
+        refs = dim['a'], dim['b']
+        movable = [position for position, index in enumerate(refs) if shapes[index]['type'] == 'line' and not geometry_locked(shapes[index])]
+        if refs[0] == refs[1] or not movable:
+            return (refs[0],) if refs[0] != refs[1] else ()
+        position = movable[-1]
+        lines = _angle_lines(shapes, dim)
+        axes = angular.directions(lines, dim['rays'])
+        delta = math.remainder(math.radians(wanted) * dim['sense'] - angular.turn(*axes), math.tau)
+        if abs(delta) <= 1e-12:
+            return (refs[1 - position],)
+        theta = delta if position == 1 else -delta
+        centre = angular.vertex(lines, axes)
+        start, end = lines[position]
+        if centre is not None and _distance(centre, end) < _distance(centre, start):
+            start, end, moving = end, start, '1'
+        else:
+            moving = '2'
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        curve = dict(shapes[refs[position]])
+        curve['x' + moving] = start[0] + dx * math.cos(theta) - dy * math.sin(theta)
+        curve['y' + moving] = start[1] + dx * math.sin(theta) + dy * math.cos(theta)
+        shapes[refs[position]] = curve
+        return (refs[1 - position],)
+
     def _solve_dimension(self, dim, wanted, number=None):
-        if not math.isfinite(wanted) or wanted < 0 or (dim.get('b') is None and wanted <= 1e-8):
-            self.message = '尺寸要大于 0' if dim.get('b') is None else '距离必须是有效的非负数'
+        error = _target_error(dim, wanted)
+        if error:
+            self.message = error
             return False
         dims = list(self.dims)
         drive = dict(dim, target=wanted)
@@ -484,7 +577,10 @@ class DimensionMixin:
             dims[number] = drive
         changed = _dimension_indices(dim)
         aimed = list(self.shapes)
-        if not self.shapes[dim['a'] if dim.get('b') is None else dim['b']].get('fixed'):
-            self._aim_dimension(aimed, dict(dim, distance=wanted))
-        anchor = (dim['a'],) if len(changed) > 1 else ()
+        if dim.get('mode') == 'angle':
+            anchor = self._aim_angle(aimed, dim, wanted)
+        else:
+            if not geometry_locked(self.shapes[dim['a'] if dim.get('b') is None else dim['b']]):
+                self._aim_dimension(aimed, dict(dim, distance=wanted))
+            anchor = (dim['a'],) if len(changed) > 1 else ()
         return self._constrain_edit(aimed, dims=dims, changed=changed, keep=anchor)

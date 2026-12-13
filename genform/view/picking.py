@@ -126,9 +126,14 @@ def ray_box(origin, direction, low, high):
 def pick_extras(origin, direction, extras):
     """装配体里别的零件 (视图另外画的网格, 带 'pick' 的才能点): 射线最先碰到哪一个 → (它的 'pick', 距离) 或 (None, inf)。
     先按包围盒从近到远排, 碰到了一个以后比它远的包围盒就不用算了。"""
+    part, _, distance = pick_extra_triangle(origin, direction, extras)
+    return (part['pick'] if part is not None else None), distance
+
+
+def pick_extra_triangle(origin, direction, extras, *, skip=None):
     order = sorted((ray_box(origin, direction, part['low'], part['high']), number) for number, part in enumerate(extras)
-                   if part.get('pick') is not None and part.get('low') is not None)
-    best, reach = None, np.inf
+                   if part.get('pick') is not None and part['pick'] != skip and part.get('low') is not None)
+    best, index, reach = None, -1, np.inf
     for enter, number in order:
         if enter >= reach:
             break
@@ -137,13 +142,13 @@ def pick_extras(origin, direction, extras):
         if part.get('matrix') is not None:     # 动着的件 (网格没变, 带摆放矩阵): 射线换到它自己的坐标里去算
             back = np.linalg.inv(np.asarray(part['matrix'], float))
             start, way = back[:3, :3] @ origin + back[:3, 3], back[:3, :3] @ direction
-        triangle, distance = ray_triangles(start, way, np.asarray(part['verts']), np.asarray(part['tris']))
+        triangle, distance = ray_boxed(start, way, part)
         if triangle >= 0 and distance < reach:
-            best, reach = part['pick'], distance
-    return best, reach
+            best, index, reach = part, triangle, distance
+    return best, index, reach
 
 
-def nearest_segment(camera, x, y, width, height, segments, name='edges'):
+def nearest_segment(camera, x, y, width, height, segments, name='edges', *, front_limit=None):
     """光标离哪条线段最近 → (线段序号或 -1, 像素距离, 那一点到相机的距离)。
     segments: (线段数, 2, 3), 或者两点一段摊平的 (2×线段数, 3) (草图线是这样给的)。
     name: 记着的包围盒放在哪一格 — 实体的边和草图线轮流查, 共用一格就会互相顶掉、每次都重算。"""
@@ -189,10 +194,16 @@ def nearest_segment(camera, x, y, width, height, segments, name='edges'):
     cursor = np.array([x, y], dtype=float)
     along = np.clip(np.einsum('ij,ij->i', cursor - start, span) / np.where(length2 > 0, length2, 1.0), 0.0, 1.0)
     gap = np.linalg.norm(start + span * along[:, None] - cursor, axis=1)
+    if front_limit is not None:
+        safe_near, safe_far = np.where(visible, depth0, 1.0), np.where(visible, depth1, 1.0)
+        depths = 1.0 / ((1.0 - along) / safe_near + along / safe_far) if camera.perspective else depth0 + (depth1 - depth0) * along
+        visible &= depths <= front_limit
     gap = np.where(visible, gap, np.inf)
     nearest = int(gap.argmin())
     if not np.isfinite(gap[nearest]):
         return -1, np.inf, np.inf
+    if front_limit is not None and gap[nearest] <= EDGE_REACH:
+        nearest = int(np.argmin(np.where(gap <= min(EDGE_REACH, gap[nearest] + 0.5), depths, np.inf)))
     # 透视时屏幕上按比例走的是 1/深度, 不是深度: 按深度插值, 长直边的中点会差出一毫米多, 比面的命中还远, 边就点不中了
     near, far, part = float(depth0[nearest]), float(depth1[nearest]), float(along[nearest])
     reach = 1.0 / (1.0 / near + (1.0 / far - 1.0 / near) * part) if camera.perspective else near + (far - near) * part
@@ -205,18 +216,20 @@ def pick(camera, x, y, width, height, model):
     return pick_depth(camera, x, y, width, height, model)[0]
 
 
-def pick_depth(camera, x, y, width, height, model, *, faces_only=False):
+def pick_depth(camera, x, y, width, height, model, *, faces_only=False, front_edge=False):
     """和 pick 一样, 另外给出那一点沿视线方向离眼睛多远 → (命中或 None, 深度)。草图线拿这个深度比谁在前面。"""
     if not model or not model.get('has_body'):
         return None, np.inf
     origin, direction = camera.ray(x, y, width, height)
     triangle, distance = ray_model(camera, x, y, width, height, model)
     if not faces_only:
-        segment, gap, depth = nearest_segment(camera, x, y, width, height, model['segments'])
+        face_depth = distance * float(direction @ camera.basis()[0]) if triangle >= 0 else np.inf
+        depth_limit = face_depth * (1 + EDGE_DEPTH_SLACK) + 0.05
+        segment, gap, depth = nearest_segment(camera, x, y, width, height, model['segments'],
+                                              front_limit=depth_limit if front_edge else None)
         if segment >= 0 and gap <= EDGE_REACH:
             # 面的命中距离是沿射线量的, 边的深度是沿视线方向量的: 换成同一种再比
-            face_depth = distance * float(direction @ camera.basis()[0]) if triangle >= 0 else np.inf
-            if depth <= face_depth * (1 + EDGE_DEPTH_SLACK) + 0.05:
+            if depth <= depth_limit:
                 return ('edge', int(model['segment_edge'][segment])), depth
     if triangle >= 0:
         return ('face', int(model['tri_face'][triangle])), distance * float(direction @ camera.basis()[0])

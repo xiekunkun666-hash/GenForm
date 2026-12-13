@@ -23,6 +23,12 @@ ApplicationWindow {
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     // 正在输入框里打字: 单字母快捷键、Delete、回车都要让给输入框
     readonly property bool typing: activeFocusItem !== null && activeFocusItem instanceof TextInput
+    readonly property bool drawingKeys: app.tab === "drawing" && !app.startPage && !root.typing
+                                        && !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
+                                        && !newDialog.visible && !openDialog.visible && !saveDialog.visible
+                                        && !exportDialog.visible && !partDialog.visible && !sheetTabs.editing
+    readonly property bool undoOffsetPoint: drawingKeys && drawing.state.canUndoOffset
+    readonly property bool drawingEnter: drawingKeys && (drawing.state.canPreviewOffset || drawing.state.canPlaceAutoBalloons)
     property bool showVtolResults: true
     readonly property bool vtolOpen: vtolAnalysis.study.length > 0 && app.tab === "simulate" && !app.sketchActive && !app.startPage
     readonly property var vtolStudies: [
@@ -45,7 +51,7 @@ ApplicationWindow {
     // ---- 快捷键: 每个功能的键在 "设置" 里改 (app.shortcuts); 只有取消和确认是固定的 ----
     Shortcut {
         sequence: "Escape"
-        enabled: !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
+        enabled: !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen && !sheetTabs.editing
         onActivated: {
             if (root.closeSelectionTools()) return
             if (vtolAnalysis.playback.active) vtolAnalysis.closePlayback()
@@ -59,13 +65,14 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: ["Return", "Enter"]
-        enabled: !root.typing && (app.sketchActive || app.planePickState.canApply || (featureForm.visible && featureForm.form.accept !== ""))
+        enabled: !root.typing && (root.drawingEnter || app.sketchActive || sim.faceMate.canApply || app.planePickState.canApply || (featureForm.visible && featureForm.form.accept !== ""))
                  && !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
         onActivated: {
-            if (app.sketchActive || app.planePickState.canApply) app.enterKey()
+            if (root.drawingEnter || app.sketchActive || sim.faceMate.canApply || app.planePickState.canApply) app.enterKey()
             else featureForm.accept()
         }
     }
+    Shortcut { sequence: "Backspace"; enabled: root.undoOffsetPoint; onActivated: drawing.undoOffsetPoint() }
     Item {
         Repeater {
             model: app.shortcuts
@@ -74,7 +81,10 @@ ApplicationWindow {
                 Shortcut {
                     sequence: modelData.key
                     // 正在输入框里打字: 单个字母、Delete 让给输入框; 带 Ctrl 的照常
-                    enabled: !settingsDialog.visible && !commandPalette.visible && (!root.typing || modelData.key.indexOf("Ctrl+") >= 0)
+                    enabled: !settingsDialog.visible && !commandPalette.visible && !sheetTabs.editing
+                             && (!root.typing || modelData.key.indexOf("Ctrl+") >= 0)
+                             && !(root.kind === "drawing" && root.typing && (modelData.id === "edit.undo" || modelData.id === "edit.redo"))
+                             && (!root.undoOffsetPoint || modelData.key.toLowerCase() !== "backspace")
                              && (!app.startPage || modelData.id === "file.new" || modelData.id === "file.open"
                                  || modelData.id === "app.settings" || modelData.id === "app.commands")
                     onActivated: {
@@ -168,9 +178,12 @@ ApplicationWindow {
     }
     FileDialog {
         id: exportDialog
-        title: qsTr("导出")
+        objectName: "exportDialog"
+        title: root.kind === "drawing" && drawing.state.pages.length > 1
+               ? qsTr("PDF 导出全部页，DXF / SVG / PNG 导出当前页") : qsTr("导出")
         fileMode: FileDialog.SaveFile
-        defaultSuffix: root.kind === "drawing" ? "pdf" : "step"
+        defaultSuffix: selectedNameFilter.extensions.length ? selectedNameFilter.extensions[0]
+                                                            : (root.kind === "drawing" ? "pdf" : "step")
         nameFilters: root.kind === "drawing" ? [qsTr("PDF 文档 (*.pdf)"), qsTr("DXF 图形，给别的 CAD 用 (*.dxf)"), qsTr("SVG 矢量图 (*.svg)"), qsTr("PNG 图片 (*.png)")]
                    : (root.kind === "assembly" ? [qsTr("STEP 精确几何 (*.step *.stp)")]
                                                : [qsTr("STEP 精确几何 (*.step *.stp)"), qsTr("STL 三角网格 (*.stl)")])
@@ -184,11 +197,11 @@ ApplicationWindow {
         nameFilters: [qsTr("CSV 表格 (*.csv)")]
         onAccepted: sim.exportBill(selectedFile)
     }
-    FileDialog {                            // 装配体里插入零件 / 工程图选要画的零件
+    FileDialog {                            // 插入零件 / 选择工程图的源模型
         id: partDialog
-        title: root.kind === "drawing" ? qsTr("选择零件") : qsTr("插入零件")
+        title: root.kind === "drawing" ? qsTr("选择源模型") : qsTr("插入零件")
         fileMode: root.kind === "drawing" ? FileDialog.OpenFile : FileDialog.OpenFiles
-        nameFilters: root.kind === "drawing" ? [qsTr("零件 (*.gform *.step *.stp)")] : [qsTr("零件 / STEP / STL (*.gform *.step *.stp *.stl)")]
+        nameFilters: root.kind === "drawing" ? [qsTr("零件和装配体 (*.gform *.step *.stp *.gasm)")] : [qsTr("零件 / STEP / STL (*.gform *.step *.stp *.stl)")]
         onAccepted: root.kind === "drawing" ? drawing.setPart(selectedFile) : sim.addParts(selectedFiles)
     }
 
@@ -267,6 +280,12 @@ ApplicationWindow {
                 spacing: 1
                 RibbonBtn { icon: "plus"; text: qsTr("插入零件"); tip: qsTr("多选 .gform / STEP / STL 文件，批量添加到装配体，也可直接拖入窗口"); action: "assembly.insert"; onClicked: app.runAction(action) }
                 RibbonBtn {
+                    objectName: "assemblyMateCommand"
+                    icon: "relation"; text: qsTr("配合"); action: "assembly.mate"
+                    tip: qsTr("在两个零件上选面，设置贴合、偏距、同轴、角度或限位")
+                    active: sim.faceMate.active; enabled: sim.faceMate.available; onClicked: app.runAction(action)
+                }
+                RibbonBtn {
                     icon: "screw"; text: qsTr("标准件")
                     tip: qsTr("插入标准件：深沟球轴承、HK 滚针、圆柱销、内六角螺丝、螺母、垫圈、六角铜柱、挡圈、钢球 — 选规格就按国标尺寸生成零件（绑好“标准件”工艺），文件放在装配体旁边的 standard/ 文件夹")
                     onClicked: ribbonStd.start(Qt.point(0, height + 4))
@@ -276,6 +295,7 @@ ApplicationWindow {
                 RibbonBtn { icon: "motion"; text: sim.motion.playing ? qsTr("暂停动画") : qsTr("播放动画"); tip: qsTr("播放动画（运动算例）：所有运动副（车门、车盖…）一起打开、停一下、再关上；视图下面出一条时间轴，可以拖着看。也可以在视图里按住车门直接拖"); active: motionBar.shown; enabled: sim.motion.count > 0; onClicked: { motionBar.shown = true; sim.playMotion() } }
                 RibbonSeparator {}
                 RibbonBtn { icon: "export"; text: qsTr("导出 STEP"); tip: qsTr("整个装配体导出成一个 STEP 文件：每个零件一个实体，都在摆好的位置上"); onClicked: app.runAction("file.export") }
+                RibbonBtn { objectName: "assemblyDrawing"; icon: "drawing"; text: qsTr("生成工程图"); tip: qsTr("用已保存的装配体生成关联工程图"); action: "assembly.drawing"; onClicked: app.runAction(action) }
                 RibbonBtn { icon: "cube"; text: qsTr("回到零件"); tip: qsTr("回到零件：离开装配体，继续改现在打开的零件"); onClicked: app.backToPart() }
             }
 
@@ -298,21 +318,7 @@ ApplicationWindow {
                 RibbonBtn { icon: "rules"; text: qsTr("设计规则"); tip: qsTr("设计规则：公差、件与件最小间隙…（在设置里）；实时检查和设计检查都按它查"); onClicked: settingsDialog.openPage("rules") }
             }
 
-            // ---- 工程图页 ----
-            RowLayout {
-                x: 12; y: 6; height: 54
-                visible: app.tab === "drawing"
-                spacing: 1
-                RibbonBtn { icon: "open"; text: qsTr("选择零件"); tip: qsTr("选择零件：这张图纸画哪个零件（.gform 或 .step 文件）"); onClicked: partDialog.open() }
-                RibbonSeparator {}
-                RibbonBtn { icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点两个点（线的端点、圆心），再点一下放下——上下拉出去是水平尺寸，左右拉出去是竖直尺寸；点一个圆 = 标直径"); active: drawing.state.tool === "dimension"; action: "drawing.dimension"; onClicked: app.runAction(action) }
-                RibbonBtn { icon: "trash"; text: qsTr("删除尺寸"); tip: qsTr("删除选中的那个尺寸（先点一下它的数字；按 Delete 也行）"); enabled: drawing.state.selected; onClicked: drawing.deleteSelected() }
-                RibbonSeparator {}
-                RibbonBtn { icon: "fit"; text: qsTr("整张图纸"); tip: qsTr("把整张图纸放满窗口"); action: "drawing.fit"; onClicked: app.runAction(action) }
-                RibbonSeparator {}
-                RibbonBtn { icon: "export"; text: qsTr("导出"); tip: qsTr("导出：PDF / DXF / SVG / PNG"); onClicked: app.runAction("file.export") }
-                RibbonBtn { icon: "cube"; text: qsTr("回到零件"); tip: qsTr("回到零件：离开工程图，继续改现在打开的零件"); onClicked: app.backToPart() }
-            }
+            DrawingRibbon {}
 
             // ---- 页签 ----
             Row {
@@ -342,7 +348,12 @@ ApplicationWindow {
                 // 从装配体打开的零件 (或 "回到零件" 过来的): 改完点它回装配体; 零件改过就先存
                 Rectangle {
                     id: backChip
-                    visible: app.returnAssembly !== ""
+                    readonly property var drawingReturn: app.returnDrawing
+                    readonly property bool toDrawing: drawingReturn.name !== ""
+                    objectName: toDrawing ? "drawingReturn" : "assemblyReturn"
+                    visible: toDrawing || app.returnAssembly !== ""
+                    enabled: !toDrawing || !app.busy
+                    opacity: enabled ? 1 : 0.5
                     readonly property bool unsaved: app.title.endsWith(" *")
                     width: backRow.implicitWidth + 24; height: 24; radius: 12
                     color: backArea.containsMouse ? Theme.cAccentSoft : Theme.cBgWorkspace
@@ -350,16 +361,22 @@ ApplicationWindow {
                     Row {
                         id: backRow
                         anchors.centerIn: parent; spacing: 5
-                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 14; name: "assembly"; color: Theme.cAccent }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 14; name: backChip.toDrawing ? "drawing" : "assembly"; color: Theme.cAccent }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: (backChip.unsaved ? qsTr("保存并返回装配体 ") : qsTr("返回装配体 ")) + app.returnAssembly
+                            text: backChip.toDrawing
+                                  ? (backChip.drawingReturn.save ? qsTr("保存零件并返回工程图") : qsTr("返回工程图")) + " " + backChip.drawingReturn.name
+                                  : (backChip.unsaved ? qsTr("保存并返回装配体 ") : qsTr("返回装配体 ")) + app.returnAssembly
                             color: Theme.cAccent; font.family: Theme.font; font.pixelSize: Theme.smallSize; font.bold: true
                         }
                     }
-                    MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.backToAssembly() }
-                    Tip { shown: backArea.containsMouse; text: app.sketchActive ? qsTr("正在编辑草图：先点“完成草图”或“放弃”，再返回装配体")
-                                                                              : qsTr("回到装配体：零件改过会先保存，装配体里它跟着重算") }
+                    MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: backChip.toDrawing ? app.backToDrawing() : app.backToAssembly() }
+                    Tip {
+                        shown: backArea.containsMouse
+                        text: backChip.toDrawing ? qsTr("返回同一张图纸，模型变化后更新视图和尺寸")
+                              : app.sketchActive ? qsTr("正在编辑草图：先点“完成草图”或“放弃”，再返回装配体")
+                              : qsTr("回到装配体：零件改过会先保存，装配体里它跟着重算")
+                    }
                 }
             }
         }
@@ -671,10 +688,18 @@ ApplicationWindow {
 
                 // 工程图: 一张图纸盖住三维视图 (连同上面那些三维用的小按钮)
                 SheetView {
+                    id: sheetView
                     objectName: "sheetView"
-                    anchors.fill: parent
+                    anchors.left: parent.left; anchors.right: parent.right
+                    anchors.top: parent.top; anchors.bottom: sheetTabs.top
                     visible: root.kind === "drawing"
                     dark: Theme.darkMode
+                }
+                DrawingSheets {
+                    id: sheetTabs
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                    visible: root.kind === "drawing"
+                    onActivated: sheetView.forceActiveFocus()
                 }
                 Rectangle {                 // 标尺寸时下一步该点什么
                     anchors.top: parent.top; anchors.topMargin: 14

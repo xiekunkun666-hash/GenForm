@@ -31,7 +31,7 @@ TOOLS = ('select', 'line', 'centerline', 'midline', 'rect', 'crect', 'rect3', 'c
 
 
 STEPS = {'rect': 2, 'crect': 2, 'midline': 2, 'circle': 2, 'ngon': 2, 'arc': 3, 'slot': 3, 'cslot': 3, 'ellipse': 3, 'rect3': 3,
-         'crect3': 3, 'pgram': 3, 'circle3': 3, 'aslot3': 4, 'caslot': 4, 'mirror': 2, 'move': 2}   # 要点几下
+         'crect3': 3, 'pgram': 3, 'circle3': 3, 'aslot3': 4, 'caslot': 4, 'move': 2}   # 要点几下
 
 
 DRAG_TOOLS = ('rect', 'crect', 'midline', 'circle', 'ngon')    # 可以按住拖出来的

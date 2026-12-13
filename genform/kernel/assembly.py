@@ -31,6 +31,7 @@ from OCP.GProp import GProp_GProps
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 
 from . import build, store
+from .model.display import linked_face_supports, mate_face_table
 from .occ_compat import _ShapeList
 from .. import materials
 
@@ -72,13 +73,16 @@ def _part_file(path):
         return cached[1]
     lower = full.lower()
     if lower.endswith('.gform'):
+        from ..document import Document, DocumentError
+        document = Document()
         try:
-            with open(full, 'r', encoding='utf-8') as handle:
-                data = json.load(handle)
-        except (OSError, ValueError) as error:
+            document.open(full)
+        except (DocumentError, TypeError, ValueError) as error:
             raise build.FeatureError(f'打不开 {path}：{error}') from None
-        shape, ctx, _ = _alone(data.get('features') or [], data.get('upto'))
-        record = {'shape': shape, 'owners': dict(ctx.owners), 'origins': dict(ctx.origins), 'props': data.get('props') or {}}
+        shape, ctx, status = _alone(document.features, document.upto)
+        record = {'shape': shape, 'owners': dict(ctx.owners), 'origins': dict(ctx.origins), 'props': document.props,
+                  'supports': linked_face_supports(shape, ctx), 'round_faces': ctx.round_faces,
+                  'build_error': _build_error(ctx.features, status)}
     elif lower.endswith(('.step', '.stp')):
         shape = _step_shape(full, stamp)
         record = {'shape': shape, 'owners': None, 'origins': None, 'props': {}, 'box': _step_box(full, stamp, shape)}
@@ -172,8 +176,10 @@ def _step_mesh(part):
     if cache and os.path.isfile(cache):
         try:
             with np.load(cache) as data:
+                mate_faces = {int(key): value for key, value in json.loads(str(data['mate_faces'])).items()}
                 return {'verts': data['verts'], 'normals': data['normals'], 'tris': data['tris'], 'tints': data['tints'],
-                        'alpha': float(data['alpha']), **{key: data[key] for key in EDGE_KEYS}}, None     # 老缓存没有边线: KeyError, 重算一次
+                        'tri_face': data['tri_face'], 'mate_faces': mate_faces,
+                        'alpha': float(data['alpha']), **{key: data[key] for key in EDGE_KEYS}}, None
         except (OSError, ValueError, KeyError):
             pass
     return None, cache
@@ -184,12 +190,18 @@ def _record(part, features, upto):
     if path:
         record = _part_file(path)
     else:                               # 现在打开的这个零件
-        shape, ctx, _ = build._rebuild(features, upto)
+        shape, ctx, status = build._rebuild(features, upto)
         record = {'shape': shape, 'owners': dict(ctx.owners), 'origins': dict(ctx.origins), 'props': part.get('props') or {},
-                  'mesh': None}
+                  'supports': linked_face_supports(shape, ctx), 'round_faces': ctx.round_faces, 'mesh': None,
+                  'build_error': _build_error(ctx.features, status)}
     if record.get('geometry') != 'mesh' and (record['shape'] is None or build._is_empty(record['shape'])):
         raise build.FeatureError(f'“{part.get("name", path or "当前零件")}”里没有实体')
     return record
+
+
+def _build_error(features, status):
+    return next((f'{feature.get("name") or feature["id"]}：{status[feature["id"]][7:]}'
+                 for feature in features if status.get(feature['id'], '').startswith('error: ')), '')
 
 
 def _load(part, features, upto):
@@ -273,7 +285,8 @@ def _mesh(record):
         tints[np.asarray(tris).reshape(-1)] = np.repeat(np.array(colors, dtype=np.float32)[np.asarray(tri_face)], 3, axis=0)
     alpha = min(alphas) if alphas and max(alphas) < 1.0 else 1.0       # 整个零件都是半透明的 (玻璃): 画成半透明
     record['mesh'] = {'verts': np.asarray(verts, dtype=np.float64), 'normals': np.asarray(normals, dtype=np.float64),
-                      'tris': np.asarray(tris), 'tints': tints, 'alpha': alpha, **_edge_data(record['shape'])}
+                      'tris': np.asarray(tris), 'tri_face': tri_face, 'mate_faces': mate_face_table(faces, record.get('supports', {})),
+                      'tints': tints, 'alpha': alpha, **_edge_data(record['shape'])}
     return record['mesh']
 
 
@@ -471,8 +484,8 @@ def meshes(features, upto, data):
                 if cache:
                     try:
                         with open(cache + '.tmp', 'wb') as handle:
-                            np.savez(handle, alpha=np.float32(mesh['alpha']),
-                                     **{key: mesh[key] for key in ('verts', 'normals', 'tris', 'tints') + EDGE_KEYS})
+                            np.savez(handle, alpha=np.float32(mesh['alpha']), mate_faces=json.dumps(mesh['mate_faces']),
+                                     **{key: mesh[key] for key in ('verts', 'normals', 'tris', 'tints', 'tri_face') + EDGE_KEYS})
                         os.replace(cache + '.tmp', cache)
                     except OSError:
                         pass
@@ -493,6 +506,7 @@ def meshes(features, upto, data):
         result.append({'name': part.get('name') or f'零件{number + 1}', 'verts': verts, 'normals': normals, 'tris': tris,
                        'tints': mesh['tints'], 'alpha': mesh['alpha'], 'low': low, 'high': high, 'segments': segments,
                        'geometry': mesh.get('geometry', 'brep'),
+                       'tri_face': mesh.get('tri_face'), 'mate_faces': mesh.get('mate_faces', {}),
                        **{key: mesh[key] for key in EDGE_KEYS[1:]}})
     return result
 

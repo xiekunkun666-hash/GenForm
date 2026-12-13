@@ -32,7 +32,7 @@ Flickable {
             onClicked: app.startSketch()
         }
         RibbonSeparator {}
-        RibbonBtn { enabled: app.sketchActive; icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点一个图形改它的尺寸；再点另一个图形 = 改它们之间的距离"); action: "tool:dimension"; active: app.sketchTool === "dimension"; onClicked: app.useSketchTool("dimension") }
+        RibbonBtn { enabled: app.sketchActive; icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点两条不平行的线标夹角，点端点或圆心标距离，点单个图形标长度、直径或半径"); action: "tool:dimension"; active: app.sketchTool === "dimension"; onClicked: app.useSketchTool("dimension") }
         RibbonSeparator {}
         RibbonMenu {
             icon: "line"; text: qsTr("直线"); tip: qsTr("直线：直线、中心线、中点线"); action: "tool:line"
@@ -78,8 +78,8 @@ Flickable {
             items: [{id: "trim", title: qsTr("剪裁实体")}, {id: "extend", title: qsTr("延伸实体")}]
             onPicked: (id) => app.sketchPick(id)
         }
-        RibbonBtn { enabled: app.sketchActive; icon: "offset"; text: qsTr("等距"); tip: qsTr("等距实体：点一个图形，再点一下定距离和方向"); action: "tool:offset"; active: app.sketchTool === "offset"; onClicked: app.useSketchTool("offset") }
-        RibbonBtn { enabled: app.sketchActive; icon: "mirror"; text: qsTr("镜向"); tip: qsTr("镜向实体：先选图形，再点两点定镜向轴"); active: app.sketchTool === "mirror"; onClicked: app.useSketchTool("mirror") }
+        RibbonBtn { enabled: app.sketchActive; icon: "offset"; text: qsTr("等距"); tip: qsTr("等距实体：选图形，点击定方向和距离，或输入精确等距值"); action: "tool:offset"; active: app.sketchTool === "offset"; onClicked: app.useSketchTool("offset") }
+        RibbonBtn { enabled: app.sketchActive; icon: "mirror"; text: qsTr("镜向"); tip: qsTr("镜向实体：先选图形，再点一条直线作镜向轴"); action: "tool:mirror"; active: app.sketchTool === "mirror"; onClicked: app.useSketchTool("mirror") }
         RibbonMenu {
             enabled: app.sketchActive
             icon: "pattern"; text: qsTr("阵列"); tip: qsTr("先选图形。线性草图阵列：填数量和间距；圆周草图阵列：填数量、总角度和中心")
@@ -90,9 +90,10 @@ Flickable {
         RibbonBtn { enabled: app.sketchActive; icon: "move"; text: qsTr("移动"); tip: qsTr("移动实体：先选图形，再点起点和终点"); action: "tool:move"; active: app.sketchTool === "move"; onClicked: app.useSketchTool("move") }
         RibbonMenu {
             enabled: app.sketchActive
-            icon: "convert"; text: qsTr("转换引用"); tip: qsTr("转换实体引用：把实体的边拷进草图；侧影实体：曲面转过去的轮廓线；交叉曲线：草图平面切开实体的交线")
+            icon: "convert"; text: qsTr("转换引用"); tip: qsTr("转换实体引用：投影会随原边更新。复制实体边、侧影实体和交叉曲线只复制当前形状。")
             active: app.sketchTool === "convert"
-            items: [{id: "convert", title: qsTr("转换实体引用")}, {id: "silhouette", title: qsTr("侧影实体")}, {id: "section", title: qsTr("交叉曲线")}]
+            items: [{id: "convert", title: qsTr("转换实体引用")}, {id: "copy_edges", title: qsTr("复制实体边")},
+                    {id: "silhouette", title: qsTr("侧影实体")}, {id: "section", title: qsTr("交叉曲线")}]
             onPicked: (id) => app.sketchPick(id)
         }
         RibbonSeparator {}

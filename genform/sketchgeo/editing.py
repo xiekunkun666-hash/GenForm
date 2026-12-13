@@ -227,12 +227,17 @@ def fillet(shapes, point, radius, tolerance, *, lineage=None):
 # ---------------------------------------------------------------------------
 def signed_distance(shape, point):
     """point 到图形的距离, 带方向: 封闭图形外面为正; 开口曲线左边 (沿走向看) 为正; 圆弧外面为正。"""
-    gap, spot = nearest(shape, point)
     kind = shape['type']
+    if kind == 'line':
+        _, start, end = prims(shape)[0]
+        ux, uy = _unit(end[0] - start[0], end[1] - start[1])
+        return (point[1] - start[1]) * ux - (point[0] - start[0]) * uy
+    if kind in ('circle', 'arc'):
+        _, centre, radius, *_ = prims(shape)[0]
+        return dist(centre, point) - radius
+    gap, _ = nearest(shape, point)
     if is_closed(shape):
         return gap if not contains(_ring(shape), point) else -gap
-    if kind == 'arc':
-        return gap if dist((shape['cx'], shape['cy']), point) >= shape['r'] else -gap
     line = [p for part in polylines(shape, 96) for p in part]
     a, b = min(zip(line, line[1:]), key=lambda seg: dist(_nearest_on_segment(point, *seg), point))
     side = (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
@@ -281,7 +286,7 @@ def offset(shape, distance):
         for (a, b), new_a, new_b in zip(zip(ring, ring[1:] + ring[:1]), points, points[1:] + points[:1]):
             if (b[0] - a[0]) * (new_b[0] - new_a[0]) + (b[1] - a[1]) * (new_b[1] - new_a[1]) <= TINY:
                 return None                 # 有一条边缩没了或翻了个身: 往里偏得太多
-        return {'type': 'polygon', 'points': points}
+        return {'type': 'polygon', 'points': points} if _simple_polygon(points) else None
     if kind in ('ellipse', 'spline', 'equation'):
         result = {'type': 'spline'}
         closed = is_closed(shape)
@@ -301,3 +306,17 @@ def offset(shape, distance):
             return None
         return {'type': 'spline', 'points': points, 'closed': closed}
     return None
+
+
+def _simple_polygon(points):
+    if not all(math.isfinite(value) for point in points for value in point) or abs(signed_area(points)) <= JOIN ** 2:
+        return False
+    edges = list(zip(points, points[1:] + points[:1]))
+    for index, (start, end) in enumerate(edges):
+        for other_start, other_end in edges[index + 2:len(edges) - int(index == 0)]:
+            if _line_line(start, end, other_start, other_end) or any(
+                    dist(spot, _nearest_on_segment(spot, first, last)) <= JOIN
+                    for spot, first, last in ((start, other_start, other_end), (end, other_start, other_end),
+                                              (other_start, start, end), (other_end, start, end))):
+                return False
+    return True

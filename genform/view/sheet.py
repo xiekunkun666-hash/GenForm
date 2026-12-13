@@ -16,6 +16,9 @@ INK, BLUE = QColor(20, 20, 24), QColor(46, 125, 235)
 STYLES = {
     'frame': (0.7, None, INK), 'visible': (0.5, None, INK), 'hidden': (0.25, (3.0, 1.5), INK), 'thin': (0.18, None, INK),
     'center': (0.18, (8.0, 1.5, 1.0, 1.5), INK), 'select': (0.4, None, BLUE), 'draft': (0.3, None, BLUE),
+    'broken': (0.25, (2.0, 1.0), QColor(186, 66, 27)), 'broken_select': (0.4, (2.0, 1.0), QColor(186, 66, 27)),
+    'cut': (0.36, (7.0, 1.5, 1.0, 1.5), INK), 'crop': (0.22, None, INK), 'hatch': (0.18, None, INK),
+    'bom': (0.22, None, INK), 'balloon': (0.25, None, INK),
 }
 ARROW_LENGTH, ARROW_HALF = 3.2, 0.55        # 箭头: 长, 半宽 (mm)
 
@@ -39,6 +42,10 @@ def paint_sheet(painter, sheet, thinnest=0.0):
             painter.drawPath(transform.map(hidden))
         painter.setPen(_pen('visible', thinnest))
         painter.drawPath(transform.map(visible))
+    if 'preview' in sheet:
+        transform, path = sheet['preview']
+        painter.setPen(_pen('draft', thinnest))
+        painter.drawPath(transform.map(path))
     for kind, points in sheet['lines']:
         painter.setPen(_pen(kind, thinnest))
         painter.drawPolyline(QPolygonF([QPointF(float(x), float(y)) for x, y in points]))
@@ -81,7 +88,7 @@ class SheetView(QQuickPaintedItem):
         self._zoom = 0.0                    # 一毫米画多少像素; 0 = 还没定, 下次画的时候取 "整张图纸正好放下"
         self._origin = QPointF(0, 0)        # 图纸左上角在控件里的位置 (像素)
         self._fitted = True                 # 用户还没自己缩放 / 平移过: 控件大小变了就重新放满
-        self._press = None                  # 按下时: (按键, 位置, 有没有拖起来, 拖的是哪个视图)
+        self._press = None
         self.setAcceptedMouseButtons(Qt.LeftButton | Qt.MiddleButton | Qt.RightButton)
         self.setAcceptHoverEvents(True)
         self.setAntialiasing(True)
@@ -102,6 +109,8 @@ class SheetView(QQuickPaintedItem):
 
     # ---- 取景 ----
     def fit(self):
+        if self._press is not None and self.owner is not None:
+            self.owner.drag_done(self._press[4], commit=False)
         self._fitted = True
         self._zoom = 0.0
         self.update()
@@ -142,6 +151,9 @@ class SheetView(QQuickPaintedItem):
 
     # ---- 鼠标 ----
     def wheelEvent(self, event):
+        if self._press is not None and self._press[4] is not None:
+            event.accept()
+            return
         step = event.angleDelta().y()
         if not step or self._zoom <= 0:
             return
@@ -155,43 +167,64 @@ class SheetView(QQuickPaintedItem):
         event.accept()
 
     def mousePressEvent(self, event):
+        if self._press is not None:
+            if event.button() == Qt.RightButton and self.owner is not None:
+                self.owner.drag_done(self._press[4], commit=False)
+            event.accept()
+            return
         self.forceActiveFocus()
+        position = event.position()
         grabbed = None
         if event.button() == Qt.LeftButton and self.owner is not None:
-            grabbed = self.owner.grab_at(*self._to_sheet(event.position()))
-        self._press = [event.button(), event.position(), False, grabbed]
+            grabbed = self.owner.grab_at(*self._to_sheet(position), self.pixel)
+        self._press = [event.button(), position, position, False, grabbed]
         event.accept()
 
     def mouseMoveEvent(self, event):
         if self._press is None:
             return
-        button, last, moved, grabbed = self._press
+        _, start, last, moved, grabbed = self._press
         delta = event.position() - last
         if not moved and abs(delta.x()) + abs(delta.y()) < 4:
             return
-        self._press[1], self._press[2] = event.position(), True
-        if grabbed is not None and self.owner is not None:      # 拖一个视图: 在图纸上挪它
-            self.owner.drag(grabbed, delta.x() * self.pixel, delta.y() * self.pixel)
+        self._press[2], self._press[3] = event.position(), True
+        if grabbed is not None and self.owner is not None:
+            travel = event.position() - start
+            self.owner.drag(grabbed, travel.x() * self.pixel, travel.y() * self.pixel)
         else:                                                   # 别的都是平移图纸
             self._origin = self._origin + delta
             self._fitted = False
             self.update()
 
     def mouseReleaseEvent(self, event):
-        press, self._press = self._press, None
-        if press is None or self.owner is None:
+        if self._press is None or event.button() != self._press[0]:
             return
-        if press[2]:
-            if press[3] is not None:
-                self.owner.drag_done()
-        elif press[0] == Qt.LeftButton:
-            self.owner.click(*self._to_sheet(event.position()), self.pixel)
-        elif press[0] == Qt.RightButton:
+        (button, start, last, moved, grabbed), self._press = self._press, None
+        if self.owner is None:
+            return
+        if moved:
+            if grabbed is not None:
+                if event.position() != last:
+                    travel = event.position() - start
+                    self.owner.drag(grabbed, travel.x() * self.pixel, travel.y() * self.pixel)
+                self.owner.drag_done(grabbed)
+        elif button == Qt.LeftButton:
+            if grabbed is None or self.owner.drag_done(grabbed):
+                self.owner.click(*self._to_sheet(event.position()), self.pixel)
+        elif button == Qt.RightButton:
             self.owner.cancel()
+
+    def mouseUngrabEvent(self):
+        press, self._press = self._press, None
+        if press is not None and self.owner is not None:
+            self.owner.drag_done(press[4], commit=False)
 
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.MiddleButton:
             self.fit()
+
+    def hoverEnterEvent(self, event):
+        self.hoverMoveEvent(event)
 
     def hoverMoveEvent(self, event):
         if self.owner is not None:

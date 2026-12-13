@@ -124,6 +124,140 @@ class SketchConstraints(unittest.TestCase):
         editor.set_field('d', 12)
         self.assertEqual(editor.dim_labels()[0][0], '(Ø12)')
 
+    def test_angle_follows_quadrant_and_can_be_dragged_and_edited(self):
+        first = SketchEditor._line((0, 0), (40, 0))
+        second = SketchEditor._line((0, 0), (30, 30))
+        editor = SketchEditor(shapes=[first, second])
+        editor.set_tool('dimension')
+        click(editor, (20, 0))
+        click(editor, (15, 15))
+        self.assertEqual(editor.panel()['fields'][0]['unit'], '°')
+        for place, label in (((28, 8), '45°'), ((-10, 25), '135°'), ((-28, -8), '45°'), ((10, -25), '135°')):
+            editor.move(place, PIXEL)
+            self.assertEqual(editor.dim_labels()[-1][0], label)
+        click(editor, (-10, 25))
+        dim = editor.dims[0]
+        self.assertEqual((dim['mode'], dim['rays'], dim['target']), ('angle', [-1, 1], 135))
+        self.assertEqual((editor.properties()['params'][0]['unit'], editor.definition().freedom), ('°', 7))
+
+        editor.set_field('dim_value', 115)
+        self.assertEqual(editor.shapes[0], first)
+        self.assertEqual(geom.ends(editor.shapes[1])[0], (0, 0))
+        self.assertAlmostEqual(geom.length(editor.shapes[1]), geom.length(second))
+        self.assertAlmostEqual(dimension_value(editor.shapes, editor.dims[0]), 115)
+        editor.set_tool('select')
+        old_label = editor.dim_labels()[0][1]
+        drag(editor, old_label, (20, -30))
+        self.assertEqual(editor.dims[0]['rays'], [-1, 1])
+        self.assertNotEqual(editor.dim_labels()[0][1], old_label)
+        self.assertEqual(editor.double_click(editor.dim_labels()[0][1], PIXEL), 'dim:0')
+        for wanted in (0, 180, 75):
+            editor.set_field('dim_value', wanted)
+            self.assertAlmostEqual(dimension_value(editor.shapes, editor.dims[0]), wanted)
+            self.assertEqual(editor.dim_labels()[0][0], f'{wanted}°')
+            self.assertEqual(editor.definition().freedom, 7)
+        before = editor.snapshot()
+        editor.set_field('dim_value', 181)
+        self.assertEqual(editor.snapshot(), before)
+        self.assertIn('180°', editor.message)
+
+    def test_preselected_lines_allow_direct_angle_entry_against_fixed_line(self):
+        first = SketchEditor._line((20, 20), (0, 0))
+        fixed = dict(SketchEditor._line((50, 0), (0, 0)), fixed=True)
+        editor = SketchEditor(shapes=[first, fixed])
+        click(editor, (10, 10))
+        click(editor, (20, 0), additive=True)
+        self.assertIn('dimension', [row['id'] for row in editor.context_items()])
+        editor.dimension_selected()
+        editor.move((23, 8), PIXEL)
+        editor.set_field('distance', 64)
+        editor.apply_operation()
+        self.assertEqual(editor.shapes[1], fixed)
+        self.assertEqual(geom.ends(editor.shapes[0])[1], (0, 0))
+        self.assertAlmostEqual(dimension_value(editor.shapes, editor.dims[0]), 64)
+        self.assertEqual(editor.definition().freedom, 3)
+
+    def test_dependent_angle_stays_reference_then_can_drive(self):
+        editor = SketchEditor(shapes=[SketchEditor._line((0, 0), (40, 0)), SketchEditor._line((0, 0), (0, 40))])
+        editor.selection = [0, 1]
+        editor.relate_now('perpendicular')
+        editor.set_tool('dimension')
+        click(editor, (20, 15))
+        self.assertEqual(editor.dim_labels()[0][0], '(90°)')
+        self.assertTrue(editor.properties()['params'][0]['readonly'])
+        editor.toggle_dimension()
+        self.assertNotIn('target', editor.dims[0])
+        self.assertIn('参考尺寸', editor.message)
+        editor.select_relation('constraint:0')
+        editor.delete_relation()
+        self.assertEqual(editor.definition().freedom, 8)
+        editor.select_relation('dim:0')
+        editor.toggle_dimension()
+        editor.set_field('dim_value', 60)
+        self.assertEqual(editor.dims[0]['target'], 60)
+        self.assertEqual(editor.definition().freedom, 7)
+
+        editor.set_tool('select')
+        editor.selection = [0, 1]
+        before = editor.snapshot()
+        editor.relate_now('perpendicular')
+        self.assertEqual(editor.snapshot(), before)
+        self.assertIn('约束冲突', editor.message)
+        editor.toggle_flag('fixed')
+        after_fix = editor.snapshot()
+        editor.select_relation('dim:0')
+        editor.set_field('dim_value', 110)
+        self.assertEqual(editor.snapshot(), after_fix)
+        self.assertIn('约束冲突', editor.message)
+
+    def test_rectangular_edges_offer_reference_angle(self):
+        editor = SketchEditor(shapes=[{'type': 'rect', 'cx': 0, 'cy': 0, 'w': 40, 'h': 20}])
+        editor.set_tool('dimension')
+        click(editor, (0, -10))
+        click(editor, (20, 0))
+        click(editor, (7, 3))
+        dim = editor.dims[0]
+        self.assertEqual((dim['pa'], dim['pb'], 'target' in dim), ('s0', 's1', False))
+        self.assertEqual(editor.dim_labels()[0][0], '(90°)')
+        self.assertEqual(editor.definition().freedom, 4)
+
+    def test_reference_angle_tracks_drag_and_converts_without_moving_geometry(self):
+        fixed = dict(SketchEditor._line((0, 0), (40, 0)), fixed=True)
+        editor = SketchEditor(shapes=[fixed, SketchEditor._line((0, 0), (20, 20))])
+        editor.set_tool('dimension')
+        for point in ((20, 0), (10, 10), (12, 3)):
+            click(editor, point)
+        editor.toggle_dimension()
+        editor.set_tool('select')
+        drag(editor, (20, 20), (10, -20))
+        self.assertEqual(editor.dim_labels()[0][0], '(63.4349°)')
+        self.assertEqual(editor.definition().freedom, 4)
+        unchanged = list(editor.shapes)
+        editor.select_relation('dim:0')
+        editor.toggle_dimension()
+        self.assertEqual(editor.shapes, unchanged)
+        self.assertEqual(editor.dims[0]['sense'], -1)
+        self.assertEqual(editor.definition().freedom, 3)
+        editor.set_field('dim_value', 30)
+        self.assertLess(editor.shapes[1]['y2'], 0)
+        self.assertAlmostEqual(dimension_value(editor.shapes, editor.dims[0]), 30)
+
+    def test_definition_counts_equation_rank_and_reports_uncounted_text(self):
+        origin = {'type': 'point', 'x': 0, 'y': 0, 'fixed': True}
+        line = SketchEditor._line((0, 0), (40, 0))
+        text = {'type': 'text', 'x': 60, 'y': 10, 'text': 'Part'}
+        start = {'kind': 'coincident', 'shapes': [0, 1], 'types': ['point', 'line'], 'points': [['end', 0], ['end', 0]]}
+        flat = {'kind': 'horizontal', 'shapes': [1], 'types': ['line']}
+        editor = SketchEditor(shapes=[origin, line, text], constraints=[start, flat, start, flat])
+        self.assertEqual(editor.definition(), (1, frozenset({0}), 1))
+        before = editor.snapshot()
+        dimension(editor, (20, 0), (20, 13))
+        self.assertEqual(editor.definition(), (0, frozenset({0, 1}), 1))
+        editor.toggle_dimension()
+        self.assertEqual(editor.definition(), (1, frozenset({0}), 1))
+        editor.restore(before)
+        self.assertEqual(editor.definition(), (1, frozenset({0}), 1))
+
     def test_topology_edits_remap_following_dimensions_and_protect_targets(self):
         editor = SketchEditor(shapes=[SketchEditor._line((30, 0), (40, 0)), CIRCLE])
         self.assertEqual(dimension(editor, (5, 0), (12, 8))['a'], 1)
@@ -213,3 +347,45 @@ class SketchConstraintDocument(unittest.TestCase):
         self.app.editFeature(sketch)
         editor = self.app._sketch
         self.assertAlmostEqual(dimension_value(editor.shapes, editor.dims[0]), 12)
+
+    def test_angle_undo_save_reopen_and_rebuild_connected_profile(self):
+        shapes = [dict(SketchEditor._line((0, 0), (40, 0)), fixed=True),
+                  SketchEditor._line((0, 0), (20, 20)), SketchEditor._line((20, 20), (40, 0))]
+        ties = [{'kind': 'coincident', 'shapes': [first, second], 'types': ['line', 'line'],
+                 'points': [['end', start], ['end', end]]}
+                for first, second, start, end in ((0, 1, 0, 0), (1, 2, 1, 0), (2, 0, 1, 1))]
+        length = math.sqrt(800)
+        dims = [{'a': 1, 'b': None, 'ta': 'line', 'mode': 'a', 'single': 'len', 'target': length, 'place': [8, 15]}]
+        sketch = self.run_command('sketch', shapes=shapes, dims=dims, constraints=ties)['id']
+        self.run_command('extrude', sketch=sketch, distance=5)
+        self.app.editFeature(sketch)
+        editor = self.app._sketch
+        self.assertEqual(self.app.sketchDefinition['freedom'], 1)
+        editor.set_tool('dimension')
+        for point in ((20, 0), (12, 12), (27, 7)):
+            click(editor, point)
+        self.app._on_sketch_edited()
+        self.assertEqual(self.app.sketchDefinition['freedom'], 0)
+        self.app.setField('dim_value', 60)
+        self.assertEqual(editor.dims[1]['target'], 60)
+        self.app.undo()
+        self.assertAlmostEqual(editor.dims[1]['target'], 45)
+        self.app.undo()
+        self.assertEqual((len(editor.dims), self.app.sketchDefinition['freedom']), (1, 1))
+        self.app.redo()
+        self.app.redo()
+        self.app.finishSketch()
+        self.assertAlmostEqual(self.session.model['props']['volume'], 100 * length * math.sin(math.radians(60)), places=4)
+
+        path = str(self.folder / 'sketch-angle.gform')
+        self.app.saveDocument(path)
+        self.app.newDocument()
+        self.app.openDocument(path)
+        self.app.editFeature(sketch)
+        restored = self.app._sketch
+        self.assertEqual((restored.dims[1]['target'], restored.dims[1]['rays']), (60, [1, 1]))
+        self.assertEqual(self.app.sketchDefinition['freedom'], 0)
+        self.assertAlmostEqual(dimension_value(restored.shapes, restored.dims[1]), 60)
+        self.app.cancelSketch()
+        self.run_command('edit_feature', id=sketch, params={'dims': [restored.dims[0], dict(restored.dims[1], target=72)]})
+        self.assertAlmostEqual(self.session.model['props']['volume'], 100 * length * math.sin(math.radians(72)), places=4)

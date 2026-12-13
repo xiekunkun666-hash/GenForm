@@ -23,10 +23,44 @@ class ShortcutMixin:
         if identifier.startswith('assembly.'):
             return self._kind == 'assembly' and self._sketch is None
         if identifier.startswith('drawing.'):
+            if identifier == 'drawing.return':
+                return self._has_drawing_return() and self._sketch is None and not self.session.busy
+            if identifier == 'drawing.edit_part':
+                return self._kind == 'drawing' and not self.session.busy and not self.drawing._assembly_source()
+            if identifier == 'drawing.reselect':
+                return self._kind == 'drawing' and self.drawing._can_reselect()
+            if identifier == 'drawing.project':
+                return self._kind == 'drawing' and self.drawing._can_project()
+            if identifier == 'drawing.dimension':
+                return self._kind == 'drawing' and self.drawing._is_model_page()
+            if identifier == 'drawing.add_sheet':
+                return self._kind == 'drawing' and self.drawing._can_add_sheet()
+            if identifier == 'drawing.rename_sheet':
+                return self._kind == 'drawing' and self.drawing._can_rename_sheet()
+            if identifier == 'drawing.delete_sheet':
+                return self._kind == 'drawing' and self.drawing._can_delete_sheet()
+            if identifier == 'drawing.model_page':
+                return self._kind == 'drawing' and not self.drawing._running and self.drawing._page > 0
+            if identifier == 'drawing.next_page':
+                return self._kind == 'drawing' and not self.drawing._running and self.drawing._page + 1 < self.drawing._page_count()
+            if identifier == 'drawing.prev_page':
+                return self._kind == 'drawing' and not self.drawing._running and self.drawing._page > 0
+            if identifier in ('drawing.section', 'drawing.offset_section', 'drawing.detail'):
+                return self._kind == 'drawing' and self.drawing._can_derive()
+            if identifier == 'drawing.bom':
+                return self._kind == 'drawing' and (self.drawing._bom_on or self.drawing._can_bill())
+            if identifier in ('drawing.balloon', 'drawing.auto_balloon'):
+                return self._kind == 'drawing' and (self.drawing._tool == identifier[8:] or self.drawing._can_balloon())
+            if identifier == 'drawing.balloon_relink':
+                return self._kind == 'drawing' and self.drawing._can_relink_balloon()
             return self._kind == 'drawing'
         if self._kind == 'part':
             return True
         if self._kind == 'drawing':
+            if identifier == 'edit.undo':
+                return self.canUndo
+            if identifier == 'edit.redo':
+                return self.canRedo
             return identifier == 'edit.delete'
         if identifier.startswith(('tool:', 'sketch.')):
             return True
@@ -61,7 +95,7 @@ class ShortcutMixin:
             self.dialogRequested.emit(identifier.partition('.')[2])
         elif identifier == 'view.orient':
             self.dialogRequested.emit('orient')
-        elif identifier.startswith('sketch.') and identifier[7:] in ('pattern', 'cpattern', 'relation', 'repair', 'silhouette', 'section'):
+        elif identifier.startswith('sketch.') and identifier[7:] in ('pattern', 'cpattern', 'relation', 'repair', 'copy_edges', 'silhouette', 'section'):
             self.sketchPick(identifier[7:])
         elif identifier == 'edit.delete' and self._kind == 'drawing':
             self.drawing.deleteSelected()
@@ -72,8 +106,23 @@ class ShortcutMixin:
              'edit.undo': self.undo, 'edit.redo': self.redo, 'edit.delete': self.deleteSelected,
              'sketch.finish': self.finishSketch, 'sketch.cancel': self.cancelSketch, 'sketch.rapid': self.toggleRapidSketch,
              'assembly.insert': lambda: self.dialogRequested.emit('part'), 'assembly.interference': self.sim.runInterference,
+             'assembly.mate': self.sim.startFaceMate,
+             'assembly.drawing': lambda: self.newOf('drawing'),
              'assembly.bom': lambda: self.dialogRequested.emit('bom'), 'drawing.part': lambda: self.dialogRequested.emit('part'),
+             'drawing.bom': self.drawing.toggleBill, 'drawing.balloon': lambda: self.drawing.useTool('balloon'),
+             'drawing.auto_balloon': lambda: self.drawing.useTool('auto_balloon'),
+             'drawing.balloon_relink': self.drawing.relinkBalloon,
              'drawing.dimension': lambda: self.drawing.useTool('dimension'), 'drawing.fit': self.drawing.fit,
+             'drawing.add_sheet': self.drawing.addSheet,
+             'drawing.rename_sheet': lambda: self.dialogRequested.emit('renameDrawingSheet'),
+             'drawing.delete_sheet': lambda: self.dialogRequested.emit('deleteDrawingSheet'),
+             'drawing.model_page': lambda: self.drawing.setPage(0),
+             'drawing.next_page': lambda: self.drawing.setPage(self.drawing._page + 1),
+             'drawing.prev_page': lambda: self.drawing.setPage(self.drawing._page - 1),
+             'drawing.section': lambda: self.drawing.useTool('section'), 'drawing.detail': lambda: self.drawing.useTool('detail'),
+             'drawing.offset_section': lambda: self.drawing.useTool('offset_section'),
+             'drawing.reselect': self.drawing.reselectSelected, 'drawing.project': self.drawing.project,
+             'drawing.edit_part': self.backToPart, 'drawing.return': self.backToDrawing,
              'view.section': lambda: self.toggleViewSetting('section'),
              'view.perspective': lambda: self.toggleViewSetting('perspective'),
              'view.planes': lambda: self.toggleShow('main_planes')}[identifier]()
@@ -92,16 +141,61 @@ class ShortcutMixin:
             return identifier in ('sketch.start', 'sketch.rapid')
         return head != 'tool' or name in DRAW_TOOLS
 
+    def _command_workspace(self):
+        return 'start' if self._start else ('sketch' if self._sketch is not None else self._kind)
+
     @Slot(str, result='QVariantList')
     def commandResults(self, query):
-        workspace = 'start' if self._start else ('sketch' if self._sketch is not None else self._kind)
+        favorites = self.settings.favorite_commands(self._command_workspace())
         rows = []
         for action in actions.ACTIONS:
             identifier = action['id']
             if self._command_available(identifier):
                 title = '导出' if identifier == 'file.export' and self._kind != 'part' else action['title']
-                rows.append(dict(action, title=i18n.tr(title), group=i18n.tr(action['group']), key=self.settings.key(identifier)))
-        return command_search.search(query, workspace, rows)
+                if identifier == 'drawing.return' and self._save_part_on_drawing_return():
+                    title = '保存零件并返回工程图'
+                rows.append(dict(action, title=i18n.tr(title), group=i18n.tr(action['group']),
+                                 key=self.settings.key(identifier), pinned=identifier in favorites))
+        return command_search.search(query, rows, favorites)
+
+    @Slot(result=bool)
+    def hasCustomCommandFavorites(self):
+        return self._command_workspace() in self.settings.command_favorites
+
+    @Slot(str)
+    def toggleCommandFavorite(self, identifier):
+        workspace = self._command_workspace()
+        if workspace not in command_search.CUSTOM_WORKSPACES or not self._command_available(identifier):
+            return
+        favorites = self.settings.favorite_commands(workspace)
+        if identifier in favorites:
+            favorites.remove(identifier)
+        else:
+            favorites.insert(0, identifier)
+        if self.settings.set_favorite_commands(workspace, favorites):
+            self.commandFavoritesChanged.emit()
+
+    @Slot(str, int)
+    def moveCommandFavorite(self, identifier, step):
+        workspace = self._command_workspace()
+        if workspace not in command_search.CUSTOM_WORKSPACES or step not in (-1, 1):
+            return
+        favorites = self.settings.favorite_commands(workspace)
+        visible = [item for item in favorites if self._command_available(item)]
+        if identifier not in visible:
+            return
+        target = visible.index(identifier) + step
+        if not 0 <= target < len(visible):
+            return
+        start, end = favorites.index(identifier), favorites.index(visible[target])
+        favorites[start], favorites[end] = favorites[end], favorites[start]
+        if self.settings.set_favorite_commands(workspace, favorites):
+            self.commandFavoritesChanged.emit()
+
+    @Slot()
+    def resetCommandFavorites(self):
+        if self.settings.reset_favorite_commands(self._command_workspace()):
+            self.commandFavoritesChanged.emit()
 
     @Slot(str)
     def runPaletteCommand(self, identifier):

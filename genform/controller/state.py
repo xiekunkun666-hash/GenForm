@@ -5,7 +5,8 @@ import os
 from PySide6.QtCore import Property, Slot
 
 from ..sketcher import ALL_SNAPS, QUICK_SNAPS, SNAP_NAMES as QUICK_SNAP_NAMES
-from .. import actions, features as table, forms, i18n, materials, planes, sketchgeom
+from .. import actions, features as table, forms, i18n, materials, planes
+from ..document import file_stamp
 from ..i18n import localized
 from .common import OPERATION_HINTS, STATUS_TEXT, TOOL_HINTS
 from .signals import (
@@ -214,10 +215,18 @@ class StateMixin:
 
     @Slot(str)
     def newOf(self, kind):
-        """新建: part 零件 / assembly 装配体 / drawing 工程图。
-        装配体和工程图是在现在打开的零件上做的: 零件有实体, 它就是装配体的第一个零件 / 工程图画的那个零件。"""
+        """新建零件、装配体，或从当前模型新建工程图。"""
         if kind not in ('part', 'assembly', 'drawing') or not self._leave_modes():
             return
+        assembly = ''
+        if kind == 'drawing' and self._kind == 'assembly':
+            if not self.sim.path or self.sim.dirty or not os.path.isfile(self.sim.path):
+                self.notice.emit('请先保存装配体，再生成工程图')
+                return
+            if self.session.document.dirty and any(not part['path'] for part in self.sim._parts):
+                self.notice.emit('请先保存装配体中的当前零件，再生成工程图')
+                return
+            assembly = self.sim.path
         self._set_return('')
         self._set_start(False)
         if kind == 'part':
@@ -229,18 +238,23 @@ class StateMixin:
             self.sim.pin()
         else:
             self._set_kind('drawing')
-            self.drawing.begin()
+            self.drawing.begin(assembly)
 
     @Slot()
     def backToPart(self):
-        """从装配体 / 工程图回到零件 (零件一直开着, 没动过)。从存过的装配体回来的, 零件页上能再返回它。"""
+        """编辑关联的零件，改完可回到装配体或工程图。"""
+        if self._kind == 'drawing':
+            self._edit_drawing_part()
+            return
         back = self.sim.path if self._kind == 'assembly' else ''
         self._set_kind('part')
         self._set_return(back)
 
     def _set_return(self, path, to_layout=False):
+        from_drawing = self._return_drawing is not None
+        self._return_drawing = None
         self._return_to_layout = to_layout
-        if path != self._return:
+        if path != self._return or from_drawing:
             self._return = path or ''
             self.changed.emit()
 
@@ -270,6 +284,65 @@ class StateMixin:
         else:
             reopen()
 
+    def _drawing_part_is_current(self):
+        source, path = self.drawing._source, self.session.document.path
+        if not source:
+            return self.drawing._current_part()
+        return bool(source.lower().endswith('.gform') and path and
+                    os.path.normcase(os.path.abspath(source)) == os.path.normcase(os.path.abspath(path)))
+
+    def _edit_drawing_part(self):
+        if self.session.busy or self.drawing._assembly_source():
+            return
+        source, document = self.drawing._source, self.session.document
+        native = source.lower().endswith('.gform')
+        current = self._drawing_part_is_current()
+        open_source = native and (not current or (not document.dirty and file_stamp(source) != document.saved_stamp))
+        self.drawing.suspend()
+        self._set_return('')
+        self._return_drawing = document.generation
+        self._set_kind('part')
+        if open_source:
+            if document.dirty:
+                self.notice.emit('当前零件还有未保存的修改。先保存它，再从工程图打开源零件')
+            else:
+                self._run('open_document', {'path': source}, lambda result: result.get('ok') and self._remember(source))
+                self._return_drawing = document.generation
+                self.changed.emit()
+
+    def _has_drawing_return(self):
+        return self._kind == 'part' and self._return_drawing == self.session.document.generation
+
+    def _save_part_on_drawing_return(self):
+        document = self.session.document
+        return bool(document.dirty and document.path and self._drawing_part_is_current())
+
+    @Property('QVariantMap', notify=changed)
+    def returnDrawing(self):
+        if not self._has_drawing_return():
+            return {'name': '', 'save': False}
+        name = os.path.splitext(os.path.basename(self.drawing.path))[0] if self.drawing.path else i18n.tr('未命名工程图')
+        return {'name': name, 'save': self._save_part_on_drawing_return()}
+
+    @Slot()
+    def backToDrawing(self):
+        if not self._has_drawing_return() or self.session.busy or not self._leave_modes():
+            return
+        document = self.session.document
+
+        def resume():
+            self._return_drawing = None
+            self._set_kind('drawing')
+            self.drawing.resume()
+
+        if self._save_part_on_drawing_return():
+            if document.saved_stamp is None or document.saved_stamp != file_stamp(document.path):
+                self.notice.emit('磁盘上的零件已变动。请先另存当前修改，避免覆盖源文件')
+                return
+            self._run('save_document', {}, lambda result: result.get('ok') and resume())
+        else:
+            resume()
+
     @Property('QVariantList', notify=changed)
     def layoutSketches(self):
         """装配体的设计树上 "原点" 下面那几个布局草图: [{'id', 'name', 'selected'}...] (装配体里画的草图)。"""
@@ -291,6 +364,8 @@ class StateMixin:
         """翻工具栏的页。只是翻页, 不进也不出草图。"""
         pages = {'part': ('feature', 'sketch', 'evaluate', 'simulate'), 'assembly': ('assembly', 'sketch', 'evaluate', 'simulate')}
         if name in pages.get(self._kind, ()) and name != self._tab:
+            if self._kind == 'assembly' and name != 'assembly':
+                self.sim.cancelFaceMate()
             self._tab = name
             self.sketchChanged.emit()
 
@@ -320,13 +395,13 @@ class StateMixin:
     @Property(bool, notify=changed)
     def canUndo(self):
         if self._kind == 'drawing':
-            return False
+            return self.drawing.can_undo()
         return bool(self._sketch_history) if self._sketch is not None else self.session.document.can_undo()
 
     @Property(bool, notify=changed)
     def canRedo(self):
         if self._kind == 'drawing':
-            return False
+            return self.drawing.can_redo()
         return bool(self._sketch_redo) if self._sketch is not None else self.session.document.can_redo()
 
     @Property(str, notify=changed)
@@ -389,6 +464,16 @@ class StateMixin:
     def sketchActive(self):
         return self._sketch is not None
 
+    @Property('QVariantMap', notify=sketchChanged)
+    def sketchDefinition(self):
+        editor = self._sketch
+        if editor is None:
+            return {'entities': 0, 'freedom': 0, 'uncounted': 0, 'broken': 0, 'broken_derived': 0}
+        status = editor.definition()
+        return {'entities': len(editor.shapes), 'freedom': status.freedom, 'uncounted': status.uncounted,
+                'broken': sum(editor.projection_broken(shape) for shape in editor.shapes),
+                'broken_derived': sum(bool(editor.derivation_issue(shape)) for shape in editor.shapes)}
+
     @Property(str, notify=sketchChanged)
     def sketchTool(self):
         return self._sketch.tool if self._sketch is not None else ''
@@ -404,8 +489,17 @@ class StateMixin:
                 return '快速草图：点一个基准面或零件上的平面就在它上面接着画（Esc 结束）'
             return '选一个基准面或零件上的一个平面来画草图（在视图里或左侧列表里点；Esc 取消）'
         if self._sketch is not None:
+            if self._sketch.tool == 'convert':
+                return self._sketch.projection_hint()
+            if self._sketch.tool in ('offset', 'mirror'):
+                return self._sketch.copy_hint()
             if self._sketch.operation is not None:
-                return OPERATION_HINTS[self._sketch.operation['kind']]
+                operation = self._sketch.operation
+                if operation['kind'] == 'dimension' and operation.get('b') is not None:
+                    if operation.get('mode') == 'angle':
+                        return '移动鼠标选要标的夹角，再点一下放下'
+                    return '移动鼠标拉出标注，再点一下放下'
+                return OPERATION_HINTS[operation['kind']]
             if self._sketch.snap_only:
                 return f'快速捕捉：下一次点击只吸到“{QUICK_SNAP_NAMES[self._sketch.snap_only]}”'
             return TOOL_HINTS[self._sketch.tool]
@@ -470,43 +564,10 @@ class StateMixin:
             self.sketchRepair()
         elif item == 'cpattern':
             self._sketch_action(lambda editor: editor.start_circular_pattern())
-        elif item in ('silhouette', 'section'):
-            self._sketch_outline(item)
+        elif item in ('copy_edges', 'silhouette', 'section'):
+            self._start_sketch_projection('copy' if item == 'copy_edges' else item)
         else:
             self.useSketchTool(item)
-
-    def _sketch_outline(self, mode):
-        """侧影实体 / 交叉曲线: 让内核算出实体在草图平面上的轮廓线 / 交线, 像实体的边一样摆出来给用户点着拷进草图。"""
-        editor = self._sketch
-        if editor is None:
-            self.notice.emit('这个功能在画草图时用：先进入草图')
-            return
-        name = '侧影实体' if mode == 'silhouette' else '交叉曲线'
-        if not self.session.model.get('has_body'):
-            self.notice.emit(f'还没有实体：{name}是从实体上取线')
-            return
-
-        def done(lines, error):
-            if self._sketch is not editor:              # 算的时候用户已经退出了这个草图
-                return
-            if error:
-                self.notice.emit(f'{name}没有算出来：{error}')
-                return
-            found = sketchgeom.fit_lines(lines or [])
-            if mode == 'silhouette':                    # 轮廓 = 曲面转过去的那几条线 + 本来就有的边
-                edges = sketchgeom.project_edges(self.session.model, editor.plane, editor.offset)
-                found += [shape for shape in edges if not any(sketchgeom._same(shape, other) for other in found)]
-            if not found:
-                self.notice.emit('草图平面没有切到实体' if mode == 'section' else '没有找到轮廓线')
-                return
-            editor.references = found
-            editor.set_tool('convert')
-            self._sketch_changed()
-            self.notice.emit(f'{name}：蓝色的线就是，点哪条就把哪条拷进草图' if mode == 'silhouette'
-                             else '交叉曲线：草图平面切开实体的交线已经标成蓝色，点哪条就把哪条拷进草图')
-
-        frame = planes.frame(editor.plane, editor.offset)
-        self.session.outline(mode, [vector.tolist() for vector in frame[:3]], done)
 
     @Property('QVariantList', notify=sketchChanged)
     @localized

@@ -29,7 +29,7 @@ The project is currently under development. The desktop window uses native Win32
 | Category | Current Capabilities |
 | --- | --- |
 | 2D sketching | Lines, centerlines, rectangles, polygons, circles, arcs, ellipses, straight slots, arc slots, splines, equation-driven curves, points, and text |
-| Sketch editing | Snapping, box selection, dragging, driving dimensions, geometric constraints, trimming, extending, fillets, offsets, mirroring, moving, linear and circular patterns, and sketch repair |
+| Sketch editing | Snapping, box selection, dragging, driving dimensions, geometric constraints, linked projections, trimming, extending, fillets, offsets, mirroring, moving, linear and circular patterns, and sketch repair |
 | Solid modeling | Extrudes, revolves, sweeps, lofts, boundary bosses, and their corresponding additive and cut operations |
 | Feature modifications | Fillets, chamfers, holes, advanced holes, studs, physical threads, ribs, drafts, shells, wraps, and split lines |
 | Patterns and mirrors | Linear, circular, curve-driven, sketch-driven, table-driven, fill, and variable patterns, plus mirrors |
@@ -129,9 +129,19 @@ Double-click an existing sketch feature to edit it again. Changing feature param
 
 In a sketch, press `D`, pick a line, rectangle edge, circle, or two endpoints, and click empty space to place the dimension and enter its value. Double-click the annotation to edit it again. Driving dimensions are kept while dragging. Reference values appear in parentheses and can be switched to driving in the PropertyManager. Line chains keep shared endpoints together; with horizontal/vertical snapping enabled, new horizontal or vertical lines also keep their direction. Ctrl-click objects or endpoints to add a geometric relation in the PropertyManager. Select a relation badge and press `Delete` to remove it.
 
+To dimension an angle, press `D` and pick two nonparallel straight edges, or Ctrl-select two lines and then press `D`. Move the pointer into the desired angle sector, click to place, and enter a value in degrees. Parallel lines still give spacing; an angle already determined by other constraints becomes a reference dimension. The status bar shows the remaining degrees of freedom. Blue geometry can still move or change shape; fully constrained geometry is black (white in dark themes).
+
 A sketch on a supported extrusion face shows "Linked End Face" or "Linked Side Face" in its title. Changing the base thickness moves a sketch on the top face. Changing the width moves a side-face sketch along with the holes or bosses built from it.
 
 To change the support, right-click the sketch and choose **Edit Sketch Plane → Select Face from Model…**. The viewport shows the solid as it was before the sketch, so later bosses cannot hide its faces. Click a flat face and press Enter or click ✓ to apply; press `Esc` to cancel. Use the same menu if the original face is missing, split, or merged. You can also select a datum plane directly, or use an unsupported flat face as a fixed plane.
+
+Press `P` in a sketch, or choose **Sketch → Convert → Convert Entities**. Click a model edge, or Ctrl-click a flat face parallel to the sketch to project its outer loop in one step. Pick hole edges separately. Press Enter or Esc to return to selection. Purple projections follow their source edges and update features that use them. When editing an existing sketch, you can only project edges that existed before it. If projections overlap, rotate the view and click the source edge directly.
+
+If a source is deleted, split, or no longer identifiable, edit the sketch and select the orange curve. Choose **Reselect Projection Source** or **Break Link** to keep the saved geometry. Use **Copy Model Edges** for edges without a stable source, such as imported STEP edges, or whenever you want independently editable geometry.
+
+Press `O` for **Offset Entities**. With **Select Chain** on, pick any line or arc in a connected chain to preview the whole offset with joined corners. Turn it off to offset just one segment. Circles and rectangles can be selected individually. Click to set the side and distance, or enter a signed offset and press `Enter` or ✓. Positive offsets expand closed profiles; negative offsets shrink them. Select any purple result segment to edit the distance for the whole chain.
+
+For **Mirror Entities**, select the shapes first (Ctrl-click to add), start the tool, then pick an existing line or centerline as the axis. Clear **Keep Link** for a static copy, or pick two points in empty space for a static mirror. Select orange geometry to reselect its source, source chain, or mirror axis, or break the link to keep the current shape. Broken links stop dependent features from rebuilding with outdated profiles.
 
 Only **closed profiles** in a sketch participate in extrusion. Inner closed profiles are treated as holes. Open lines and construction lines can remain as references but do not generate extruded solids. "Discard Sketch" does not write the current edits to the document history.
 
@@ -153,6 +163,7 @@ Imported STEP solids can also be selected for scoped cuts, combines, and copies.
 | --- | --- |
 | Left click | Select objects; draw or select geometry while editing a sketch |
 | Ctrl + left click | Add objects to the selection |
+| Ctrl-click a flat face with Convert Entities active | Project its outer loop |
 | Drag in an empty area of a sketch | Box-select geometry |
 | Middle-button drag | Rotate the view |
 | Ctrl / Shift + middle-button drag | Pan the view |
@@ -176,6 +187,7 @@ Click the faces, edges, or corners of the view cube to change orientation withou
 | Delete | Delete selected objects | S | Open Command Search |
 | Shift + S | Enter sketch mode | Space | Open View Orientation |
 | L / R / C / A | Line / Rectangle / Circle / Arc | D | Smart Dimension |
+| P | Project model edges | Enter / Esc | Exit the projection tool |
 | T / O / M | Trim / Offset / Move | E / F | Extrude / Fillet |
 | Z | Fit all | Ctrl + 7 | Isometric view |
 | Ctrl + 1 / 2 | Front / Back view | Ctrl + 3 / 4 | Left / Right view |
@@ -185,6 +197,8 @@ In sketch mode, undo and redo restore geometry, dimensions, and geometric relati
 
 Press `S` or click the magnifier in the title bar to see common commands for the current workspace, or search for an action such as `Extrude` or `BOM`. Use the arrow keys and Enter to run the highlighted command, or Esc to close. Existing custom shortcuts take precedence; you can rebind Command Search in Settings.
 
+Click a command's star, or highlight it and press `Ctrl+D`, to add or remove it from the favorites list. Clear the search and use the buttons or `Ctrl+↑` / `Ctrl+↓` to reorder it. Part, sketch, assembly and drawing favorites are saved separately. **Restore Default Commands** resets only the current workspace.
+
 ## Documents and Export
 
 | Format | Purpose | Preserved Content |
@@ -192,13 +206,31 @@ Press `S` or click the magnifier in the title bar to see common commands for the
 | `.gform` | Editable GenForm document | Feature history, parameters, and part properties in JSON format; geometry is recomputed when opened |
 | `.step` / `.stp` | Exchange models with other CAD applications | Exact geometry |
 | `.stl` | Mesh workflows such as slicing | Triangle mesh |
-| `.gasm` | GenForm assembly ("New → Assembly", or save from "Assembly Check" on the Simulation page) | JSON: relative paths to part files, their positions and rotation angles, and assembly sequence; part geometry remains in the individual files |
-| `.gdrw` | GenForm drawing ("New → Drawing") | JSON: relative path to the part file, sheets, scale, view positions, manually annotated dimensions, and title block; supports PDF / DXF / SVG / PNG export |
+| `.gasm` | GenForm assembly ("New → Assembly", or save from "Assembly Check" on the Simulation page) | JSON: relative paths to part files, positions, rotation angles, mates, and assembly sequence; part geometry remains in the individual files |
+| `.gdrw` | GenForm part or assembly drawing | Multiple sheets with linked orthographic, isometric, straight and offset section, and detail views; assembly parts lists and balloons; PDF / DXF / SVG / PNG export |
 | `.png` | Record or inspect a view | Image of the 3D view saved with the screenshot command |
 
 Save a `.gform` document if you need to keep editing dimensions. STEP/STL exports do not preserve GenForm's parametric feature history.
 
+Use **Back to part** in a drawing to edit its source `.gform`, then **Return to drawing** to update the same sheet. Drag dimension values to reposition them. If a dimension shows `?`, select it and choose **Relink dimension**.
+
+Click `+` next to the drawing tabs to add a blank sheet, then choose its views in the left panel. Each sheet has its own paper size, scale, projection method, views and annotations. Right-click a tab to rename or delete the sheet; `F2` renames the current sheet. Click a tab or press `Ctrl+PageUp` / `Ctrl+PageDown` to switch sheets. PDF exports the entire drawing at each sheet's paper size; DXF, SVG and PNG export only the active sheet.
+
+Use `Ctrl+Z` and `Ctrl+Y`, or the title-bar buttons, to undo and redo drawing edits. A completed drag or a batch of automatic balloons counts as one edit. Undo handles an unfinished preview first. This history changes only the drawing, and starts fresh when the file is reopened.
+
+Use **Create Drawing** from a saved assembly, or choose a `.gasm` as the source for a blank drawing. **BOM** adds a movable parts list and counts repeated components together. Choose **Balloon**, click a visible edge, and click again to place the preview. Save changes to the model and choose **Re-project** to update parts and balloon numbers together. If a component is hidden in that view or removed, its balloon shows `?`; select it to relink or delete it. Keep the drawing, assembly, and component files together when you move the project.
+
+Long parts lists continue on extra sheets after the editable drawing sheets, with a repeated header and continuous item numbering. Enter a maximum row count in the left panel (`0` fits rows automatically), or select **Parts List on Extra Sheets** to leave the main sheet for views and annotations.
+
+Choose **Auto Balloon** and click an assembly view to preview its labels. Arrange the balloons around the view or along one side. By default, each item number gets one balloon, and existing labels are kept. You can also label every visible instance. Press Enter to place the preview or `Esc` to cancel. The layout avoids the border, other views, and the parts list, and tells you when a label does not fit.
+
+Choose **Section View** and pick two points on an orthographic view to define a straight cut. To cut through holes on different lines, choose **Offset Section View**, pick the start, corners, and end of the cutting line, then press Enter to preview. Press `Backspace` to remove the last point. Click to place either preview, or flip the section direction. Cut material is hatched and holes stay clear. For a **Detail View**, pick a center and radius, then place the preview. These views can be moved, rescaled, or redefined. All three commands are searchable with `S`.
+
 You can drag multiple `.step` / `.stp` / `.stl` / `.gform` files into the window together, or use Ctrl / Shift to select multiple files in the Open dialog. Multiple files automatically form an assembly; if an assembly is already open, they are appended in a batch. Each file becomes an independent component that can be selected, moved, rotated, hidden, isolated, and deleted. Source-file coordinates are preserved; components are not automatically spaced apart or fused. If the current part contains a solid, it is retained as the first part in the assembly. "Insert Part" in an assembly also supports multiple selection. Files that fail to load show an error while the remaining files continue to display.
+
+Choose **Assembly → Mate** and pick faces on two components. Two planar faces support coincidence or offset, Angle, Limit Distance, and Limit Angle. Two cylindrical faces support Concentric. Pick the moving component first and the reference second. A fixed component is always the reference. Use **Pick through** if the first component blocks the second. Preview, then press Enter to apply or `Esc` to cancel. Edit, reselect, or remove saved mates in the PropertyManager. Linked extrusion faces follow part edits; if a face cannot be found, reselect it.
+
+Use Limit Distance for a sliding mechanism: distance is measured along the reference face normal and can be negative. For a hinge, combine concentric and end-face mates with Limit Angle, measured between face normals from 0° to 180°. Limits accept numbers or `=expressions`. Once the mate is saved, drag the moving component in the viewport, use the PropertyManager slider, or enter an exact value. Motion stops at the limit; a conflicting position leaves the component at its last valid pose. `.gasm` saves the limits and the current pose.
 
 A single STEP file is still imported as a new part that supports further modeling; a single STL opens as an assembly mesh component. Both ASCII and binary STL are supported and read in millimeters, for display and placement. STL does not support exact solid measurement, interference checking, Boolean modeling, or STEP export. Assemblies containing STL can be saved as `.gasm`, which references source-file paths; include the source files when moving the project.
 
@@ -410,7 +442,7 @@ Tests cover the geometry kernel, features, command sessions, sketch editing, and
 .\.venv\Scripts\python.exe tests\smoke_quit.py
 ```
 
-- `smoke_cad_workflow.py`: exercises command search, face sketches, scoped cuts, combining and patterning bodies, feature editing, navigation settings, and the view cube in an offscreen Qt window.
+- `smoke_cad_workflow.py`: exercises command search, linked sketch projections, offsets and mirrors, face sketches, scoped cuts, body editing, drawing, and navigation in an offscreen Qt window.
 - `smoke_gui.py`: verifies modeling, error handling, undo, dimension changes, screenshots, export, and saving through the local interface.
 - `smoke_ui.py`: simulates mouse operations and captures images of the actual window.
 - `smoke_features.py`: checks interactions on the Features page and with reference geometry.
@@ -421,7 +453,7 @@ All scripts except the offscreen `smoke_cad_workflow.py` launch desktop windows.
 
 ## Current Limitations
 
-- **Constraints only act within one sketch.** Offset, mirror, pattern, and converted references still create copies. Smart Dimension does not yet support angle annotations.
+- **Constraints are solved within each sketch.** Traceable straight edges, circles, and arcs can be projected with a link. Chain offset supports unbranched chains of lines and arcs. Ellipses, splines, and equation curves can be offset individually as spline approximations. Patterns, copied edges, silhouettes, and intersection curves are static copies. Degrees of freedom count the continuous parameters supported by the solver; unfixed text and other unsupported entities are reported separately.
 - **Multi-body modeling**: Scoped cuts, combines, and body copies require stable references. Some solids produced by splitting and indistinguishable coincident STEP solids can be shown separately but cannot be referenced. You cannot pattern or mirror a scoped cut as a feature, but you can copy the whole body the cut was made on.
 - **Sketching on faces.** A single-profile extrusion's unambiguous flat end faces can be linked. Sketches on other planar faces use a fixed plane and do not move with the face.
 - **Simulation provides estimates.** Static analysis divides the part into small cubes to solve it (stress accuracy is approximately ±20%, with underestimation at sharp corners). Drag is calculated only from frontal area and a drag coefficient, rather than a flow-field simulation. Assembly sequencing tests straight-line insertion only in the six directions ±X, ±Y, and ±Z. Modal, thermal, and fatigue analyses are not yet available.

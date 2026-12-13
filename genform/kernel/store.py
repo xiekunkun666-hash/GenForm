@@ -38,7 +38,8 @@ def folder():
 
 
 # 算几何要用到的源码: 内核整个包 (含 model/、ops/ 子包) + 草图几何包 + 这几个文件。哪个变了旧缓存都作废
-_SOURCES = ('.', '../sketchgeo', '../sketchgeom.py', '../planes.py', '../features.py', '../textpath.py')
+_SOURCES = ('.', '../sketchgeo', '../sketchgeom.py', '../sketch/constraints.py', '../sketch/dimension.py', '../sketch/angular.py',
+            '../planes.py', '../features.py', '../textpath.py')
 
 
 def _source_files():

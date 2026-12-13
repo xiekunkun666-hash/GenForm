@@ -50,6 +50,12 @@ class CommandPaletteTests(unittest.TestCase):
         self.app.runPaletteCommand('sketch.start')
         self.assertTrue(self.app.sketchActive)
         self.assertIn('tool:trim', self.ids('剪裁'))
+        self.assertIn('tool:convert', self.ids('project'))
+        self.assertEqual(self.ids('copy edges'), ['sketch.copy_edges'])
+        self.assertEqual(self.ids('offset entities'), ['tool:offset'])
+        self.assertEqual(self.ids('mirror entities'), ['tool:mirror'])
+        self.assertEqual(self.ids('镜像')[0], 'tool:mirror')
+        self.assertEqual(self.app.keyMap['tool:convert'], 'P')
         self.assertIn('sketch.finish', self.ids())
         self.assertNotIn('sketch.start', self.ids('草图绘制'))
         self.assertNotIn('cmd:fillet', self.ids('圆角'))
@@ -57,6 +63,56 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertEqual(self.app._sketch.tool, 'rect')
         self.app.runPaletteCommand('sketch.cancel')
         self.assertFalse(self.app.sketchActive)
+
+    def test_favorites_are_independent_and_keep_the_order_on_restart(self):
+        app = self.app
+        app.toggleCommandFavorite('file.new')
+        self.assertFalse(app.hasCustomCommandFavorites())
+        app.closeStart()
+        original = self.ids()
+        app.toggleCommandFavorite('cmd:pattern_linear')
+        self.assertEqual(self.ids()[0], 'cmd:pattern_linear')
+        app.moveCommandFavorite('cmd:pattern_linear', 1)
+        self.assertEqual(self.ids()[:2], ['sketch.start', 'cmd:pattern_linear'])
+        app.toggleCommandFavorite('cmd:fillet')
+        self.assertFalse(app.commandResults('圆角')[0]['pinned'])
+        expected = self.ids()
+
+        app.session.selection['plane'] = 'XY'
+        app.runPaletteCommand('sketch.start')
+        app.toggleCommandFavorite('tool:crect')
+        self.assertEqual(self.ids()[0], 'tool:crect')
+        self.assertNotIn('cmd:pattern_linear', self.ids())
+        app.runPaletteCommand('sketch.cancel')
+        self.assertEqual(self.ids(), expected)
+
+        restored = AppController(Session())
+        self.addCleanup(restored.session.close)
+        restored.closeStart()
+        self.assertEqual([row['id'] for row in restored.commandResults('')], expected)
+        restored.resetCommandFavorites()
+        self.assertEqual([row['id'] for row in restored.commandResults('')], original)
+        self.assertEqual(restored.settings.favorite_commands('sketch')[0], 'tool:crect')
+
+    def test_drawing_favorite_reappears_when_the_action_is_available(self):
+        app = self.app
+        app.closeStart()
+        app._set_kind('assembly')
+        app.toggleCommandFavorite('view:iso')
+        self.assertEqual(self.ids()[0], 'view:iso')
+        app._set_kind('drawing')
+        self.assertNotIn('view:iso', self.ids())
+        drawing = app.drawing
+        drawing.addSheet()
+        app.toggleCommandFavorite('drawing.delete_sheet')
+        self.assertEqual(self.ids()[0], 'drawing.delete_sheet')
+        drawing.deleteSheet()
+        self.assertNotIn('drawing.delete_sheet', self.ids())
+        self.assertEqual(app.settings.favorite_commands('drawing')[0], 'drawing.delete_sheet')
+        drawing.undo()
+        self.assertEqual(self.ids()[0], 'drawing.delete_sheet')
+        app._set_kind('assembly')
+        self.assertEqual(self.ids()[0], 'view:iso')
 
     def test_assembly_and_drawing_commands_are_isolated(self):
         dialogs = []

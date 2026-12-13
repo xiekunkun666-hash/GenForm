@@ -5,7 +5,7 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
-from .common import CHAIN_TOOLS, _degrees, grid_step, _line_distance, SPLINE_TOOLS, STEPS
+from .common import CHAIN_TOOLS, _degrees, _line_distance, SPLINE_TOOLS, STEPS
 
 
 class BuildMixin:
@@ -22,14 +22,7 @@ class BuildMixin:
         made = self._preview_shapes()
         chosen = list(self.selection)
         self.draft = None
-        if tool == 'mirror':
-            copies = made[:-1]                              # 最后一条是镜向轴
-            for shape in copies:
-                shape.pop('entity_id', None)
-            self.shapes += copies
-            self.selection = list(range(len(self.shapes) - len(copies), len(self.shapes)))
-            self.tool = 'select'
-        elif tool == 'move':
+        if tool == 'move':
             candidate = list(self.shapes)
             for index, shape in zip(chosen, made):
                 candidate[index] = shape
@@ -154,6 +147,8 @@ class BuildMixin:
             return [geom.rotated(shape, (operation['cx'], operation['cy']), step * turn)
                     for turn in range(1, count) for shape in self._chosen()]
         draft, tool = self.draft, self.tool
+        if tool in ('offset', 'mirror'):
+            return self._copy_preview()
         if draft is None:
             return []
         points = draft['points'] + [draft['cursor']]
@@ -165,16 +160,6 @@ class BuildMixin:
             points = points[:geom.STYLE_POINTS] if tool == 'sspline' else points
             return [{'type': 'spline', 'points': [list(p) for p in points], 'closed': False,
                      **({'style': True} if tool == 'sspline' else {})}] if len(points) >= 2 else []
-        if tool == 'offset':
-            source = self.shapes[draft['source']]
-            gap = geom.signed_distance(source, draft['cursor'])
-            step = grid_step(self._pixel)
-            made = geom.offset(source, round(gap / step) * step)
-            return [made] if made is not None and round(gap / step) != 0 else []
-        if tool == 'mirror':
-            if _distance(points[0], points[1]) <= 1e-9:
-                return []
-            return [geom.mirrored(shape, points[0], points[1]) for shape in self._chosen()] + [self._line(points[0], points[1])]
         if tool == 'move':
             return [geom.moved(shape, points[1][0] - points[0][0], points[1][1] - points[0][1]) for shape in self._chosen()]
         shape = self._build(tool, points)
@@ -189,5 +174,5 @@ class BuildMixin:
 
     def preview(self):
         """正在画的图形现在的样子 → 图形字典或 None。"""
-        made = self._preview_shapes() if self.draft is not None else []
+        made = self._preview_shapes() if self.draft is not None or self.tool == 'mirror' else []
         return made[0] if made else None

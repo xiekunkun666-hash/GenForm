@@ -59,7 +59,10 @@ class Context:
         self.current = None             # 正在算的特征 id (造工具体的函数要往 info 里写一句时用)
         self.extrusion_caps = {}
         self.extrusion_sides = {}
+        self.round_faces = {}
         self.linked_planes = {}
+        self.linked_sketch_shapes = {}
+        self.broken_projections = {}
         self.body_refs = {}
 
     def has_independent_tools(self):
@@ -109,7 +112,7 @@ def _loop_wire(loop, frame, lineage, edges):
         if not maker.IsDone():
             raise FeatureError('轮廓的线没有首尾相接（或有重合的线）')
         token = lineage.get(id(prim))
-        if token is not None and prim[0] == 'line':
+        if token is not None and prim[0] in ('line', 'circle', 'arc'):
             edges.setdefault(token, []).append(maker.Edge())
     return maker.Wire()
 

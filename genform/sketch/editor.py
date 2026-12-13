@@ -5,20 +5,24 @@ import copy
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import detached_copy, geometry_linked, geometry_locked
 from .common import ALL_SNAPS, _dashes, describe, DIMENSIONS, FAR, handles, SNAP_NAMES, TEXT_PATHS, TOOLS
 from .building import BuildMixin
-from .constraints import ConstraintError, solve
+from .constraints import ConstraintError, definition, dimension_is_independent, solve
+from .derived import DERIVED_LOCKED, DerivedMixin
 from .dimension import DimensionMixin
 from .mouse import MouseMixin
 from .panels import PanelMixin
+from .projection import PROJECTION_LOCKED, ProjectionMixin
 from .relations import RelationMixin
 from .selecting import SelectMixin
 from .snapping import SnapMixin
 
 
-class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixin, PanelMixin, RelationMixin):
+class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixin, PanelMixin, RelationMixin, ProjectionMixin, DerivedMixin):
 
-    def __init__(self, plane='XY', offset=0.0, shapes=(), feature=None, name='', dims=(), *, face_ref=None, constraints=()):
+    def __init__(self, plane='XY', offset=0.0, shapes=(), feature=None, name='', dims=(), *, face_ref=None, constraints=(),
+                 broken_projections=()):
         self.plane, self.offset = plane, float(offset)
         self.plane_ref = None           # 画在基准面特征上时是它的 id (这时 plane 是算好的坐标系)
         self.face_ref = copy.deepcopy(face_ref)
@@ -44,11 +48,18 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self.hover_edge = None          # 光标下的矩形的边 (只亮这一条, 不亮整个矩形)
         self.dims = copy.deepcopy(list(dims))
         self.constraints = copy.deepcopy(list(constraints))
-        self.shapes = solve(self.shapes, self.dims, self.constraints)
+        self.broken_projections = tuple(broken_projections)
+        self._broken_derivations = {}
+        self._solve_shapes(self.shapes, self.dims, self.constraints, allow_broken=None)
+        self.derivation_pick, self.link_copies = None, True
+        self.offset_chain, self._chain_hover = True, None
         self.relation_picks = {}
         self.relation = None            # 点中的几何关系小图标的编号 (relation_marks 给的), Delete 删掉它
         self.issues = []                # 检查草图找出来的问题 (见 sketchgeom.diagnose)
         self.references = []            # 实体的边投影到草图平面上的样子 (转换实体引用用)
+        self.reference_edges, self.reference_faces, self._reference_groups = {}, {}, {}
+        self._reference_face_hover = ()
+        self.projection_mode, self.projection_target, self.projection_loading = '', None, False
         self.message = ''               # 要告诉用户的一句话 (刚才那一下为什么没成); 外面读走后清掉
         self.outliner = None            # 文本 → 字的轮廓折线 (界面提供; 没有就画一个占位框)
         self._raw = (0.0, 0.0)          # 没捕捉过的光标位置
@@ -57,6 +68,7 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self._box = None                # 正在拖的选择框: [起点, 现在的角]
         self._press = None
         self._reference_hover = None
+        self._definition_cache = None
 
     # ---- 选中 ----
     @property
@@ -71,6 +83,14 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
     def _chosen(self):
         return [self.shapes[index] for index in self.selection]
 
+    @staticmethod
+    def _locked_hint(shape):
+        if shape.get('projection_ref'):
+            return PROJECTION_LOCKED
+        if 'derived' in shape:
+            return DERIVED_LOCKED
+        return '这个图形固定着：先取消“固定”再改'
+
     # ---- 工具 ----
     def set_tool(self, tool):
         if tool not in TOOLS:
@@ -78,62 +98,76 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         if tool in ('mirror', 'move') and not self.selection:
             self.message = f'先选中要{"镜向" if tool == "mirror" else "移动"}的图形（点选，Ctrl 加选，或拖方框框选）'
             tool = 'select'
-        if tool == 'move' and any(shape.get('fixed') for shape in self._chosen()):
-            self.message = '这个图形固定着：先取消“固定”再改'
-            tool = 'select'
-        if tool == 'convert' and not self.references:
-            self.message = '还没有实体：转换实体引用是把实体的边拷到草图里'
+        locked = next((shape for shape in self._chosen() if geometry_locked(shape)), None) if tool == 'move' else None
+        if locked is not None:
+            self.message = self._locked_hint(locked)
             tool = 'select'
         if tool == 'text' and self.selected is not None and self.shapes[self.selected]['type'] in TEXT_PATHS:
-            path = copy.deepcopy(self.shapes[self.selected])            # 选着一条曲线点 "文本": 字沿着它排
+            path = copy.deepcopy(detached_copy(self.shapes[self.selected]))
             spot = geom.anchor(path)
             self.shapes.append({'type': 'text', 'x': spot[0], 'y': spot[1], 'text': '文本', 'height': 10.0,
                                 'angle': 0.0, 'path': path, 'flip': False})
             self.selection = [len(self.shapes) - 1]
             tool = 'select'
+        pair = tuple(self.selection) if tool == 'dimension' and self.tool == 'select' and self._two_selected_lines() else ()
+        offset_source = self.selected if tool == 'offset' and self.tool == 'select' else None
         if tool not in ('select', 'mirror', 'move'):        # 拿起画图 / 修改工具: 之前选中的放下, 面板让给工具
             self.selection = []
         self.tool, self.draft, self._drag, self._box, self.hover = tool, None, None, None, None
         self.operation, self._reference_hover, self.relation = None, None, None
+        self.derivation_pick, self.link_copies = None, True
+        self._chain_hover = None
         self._dim_hover, self.edge, self.hover_edge, self.hover_dim = None, None, None, None
         if tool != 'select':
             self.relation_picks.clear()
+        if tool != 'convert':
+            if tool == 'select' and self.projection_target is not None and self.projection_target < len(self.shapes):
+                self.selected = self.projection_target
+            self.projection_mode, self.projection_target, self.projection_loading = '', None, False
+            self.references, self.reference_edges, self.reference_faces, self._reference_groups = [], {}, {}, {}
+            self._reference_face_hover = ()
+        for index in pair:
+            self._press_dimension((index, None))
+        if offset_source is not None:
+            self._begin_offset(offset_source)
 
-    def _sized(self, dims):
-        """标过尺寸的: (整个图形的序号集合, 矩形 / 多边形被标的边 {(序号, 第几条边)})。直线、圆、圆弧被标了整个算;
-        矩形、多边形只算被标的那条边 (标它的角或中心不算哪条边)。"""
-        whole, sides = set(), set()
-        for _, dim in dims:
-            for key, spec_key in (('a', 'pa'), ('b', 'pb')):
-                index, spec = dim.get(key), dim.get(spec_key)
-                if index is None or index >= len(self.shapes):
-                    continue
-                if self.shapes[index]['type'] in ('rect', 'polygon', 'ngon'):
-                    if spec and spec[0] == 's':
-                        sides.add((index, int(spec[1:]) % len(geom.vertices(self.shapes[index]))))
-                else:
-                    whole.add(index)
-        return whole, sides
+    def definition(self):
+        current = self.shapes, self.dims, self.constraints
+        if self._definition_cache is None or (self._drag is None and self._definition_cache[0] != current):
+            self._definition_cache = copy.deepcopy(current), definition(*current, broken_projections=self.broken_projections)
+        return self._definition_cache[1]
+
+    def _dimension_is_independent(self, dimension, replace):
+        previous = [dim for number, dim in enumerate(self.dims) if number != replace]
+        return dimension_is_independent(self.shapes, previous, self.constraints, dimension, broken_projections=self.broken_projections)
+
+    def _solve_shapes(self, candidate, dims, relations, *, allow_broken=(), **options):
+        issues = {}
+        self.shapes = solve(candidate, dims, relations, broken_projections=self.broken_projections, allow_broken=allow_broken,
+                            derivation_issues=issues, **options)
+        self._broken_derivations = issues
 
     def _constrain_edit(self, candidate, *, dims=None, relations=None, changed=None, keep=(), strict=False, held=None):
         dims = self.dims if dims is None else dims
         relations = self.constraints if relations is None else relations
+
+        def project(**options):
+            self._solve_shapes(candidate, dims, relations, changed=changed, allow_broken=self._broken_derivations, **options)
+            return True
+
         try:
             if keep or held:
                 try:
-                    self.shapes = solve(candidate, dims, relations, changed=changed, locked=keep, held=held)
-                    return True
+                    return project(locked=keep, held=held)
                 except ConstraintError:
                     if strict:
                         raise
             if keep and held:
                 try:
-                    self.shapes = solve(candidate, dims, relations, changed=changed, preferred=keep, held=held)
-                    return True
+                    return project(preferred=keep, held=held)
                 except ConstraintError:
                     pass
-            self.shapes = solve(candidate, dims, relations, changed=changed, preferred=keep)
-            return True
+            return project(preferred=keep)
         except ConstraintError as error:
             self.message = str(error)
             return False
@@ -168,9 +202,9 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         try:
             candidate = action(lineage)
             mapping = {old: new for new, old in enumerate(lineage) if old is not None}
-            if any(shape.get('fixed') and (index not in mapping or candidate[mapping[index]] != shape)
-                   for index, shape in enumerate(self.shapes)):
-                raise ConstraintError('这个图形固定着：先取消“固定”再改')
+            for index, shape in enumerate(self.shapes):
+                if geometry_locked(shape) and (index not in mapping or candidate[mapping[index]] != shape):
+                    raise ConstraintError(self._locked_hint(shape))
             dims, relations = self._remap_annotations(mapping, protect=True)
             modified = {new for old, new in mapping.items() if candidate[new] != self.shapes[old]}
             for new, old in enumerate(lineage):
@@ -183,7 +217,8 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
             for relation in relations:
                 if relation.get('auto') and modified.intersection(relation['shapes']):
                     try:
-                        solve(candidate, relations=(relation,), locked=relation['shapes'])
+                        solve(candidate, relations=(relation,), locked=relation['shapes'], broken_projections=self.broken_projections,
+                              allow_broken=self._broken_derivations)
                     except ConstraintError:
                         continue
                 filtered.append(relation)
@@ -202,6 +237,7 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
 
     def restore(self, snapshot):
         self.shapes, self.dims, self.constraints, self.offset = copy.deepcopy(snapshot)
+        self._refresh_derivations()
         self.set_tool('select')
         self.selection, self._press, self.relation_picks = [], None, {}
 
@@ -219,7 +255,7 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
     # ---- 给视图画的东西 ----
     def drawing(self):
         """→ (线段 [((x0,y0),(x1,y1), 状态)...], 点 [((x,y), 状态)...], 标注 [(文字, (x,y))...])。
-        状态: 0 普通 / 1 悬停 / 2 选中 / 3 正在画 / 4 标过尺寸的 / 5 尺寸线 (尺寸的数字见 dim_labels)。"""
+        状态: 0 普通 / 1 悬停 / 2 选中 / 3 正在画 / 4 完全约束 / 5 尺寸线 / 6 关联投影 / 7 投影断开。"""
         lines, points, labels = [], [], []
         tips = {}
 
@@ -250,29 +286,24 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
                 points.append(((shape['x'], shape['y']), state))
 
         chosen, edge, dims = set(self.selection), self._edge(), self._live_dims()
-        sized, sized_sides = self._sized(dims)
+        defined = self.definition().defined
         hover_edge = self.hover_edge if self.tool == 'select' else None
+        chain_hover = set(self._offset_highlight())
         for index, shape in enumerate(self.shapes):
-            rest = 4 if index in sized else 0
-            sides = [side for number, side in sized_sides if number == index]
-            # 矩形 / 多边形标过尺寸的那几条边: 黑 (别的边照常; 画在整个图形上面, 光标下 / 选中的边再画在它上面)
-            ring = geom.vertices(shape) if sides else []
-            black = [(ring[side], ring[(side + 1) % len(ring)], 4) for side in sides]
+            rest = 7 if self.projection_broken(shape) or self.derivation_issue(shape) else 6 if geometry_linked(shape) else 4 if index in defined else 0
             if shape['type'] == 'rect' and ((edge and edge[0] == index) or (hover_edge and hover_edge[0] == index)
                                             or (self.tool == 'select' and index == self.hover and index not in chosen)):
                 # 矩形一条边一条边地上状态: 只亮光标下 / 选中的那条
                 corners = geom.vertices(shape)
                 whole = 2 if index in chosen and not edge else rest
                 stroke(dict(shape, type='polygon', points=[list(corner) for corner in corners]), whole)
-                lines += black if whole != 2 else []
                 for side in range(4):
                     state = 2 if edge == (index, side) else 1 if hover_edge == (index, side) else None
                     if state is not None:
                         lines.append((corners[side], corners[(side + 1) % 4], state))
                 continue
-            whole = 2 if index in chosen else 1 if index == self.hover else rest
+            whole = 2 if index in chosen else 1 if index == self.hover or index in chain_hover else rest
             stroke(shape, whole)
-            lines += black if whole == 0 else []
         for number, dim in dims:                     # 尺寸: 光标停着的悬停色, 选中的选中色, 别的是尺寸线 (黑 / 白, 细)
             state = 1 if number == self.hover_dim else 2 if self.relation == f'dim:{number}' else 5
             lines += [(a, b, state) for a, b in self._dim_graphics(dim)[0]]
@@ -304,15 +335,17 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
             poles = [tuple(point) for point in self.shapes[self.selected]['points']]       # 样式样条: 把控制多边形画出来
             lines += [(a, b, 1) for a, b in _dashes(poles, 4.0 * self._pixel, 4.0 * self._pixel)]
         if self.tool == 'convert':
-            for index, shape in enumerate(self.references):
-                stroke(shape, 3 if index == self._reference_hover else 1, ends_too=False)
+            for shape, state in self._projection_strokes():
+                stroke(shape, state, ends_too=False)
         made = self._preview_shapes()
         for shape in made:
             stroke(shape, 3)
         draft = self.draft
         if draft is not None:
             points += [(position, 3) for position in draft['points']]
-            if made and self.tool not in ('mirror', 'move'):
+            if made and self.tool == 'offset' and draft['cursor'] is not None:
+                labels.append((f'{self._offset_distance():.5g} mm', draft['cursor']))
+            elif made and self.tool not in ('mirror', 'move', 'offset'):
                 labels.append((describe(made[0]), draft['cursor']))
             elif self.tool == 'move':
                 labels.append((f'{_distance(draft["points"][0], draft["cursor"]):.4g}', draft['cursor']))

@@ -15,7 +15,8 @@ import math
 import numpy as np
 from PySide6.QtCore import Property, QElapsedTimer, QTimer, Slot
 
-from .. import i18n
+from .. import assembly_mates as mating, i18n
+from .common import placed_mesh
 from .signals import changed
 
 FRAME_MS = 16                   # 动画一帧 (60 帧每秒)
@@ -52,12 +53,15 @@ class MotionMixin:
         self._play_timer.timeout.connect(self._play_frame)
 
     # ---- 运动副作用到零件上 ----
+    def _spin_speeds(self):
+        return [abs(float(joint['speed'])) for joint in self._joints if joint.get('speed') and not self._joint_blocked(joint)]
+
     def _spinning(self):
-        return any(joint.get('speed') for joint in self._joints)
+        return bool(self._spin_speeds())
 
     def _length(self):
         """时间轴多长: 打开 + 停 + 关上; 一直转的是转得最慢的那个转一圈。"""
-        speeds = [abs(float(joint['speed'])) for joint in self._joints if joint.get('speed')]
+        speeds = self._spin_speeds()
         return 360.0 / min(speeds) if speeds else OPEN_S + HOLD_S + CLOSE_S
 
     SPIN_SAMPLES = 8            # 设计检查查运动干涉: 一直转的转一圈里抽几个时刻 (错开整数, 不和齿的周期正好对上)
@@ -89,8 +93,16 @@ class MotionMixin:
     def _joint_of(self, index):
         return next((number for number, joint in enumerate(self._joints) if index in joint['parts']), -1)
 
+    def _motion_parts(self):
+        return {index for joint in self._joints for index in joint['parts']}
+
+    def _joint_blocked(self, joint):
+        return not mating.advanced_members(self._mates).isdisjoint(joint['parts'])
+
     def _swing_of(self, joint, depth=0):
         """运动副现在的动作; 装在别的运动副上的, 'then' 是那个运动副接着带它动的。"""
+        if self._joint_blocked(joint):
+            return None
         parent = self._parent(joint)
         parent = self._swing_of(parent, depth + 1) if parent is not None and depth < 8 else None
         value = float(joint.get('value') or 0.0)
@@ -104,6 +116,8 @@ class MotionMixin:
 
     def _joint_move(self, joint, depth=0):
         """运动副 (连着它装在上面的那些) 把点挪到哪: (3×3 转动, 平移), 点 p → turn @ p + shift; 没动是 None。"""
+        if self._joint_blocked(joint):
+            return None
         parent = self._parent(joint)
         parent = self._joint_move(parent, depth + 1) if parent is not None and depth < 8 else None
         value = float(joint.get('value') or 0.0)
@@ -143,16 +157,12 @@ class MotionMixin:
         move = self._joint_move(self._joints[number])
         if move is None:
             return mesh
-        # 网格数组原样留着 (视图的缓冲照用), 只带一个摆放矩阵; 包围盒按八个角挪过去 (拾取、整屏显示用)
-        matrix = np.eye(4, dtype=np.float32)
-        matrix[:3, :3], matrix[:3, 3] = move[0], move[1]
-        low, high = np.asarray(mesh['low'], float), np.asarray(mesh['high'], float)
-        corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]) @ move[0].T + move[1]
-        return dict(mesh, matrix=matrix, low=corners.min(axis=0).tolist(), high=corners.max(axis=0).tolist())
+        return placed_mesh(mesh, *move)
 
     def _joints_moved(self, check=True):
         """运动副动了: 视图更新; check = 停下来了 (松手 / 动画放完), 实时检查按新的位置查。
         放动画时视图每帧都更新, 界面 (设计树、时间轴) 一秒只刷十次 — 每帧都刷, 设计树几十行重算一遍, 动画就一顿一顿的。"""
+        self._clear_face_mate()
         self._push_parts()
         if check:
             self._live_schedule()
@@ -174,7 +184,8 @@ class MotionMixin:
                  'spin': bool(joint.get('speed')), 'speed': float(joint.get('speed') or 0.0),
                  'on': int(joint.get('on', -1)), 'onName': self._parent(joint)['name'] if self._parent(joint) is not None else '',
                  'origin': [float(value) for value in joint['origin']], 'axis': [float(value) for value in joint['axis']],
-                 'adding': number == self._joint_adding, 'selected': number == self._joint_picked}
+                 'adding': number == self._joint_adding, 'selected': number == self._joint_picked,
+                 'blocked': self._joint_blocked(joint)}
                 for number, joint in enumerate(self._joints)]
 
     # ---- 自己加 / 改运动副 (属性管理器) ----
@@ -182,6 +193,8 @@ class MotionMixin:
         self._stop_play()
         if number is not None:
             self._joint_picked = number
+        if self._mate_errors and not self._mesh_loading:
+            self._apply_face_layout()
         self.dirty = True
         self.app.changed.emit()
         self._joints_moved()
@@ -196,6 +209,9 @@ class MotionMixin:
     def addJoint(self, index):
         """给选中的零部件加一个运动副: 先是绕过它中心的 Z 轴转 0~90° 的铰链, 装在第一个件上; 再在属性管理器里改。"""
         if not (0 <= index < len(self._parts)):
+            return
+        if index in mating.advanced_members(self._mates):
+            self.app.notice.emit(i18n.tr(mating.MOTION_CONFLICT))
             return
         for joint in self._joints:                  # 一个件只跟着一个运动副动
             joint['parts'] = [number for number in joint['parts'] if number != index]
@@ -292,6 +308,9 @@ class MotionMixin:
             if len(joint['parts']) > 1:
                 joint['parts'].remove(index)
         elif index != joint.get('base'):
+            if index in mating.advanced_members(self._mates):
+                self.app.notice.emit(i18n.tr(mating.MOTION_CONFLICT))
+                return
             for other in self._joints:
                 if other is not joint and index in other['parts'] and len(other['parts']) > 1:
                     other['parts'].remove(index)
@@ -322,6 +341,8 @@ class MotionMixin:
         """属性管理器的滑块拖到了 value (拖着的时候一直叫; 松手叫 settleJoint)。"""
         if 0 <= number < len(self._joints):
             joint = self._joints[number]
+            if self._joint_blocked(joint):
+                return
             value = min(max(float(value), float(joint['min'])), float(joint['max']))
             if abs(value - float(joint.get('value') or 0.0)) > 1e-9:
                 joint['value'] = value
@@ -340,6 +361,8 @@ class MotionMixin:
         if not (0 <= number < len(self._joints)):
             return
         joint = self._joints[number]
+        if self._joint_blocked(joint):
+            return
         target = {'open': joint['max'], 'close': self._closed(joint),
                   'half': (joint['min'] + joint['max']) / 2}.get(action)
         if target is not None:
@@ -351,6 +374,8 @@ class MotionMixin:
         if number < 0:
             return False
         joint = self._joints[number]
+        if self._joint_blocked(joint):
+            return False
         self._joint_picked = number
         self.setJoint(number, float(joint.get('value') or 0.0) + degrees)
         return True
@@ -361,6 +386,8 @@ class MotionMixin:
         if number < 0:
             return None
         joint = self._joints[number]
+        if self._joint_blocked(joint):
+            return None
         return joint['kind'], np.asarray(joint['origin'], float), np.asarray(joint['axis'], float)
 
     # ---- 播放动画 ----
@@ -374,14 +401,16 @@ class MotionMixin:
     def _pose_at(self, seconds):
         """动画放到第 seconds 秒时每个运动副的值: 一起打开 → 开着停一会 → 一起关上; 一直转的按 speed 转下去。"""
         if self._spinning():
-            return [math.fmod(float(joint.get('speed') or 0.0) * seconds, 360.0) for joint in self._joints]
+            return [0.0 if self._joint_blocked(joint) else math.fmod(float(joint.get('speed') or 0.0) * seconds, 360.0)
+                    for joint in self._joints]
         if seconds <= OPEN_S:
             share = _ease(seconds / OPEN_S)
         elif seconds <= OPEN_S + HOLD_S:
             share = 1.0
         else:
             share = 1.0 - _ease((seconds - OPEN_S - HOLD_S) / CLOSE_S)
-        return [self._closed(joint) + (float(joint['max']) - self._closed(joint)) * share for joint in self._joints]
+        return [0.0 if self._joint_blocked(joint) else self._closed(joint) + (float(joint['max']) - self._closed(joint)) * share
+                for joint in self._joints]
 
     @staticmethod
     def _closed(joint):
@@ -398,6 +427,10 @@ class MotionMixin:
             self._stop_play()
             self._joints_moved()
             return
+        if all(self._joint_blocked(joint) for joint in self._joints):
+            self.app.notice.emit(i18n.tr(mating.MOTION_CONFLICT))
+            return
+        self.cancelFaceMate()
         length = self._length()
         if not self._spinning() and self._play['time'] >= length - 1e-6:
             self._play['time'] = 0.0

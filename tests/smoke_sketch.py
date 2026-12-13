@@ -111,7 +111,7 @@ try:
     print('拉伸', model['features'][1].get('status'), model.get('body', {}).get('size_mm'), flush=True)
     grab(PID, 'sk_7_solid.png')
 
-    ui('editFeature', 'f1')                             # 回到草图: 看转换实体引用
+    ui('sketchOn', 'XY')
     time.sleep(0.9)
     ui('setSketchTool', 'convert')
     mouse('move', 0.5, 0.5)

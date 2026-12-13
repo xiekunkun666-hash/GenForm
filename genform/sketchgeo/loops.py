@@ -121,7 +121,7 @@ def _same(first, second):
         if isinstance(value, (list, tuple)):
             return [rounded(item) for item in value]
         if isinstance(value, dict):
-            return {key: rounded(item) for key, item in value.items() if key != 'entity_id'}
+            return {key: rounded(item) for key, item in value.items() if key not in ('entity_id', 'projection_ref', 'derived')}
         return value
     return rounded(first) == rounded(second)
 

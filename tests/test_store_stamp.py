@@ -9,7 +9,8 @@ class Stamp(unittest.TestCase):
     def test_stamp_covers_split_packages(self):
         names = {name for name, _ in store._source_files()}
         for wanted in ('model/rebuild.py', 'model/solids.py', 'ops/modify.py', 'occ_compat.py',
-                       '../sketchgeo/base.py', '../features.py', '../planes.py'):
+                       '../sketchgeo/base.py', '../sketchgeo/derived.py', '../sketch/constraints.py',
+                       '../sketch/dimension.py', '../sketch/angular.py', '../features.py', '../planes.py'):
             self.assertIn(wanted, names)
         self.assertFalse(any('__pycache__' in name for name in names))
 

@@ -14,6 +14,7 @@ class Signals:
     notice = Signal(str)            # 要让用户看到的一句话 (出错原因等)
     viewChanged = Signal()          # 显示样式 / 布景 / 剖切 / 显示哪些东西 / 存下来的视角
     settingsChanged = Signal()      # 快捷键 / 手势轮改了
+    commandFavoritesChanged = Signal()
     kindChanged = Signal()          # 开着的文档换了一种: 零件 / 装配体 / 工程图
     startChanged = Signal()         # 开始页 (刚打开软件时: 选新建哪一种 / 打开最近的文件) 显示 / 收起, 最近文件列表变了
     dialogRequested = Signal(str)   # 要界面打开一个对话框: open / save / export / settings

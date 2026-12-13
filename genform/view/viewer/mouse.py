@@ -9,6 +9,8 @@ from PySide6.QtCore import Qt
 
 from .. import picking
 from ... import planes
+from ...assembly_mates import FACE_NAMES
+from ...i18n import tr
 from .common import CLICK_SLOP, SKETCH_REACH
 
 
@@ -33,6 +35,8 @@ class MouseMixin:
         if self._data['analysis'] is not None:
             return None
         width, height = self.width(), self.height()
+        if self.mate_picking:
+            return self._pick_part_face(x, y)
         if self.pick_faces_only:
             return picking.pick_depth(self._camera, x, y, width, height, self._model, faces_only=True)[0]
         hit, depth = picking.pick_depth(self._camera, x, y, width, height, self._model) if self._display['body'] else (None, np.inf)
@@ -65,10 +69,29 @@ class MouseMixin:
         name = picking.pick_plane(origin, direction, shown, self.plane_half())
         return ('plane', name) if name else None
 
+    def _pick_part_face(self, x, y):
+        origin, direction = self._camera.ray(x, y, self.width(), self.height())
+        part, triangle, distance = picking.pick_extra_triangle(origin, direction, self._data.get('extras') or (), skip=self._mate_skip)
+        if self._mate_current is not None and self._display['body'] and len(self._model.get('tris', ())):
+            index, reach = picking.ray_boxed(origin, direction, self._model)
+            if index >= 0 and reach < distance:
+                return 'part_face', (self._mate_current, int(self._model['tri_face'][index]))
+        if part is not None:
+            faces = part.get('tri_face')
+            return ('component', part['pick']) if faces is None else ('part_face', (part['pick'], int(faces[triangle])))
+        return None
+
     def _describe(self, hit):
         if hit is None:
             return ''
         kind, identifier = hit
+        if kind == 'part_face':
+            number, face = identifier
+            part = self._model if number == self._mate_current else next(
+                (mesh for mesh in self._data.get('extras') or () if mesh.get('pick') == number), {})
+            entry = part.get('mate_faces', {}).get(face)
+            name = tr('当前零件') if number == self._mate_current else part.get('label', '')
+            return f'{name}　{tr(FACE_NAMES[entry["kind"]] if entry else "请选择平面或圆柱面")}'
         if kind == 'part_edge':             # 装配体里零部件的一条边: 零件名 + 这条边的尺寸
             number, edge = identifier
             part = next((part for part in self._data.get('extras') or () if part.get('pick') == number), None) or {}
@@ -108,6 +131,17 @@ class MouseMixin:
         """这次按键是不是交给草图编辑器 (而不是转视角)。"""
         return self._sketch is not None and button == Qt.LeftButton and not modifiers & Qt.AltModifier
 
+    def _sketch_input(self, x, y, modifiers):
+        position = self._sketch_point(x, y)
+        editor = self._sketch
+        if editor.tool != 'convert' or not editor.reference_edges or not self._display['body'] or self._glide is not None:
+            return position, {}
+        faces = bool(modifiers & Qt.ControlModifier) and editor.projection_mode in ('link', 'copy')
+        hit, _ = picking.pick_depth(self._camera, x, y, self.width(), self.height(), self._model, faces_only=faces, front_edge=not faces)
+        if hit and hit[0] == ('face' if faces else 'edge'):
+            return position if position is not None else (0.0, 0.0), {'source_face' if faces else 'source_edge': hit[1]}
+        return position, {}
+
     def mousePressEvent(self, event):
         point = event.position()
         self.forceActiveFocus()
@@ -127,13 +161,13 @@ class MouseMixin:
                 return
         self._press = [event.button(), point.x(), point.y(), point.x(), point.y(), False, event.modifiers()]
         self._joint_drag = None
-        if event.button() == Qt.LeftButton and self._sketch is None and self.joint_axis is not None \
+        if event.button() == Qt.LeftButton and not self.mate_picking and self._sketch is None and self.joint_axis is not None \
                 and not event.modifiers() & (Qt.AltModifier | Qt.ControlModifier):
             self._joint_drag = self._joint_grab(point.x(), point.y())      # 拖起来才算 (只点一下还是选中)
         if self._draws(event.button(), event.modifiers()):
-            position = self._sketch_point(point.x(), point.y())
+            position, source = self._sketch_input(point.x(), point.y(), event.modifiers())
             if position is not None:
-                self._sketch.press(position, self._sketch_pixel(), bool(event.modifiers() & Qt.ControlModifier))
+                self._sketch.press(position, self._sketch_pixel(), bool(event.modifiers() & Qt.ControlModifier), **source)
                 self.refresh_sketch()
                 self.sketchEdited.emit()
         event.accept()
@@ -161,9 +195,9 @@ class MouseMixin:
         point = event.position()
         button, x0, y0, last_x, last_y, dragging, modifiers = self._press
         if self._draws(button, modifiers):
-            position = self._sketch_point(point.x(), point.y())
+            position, source = self._sketch_input(point.x(), point.y(), event.modifiers())
             if position is not None:
-                self._sketch.move(position, self._sketch_pixel())
+                self._sketch.move(position, self._sketch_pixel(), **source)
                 self.refresh_sketch()
             return
         if button == Qt.RightButton:
@@ -174,8 +208,10 @@ class MouseMixin:
             if not dragging and abs(point.x() - x0) + abs(point.y() - y0) <= CLICK_SLOP:
                 return
             self._press[5] = True
-            step = self._joint_step(point.x() - last_x, point.y() - last_y)
-            if step:
+            dx, dy = point.x() - last_x, point.y() - last_y
+            if 'limit' in self._joint_drag:
+                self._limit_step(dx, dy)
+            elif step := self._joint_step(dx, dy):
                 self._joint_drag['turned'] += step
                 self.jointDragged.emit(self._joint_drag['index'], step)
             self._press[3], self._press[4] = point.x(), point.y()
@@ -230,7 +266,8 @@ class MouseMixin:
         if self._data['analysis'] is not None and press[0] in (Qt.LeftButton, Qt.RightButton):
             return
         if grabbed is not None and press[5]:        # 拖过车门: 松手, 不算点选
-            self.jointReleased.emit()
+            if 'limit' not in grabbed:
+                self.jointReleased.emit()
             return
         point = event.position()
         if press[0] == Qt.RightButton:
@@ -275,13 +312,34 @@ class MouseMixin:
         number, distance = picking.pick_extras(origin, direction, extras)
         if number is None:
             return None
+        grip = origin + direction * distance
+        if self.limit_drag is not None and (limit := self.limit_drag(int(number), grip)) is not None:
+            return {'index': int(number), 'limit': limit, 'choice': None}
         axis = self.joint_axis(int(number))
         if axis is None:
             return None
         kind, point, way = axis
         way = np.asarray(way, float) / max(float(np.linalg.norm(way)), 1e-12)
         return {'index': int(number), 'kind': kind, 'origin': np.asarray(point, float), 'axis': way,
-                'point': origin + direction * distance, 'turned': 0.0}
+                 'point': grip, 'turned': 0.0}
+
+    def _limit_step(self, dx, dy):
+        grab = self._joint_drag
+        samples, advance = grab['limit']
+        delta, best = np.array((dx, dy)), None
+        for number, before, after, change in samples(grab['choice']):
+            screen, depth = self._camera.project((before, after), self.width(), self.height())
+            side = (screen[1] - screen[0]) / change
+            length = float(side @ side)
+            if min(depth) <= 0 or length < 1e-6:
+                continue
+            projected = float(delta @ side)
+            score = abs(projected) / math.sqrt(length)
+            if score > 1e-6 and (best is None or score > best[0]):
+                best = score, number, projected / length
+        if best is not None:
+            _, grab['choice'], step = best
+            advance(grab['choice'], step)
 
     def _joint_step(self, dx, dy):
         """鼠标挪了 (dx, dy) 像素 → 运动副转多少度 (滑多少 mm): 按下的那一点绕轴转一点在屏幕上往哪走, 鼠标顺着它走多远。"""
@@ -333,9 +391,9 @@ class MouseMixin:
     def hoverMoveEvent(self, event):
         point = event.position()
         if self._sketch is not None:
-            position = self._sketch_point(point.x(), point.y())
+            position, source = self._sketch_input(point.x(), point.y(), event.modifiers())
             if position is not None:
-                self._sketch.move(position, self._sketch_pixel())
+                self._sketch.move(position, self._sketch_pixel(), **source)
                 self.refresh_sketch()
                 cursor = self._sketch.cursor
                 self.hoverChanged.emit(f'X {cursor[0]:.4g}　Y {cursor[1]:.4g}' if cursor is not None else '')
@@ -353,11 +411,12 @@ class MouseMixin:
         if self._hover_held:                # 截图中: 不按光标找悬停 (视角跳过去以后鼠标还停在窗口上, 会又亮起来一块)
             return
         hit = self._pick(x, y)
-        if hit is not None and hit[0] == 'component':
+        if hit is not None and hit[0] == 'component' and not self.mate_picking:
             hit = self._part_edge(x, y, hit[1]) or hit
         if hit != self._hover:
-            if (hit and hit[0] == 'part_edge') or (self._hover and self._hover[0] == 'part_edge'):
-                self._show_part_edge(hit if hit and hit[0] == 'part_edge' else None)
+            outlines = ('part_edge', 'part_face')
+            if (hit and hit[0] in outlines) or (self._hover and self._hover[0] in outlines):
+                self._show_part_hover(hit if hit and hit[0] in outlines else None)
             self._hover = hit
             self._set('states', self._make_states())
             self._set('planes', self._make_planes())
@@ -388,14 +447,21 @@ class MouseMixin:
             return None                         # 这条边在零件背面, 被挡住了
         return 'part_edge', (int(number), int(part['segment_edge'][segment]))
 
-    def _show_part_edge(self, hit):
-        """悬停的那条零件边亮出来: 把它的线段挂在那个零部件上送给视图 (只换这一项, 别的缓冲照用)。"""
+    def _show_part_hover(self, hit):
+        """悬停时只把被指到的边或面的轮廓送给渲染器。"""
         extras = [dict(part) for part in self._data.get('extras') or ()]
         for part in extras:
             part.pop('hover_points', None)
-            if hit is not None and part.get('pick') == hit[1][0] and part.get('segments') is not None:
-                chosen = np.asarray(part['segment_edge']) == hit[1][1]
+            if hit is None or part.get('pick') != hit[1][0]:
+                continue
+            element = hit[1][1]
+            if hit[0] == 'part_edge' and part.get('segments') is not None:
+                chosen = np.asarray(part['segment_edge']) == element
                 part['hover_points'] = np.asarray(part['segments'], dtype=np.float32)[chosen].reshape(-1, 3)
+            elif element in part.get('mate_faces', {}) and part.get('tri_face') is not None:
+                tris = part['tris'][part['tri_face'] == element]
+                edges, counts = np.unique(np.sort(tris[:, (0, 1, 1, 2, 2, 0)].reshape(-1, 2), axis=1), return_counts=True, axis=0)
+                part['hover_points'] = part['verts'][edges[counts == 1]].reshape(-1, 3)
         self._set('extras', extras)
 
     def hoverLeaveEvent(self, event):
@@ -407,8 +473,8 @@ class MouseMixin:
         self._hover_held = bool(hold)
         self._hover_wait = None
         if self._hover is not None:
-            if self._hover[0] == 'part_edge':
-                self._show_part_edge(None)
+            if self._hover[0] in ('part_edge', 'part_face'):
+                self._show_part_hover(None)
             self._hover = None
             self._set('states', self._make_states())
             self._set('planes', self._make_planes())

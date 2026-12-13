@@ -10,6 +10,7 @@ from OCP.GProp import GProp_GProps
 from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
 from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
 
+from ... import planes
 from ..occ_compat import _as_face
 from .base import FeatureError
 from .solids import bounds, _follow_edits, _indexed
@@ -118,6 +119,43 @@ def _unique_sides(sides):
     uses = Counter(index for _, indices in sides.values() for index in indices)
     return {key: (frame, indices[0]) for key, (frame, indices) in sides.items()
             if len(indices) == 1 and uses[indices[0]] == 1}
+
+
+def linked_face_supports(body, ctx):
+    supports = {}
+    for (source, role), indices in _cap_faces(body, ctx.owners, ctx.extrusion_caps).items():
+        if len(indices) == 1:
+            supports[indices[0]] = {'ref': {'feature': source, 'cap': role},
+                                    'plane': planes.frame_data(ctx.extrusion_caps[source][role])}
+    for (source, edge), (frame, index) in _unique_sides(ctx.extrusion_sides).items():
+        supports[index] = {'ref': {'feature': source, 'edge': edge}, 'plane': planes.frame_data(frame)}
+    return supports
+
+
+def _advance_rounds(before, body, rounds, seeds, history):
+    """沿造型历史保留圆柱、圆锥侧面，不按位置猜，也不把它们当作草图平面。"""
+    if not rounds and not seeds:
+        return {}
+    current = _indexed(body, TopAbs_FACE)
+    sources = {key: [face] for key, face in seeds.items()}
+    if rounds:
+        old = _indexed(before, TopAbs_FACE)
+        sources.update({key: [old.FindKey(index + 1) for index in indices] for key, indices in rounds.items()})
+    kept = {}
+    for key, faces in sources.items():
+        matches = set()
+        for raw in faces:
+            face = _as_face(raw)
+            if BRepAdaptor_Surface(face).GetType() not in (GeomAbs_Cylinder, GeomAbs_Cone):
+                continue
+            signature = _face_signature(face)
+            for child in _follow_edits([face], history):
+                index = current.FindIndex(child)
+                if index and _face_signature(_as_face(current.FindKey(index))) == signature:
+                    matches.add(index - 1)
+        if matches:
+            kept[key] = tuple(sorted(matches))
+    return kept
 
 
 def _resolve_support(body, ctx, reference):

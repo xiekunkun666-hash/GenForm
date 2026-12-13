@@ -59,11 +59,17 @@ class FormPickMixin:
         self._push_selection()
         if feature['type'] == 'sketch':
             params = feature['params']
+            model = self.session.model
+            if self.session.model_revision != self.session.document.revision:
+                self.notice.emit('模型正在重算，算好后再编辑草图')
+                return
+            shapes = model.get('linked_sketch_shapes', {}).get(identifier, params.get('shapes', ()))
+            broken = model.get('broken_projections', {}).get(identifier, ())
             try:
                 face_ref = params.get('face_ref')
                 plane = self._sketch_plane(feature) if face_ref is not None else params.get('plane', 'XY')
                 offset = 0.0 if face_ref is not None else params.get('offset', 0.0)
-                self._enter_sketch(self._sketch_editor(plane, offset=offset, face_ref=face_ref, shapes=params.get('shapes', ()),
+                self._enter_sketch(self._sketch_editor(plane, offset=offset, face_ref=face_ref, shapes=shapes, broken_projections=broken,
                                                        feature=identifier, name=feature['name'], dims=params.get('dims', ()),
                                                        constraints=params.get('constraints', ())))
             except ValueError as error:
@@ -89,6 +95,8 @@ class FormPickMixin:
             # 只让视图跟上, 不重建面板: 重建会让正在用 Tab 逐项填尺寸的输入框丢掉焦点
             if self.viewport is not None:
                 self.viewport.refresh_sketch()
+            if key == 'offset_distance':
+                self.sketchChanged.emit()
             self.changed.emit()
             return
         if self._form is None:
@@ -196,7 +204,8 @@ class FormPickMixin:
         if here is None or near is None:
             return None
         best, limit, centre = None, float(np.hypot(*(near - here))), 0
-        for shape in feature['params'].get('shapes', ()):
+        shapes = self.session.model.get('linked_sketch_shapes', {}).get(feature['id'], feature['params'].get('shapes', ()))
+        for shape in shapes:
             if shape.get('type') != 'line':
                 continue
             start, end = np.array([shape['x1'], shape['y1']], dtype=float), np.array([shape['x2'], shape['y2']], dtype=float)

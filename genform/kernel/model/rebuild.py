@@ -9,10 +9,11 @@ from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.BRepTools import BRepTools
 
 from ...features import BODY_PATTERNS
+from ...sketchgeo.projection import geometry_linked
 from .base import ANGULAR_DEFLECTION, FeatureError, display_deflection
 from .bodies import combine_selected, resolve_scope, tool_references, track_bodies
-from .sketches import build_sketch, Context
-from .faces import _advance_sides, _copy_origins, _inherit_owners, _resolve_support
+from .sketches import build_sketch, Context, plane_frame
+from .faces import _advance_rounds, _advance_sides, _copy_origins, _inherit_owners, _resolve_support
 from .solids import apply_blend, combine, extrude_solid, _is_empty
 
 
@@ -43,7 +44,7 @@ def _usable(steps, keys, limit):
 
 
 _KEPT = ('sketches', 'curves', 'tools', 'display', 'info', 'helix_axis', 'owners', 'sources', 'origins',
-         'extrusion_caps', 'extrusion_sides', 'linked_planes', 'body_refs', 'tool_refs')
+         'extrusion_caps', 'extrusion_sides', 'round_faces', 'linked_planes', 'linked_sketch_shapes', 'body_refs', 'tool_refs')
 
 
 _MISSING = object()         # _STEPS 里只有钥匙、没有当时样子的一步 (从磁盘读回来的只有最后一步的样子)
@@ -135,8 +136,9 @@ def _rebuild(features, upto=None):
         kind, params = feature.get('type'), feature.get('params') or {}
         ctx.current = identifier
         side_faces, created, body_sources, solid_history = {}, {}, {}, {}
-        tracks_sources = kind in ('extrude', 'import_step', 'combine_bodies') or kind in BODY_PATTERNS
-        history = [] if ctx.extrusion_sides or ctx.body_refs or tracks_sources else None
+        rounds = {}
+        tracks_sources = kind in ('extrude', 'hole', 'import_step', 'combine_bodies') or kind in BODY_PATTERNS
+        history = [] if ctx.extrusion_sides or ctx.round_faces or ctx.body_refs or tracks_sources else None
         pattern = None
         try:
             if identifier in problems:
@@ -148,9 +150,21 @@ def _rebuild(features, upto=None):
                 if params.get('face_ref') is not None:
                     origin, x_dir, y_dir, normal = _resolve_support(body, ctx, params['face_ref'])
                     frame = (origin + normal * float(params.get('offset', 0.0)), x_dir, y_dir, normal)
-                ctx.sketches[identifier] = build_sketch(params, features, frame=frame)
-                if frame is not None:
                     ctx.linked_planes[identifier] = frame
+                shapes = params.get('shapes', ())
+                if any(shape.get('projection_ref') for shape in shapes):
+                    from . import projections
+                    if frame is None:
+                        frame = plane_frame(params, features)
+                    shapes, missing = projections.resolve(shapes, body, ctx, frame)
+                    ctx.linked_sketch_shapes[identifier] = shapes
+                    if missing:
+                        ctx.broken_projections[identifier] = missing
+                        raise FeatureError('草图投影找不到原边：编辑草图，重选投影来源或解除关联')
+                    params = dict(params, shapes=shapes)
+                ctx.sketches[identifier] = build_sketch(params, features, frame=frame)
+                if any(geometry_linked(shape) for shape in shapes):
+                    ctx.linked_sketch_shapes[identifier] = ctx.sketches[identifier].shapes
             elif kind == 'extrude' or kind in more.MAKERS:
                 caps = {}
                 operation = params.get('op', more.DEFAULT_OP.get(kind, 'add'))
@@ -161,6 +175,10 @@ def _rebuild(features, upto=None):
                         body_sources = {(params['sketch'], token): part for token, part in body_sources.items()}
                 elif kind == 'import_step':
                     solid = more.MAKERS[kind](body, params, ctx, body_sources=body_sources)
+                elif kind == 'hole':
+                    walls = {}
+                    solid = more.MAKERS[kind](body, params, ctx, wall_faces=walls)
+                    rounds = {('hole', identifier, params['sketch'], *key): face for key, face in walls.items()}
                 else:
                     solid = ctx.make(kind, params, body)
                 if operation == 'pocket' and params.get('wall'):
@@ -168,7 +186,8 @@ def _rebuild(features, upto=None):
                 if side_faces:
                     frame = ctx.sketches[params['sketch']].frame
                     created = {(identifier, token): (face, frame) for token, face in side_faces.items()}
-                body = combine(body, solid, operation, history=history, track_tool=bool(created or body_sources),
+                    rounds = {('extrude', identifier, token): face for token, face in side_faces.items()}
+                body = combine(body, solid, operation, history=history, track_tool=bool(created or rounds or body_sources),
                                scope=scope, solid_history=solid_history if ctx.body_refs else None,
                                independent=operation == 'add' and ctx.has_independent_tools())
                 ctx.tools[identifier] = (solid, operation)
@@ -220,6 +239,7 @@ def _rebuild(features, upto=None):
                 ctx.owners = {index: owner for index, (owner, _) in paired.items()}
                 ctx.origins = {index: origin for index, (_, origin) in paired.items() if origin}
                 ctx.extrusion_sides = _advance_sides(before, body, ctx.extrusion_sides, created, history)
+                ctx.round_faces = _advance_rounds(before, body, ctx.round_faces, rounds, history)
                 ctx.body_refs = track_bodies(before, body, ctx.body_refs, identifier, body_sources, history, solid_history)
             _STEPS.append((keys[index], body, {name: dict(getattr(ctx, name)) for name in _KEPT}, dict(status)))
             _COST[keys[index]] = time.perf_counter() - step_began
@@ -290,10 +310,17 @@ def _restore(features, keys, limit):
         body, tables, status = found
         try:
             linked_planes = tables.get('linked_planes', {})
-            tables['sketches'] = {
-                feature['id']: build_sketch(feature.get('params') or {}, features, frame=linked_planes.get(feature['id']))
-                for feature in features[:count] if feature.get('type') == 'sketch' and status.get(feature['id']) == 'ok'
-            }
+            linked_shapes = tables.get('linked_sketch_shapes', {})
+            sketches = {}
+            for feature in features[:count]:
+                identifier = feature['id']
+                if feature.get('type') != 'sketch' or status.get(identifier) != 'ok':
+                    continue
+                params = feature.get('params') or {}
+                if any(geometry_linked(shape) for shape in params.get('shapes', ())):
+                    params = dict(params, shapes=linked_shapes[identifier])
+                sketches[identifier] = build_sketch(params, features, frame=linked_planes.get(identifier))
+            tables['sketches'] = sketches
         except Exception:
             return 0
         _STEPS[:] = [(key, _MISSING, None, None) for key in keys[:count - 1]] + [(keys[count - 1], body, tables, status)]

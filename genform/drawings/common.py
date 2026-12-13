@@ -10,7 +10,15 @@ SHEETS = {'A4': (297.0, 210.0), 'A3': (420.0, 297.0), 'A2': (594.0, 420.0), 'A1'
 SCALES = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001]
 
 
-VIEWS = [('front', '主视图'), ('top', '俯视图'), ('left', '左视图'), ('iso', '轴测图')]
+VIEWS = [('front', '主视图'), ('top', '俯视图'), ('left', '左视图'), ('right', '右视图'),
+         ('bottom', '仰视图'), ('back', '后视图'), ('iso', '轴测图')]
+DEFAULT_VIEWS = ('front', 'top', 'left', 'iso')
+
+
+PART_FILES = ('.gform', '.step', '.stp')
+
+
+PROJECTIONS = {'first': '第一角画法', 'third': '第三角画法'}
 
 
 MARGIN = 10.0               # 图框离纸边

@@ -5,9 +5,11 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import geometry_linked, geometry_locked
 from .common import _close, DIMENSIONS, FLAGS, HIT_PIXELS, MARK_NAMES, PROPERTY_TITLES, SPLINE_TOOLS, TOOL_TITLES
 from .constraints import point_options, relation_point
-from .dimension import dimension_value
+from .derived import CHAIN_OFFSET, DERIVED_TITLES
+from .dimension import dimension_caption, dimension_value
 
 
 def _line_marks(shape):
@@ -215,6 +217,9 @@ class RelationMixin:
             self.relation = None
             return
         if self.tool != 'select':
+            if self.tool == 'offset' and self.draft is not None and self.derivation_pick is None:
+                self._commit_offset()
+                return
             if self.draft is not None and self.tool in SPLINE_TOOLS and len(self.draft['points']) >= 2:
                 self._commit_spline(closed=False)
             self.set_tool('select')
@@ -262,7 +267,7 @@ class RelationMixin:
         if kind not in geom.relations_for(self._chosen()):
             self.message = '选中的图形不能添加这个关系'
             return
-        lead = next((index for index in chosen if self.shapes[index].get('fixed')), chosen[0])
+        lead = next((index for index in chosen if geometry_locked(self.shapes[index])), chosen[0])
         unary = kind in ('horizontal', 'vertical')
         groups = [[index] for index in chosen] if unary else [[lead, index] for index in chosen if index != lead]
         candidate, relations = list(self.shapes), list(self.constraints)
@@ -290,7 +295,7 @@ class RelationMixin:
                          if {key: value for key, value in previous.items() if key != 'auto'} in (relation, mirror)), None)
             if same is None:
                 relations.append(relation)
-                if not shapes[-1].get('fixed'):
+                if not geometry_locked(shapes[-1]):
                     candidate[indices[-1]] = moved
             elif relations[same].get('auto'):
                 relations[same] = relation
@@ -302,6 +307,8 @@ class RelationMixin:
     def toggle_flag(self, key):
         """选中的图形: 固定 / 构造线 / 无限长度 开或关 (都开着就关, 否则都打开)。"""
         chosen = [shape for shape in self._chosen() if key == 'fixed' or shape['type'] not in ('point', 'text')]
+        if key == 'fixed':
+            chosen = [shape for shape in chosen if not geometry_linked(shape)]
         if key == 'infinite':
             chosen = [shape for shape in chosen if shape['type'] == 'line']
         if key not in FLAGS or not chosen:
@@ -331,10 +338,13 @@ class RelationMixin:
         self.relation_picks.clear()
 
     def dimension_selected(self):
-        """对选中的那一个图形用智能尺寸。"""
+        """对选中的图形用智能尺寸。"""
+        if self._two_selected_lines():
+            self.set_tool('dimension')
+            return
         index = self.selected
         if index is None:
-            self.message = '智能尺寸：先只选一个图形'
+            self.message = '智能尺寸：先选一个图形或两条直线'
             return
         edge = self._edge()
         self.set_tool('dimension')
@@ -360,13 +370,19 @@ class RelationMixin:
         for kind in geom.relations_for(chosen):
             add(f'rel:{kind}', f'rel_{kind}', f'使{geom.RELATIONS[kind]}',
                 '添加几何约束，拖动时保持这个关系')
-        fixed = all(shape.get('fixed') for shape in chosen)
-        add('flag:fixed', 'lock', '解除固定' if fixed else '使固定', '固定着的图形拖不动、改不了尺寸')
+        free_to_fix = [shape for shape in chosen if not geometry_linked(shape)]
+        if free_to_fix:
+            fixed = all(shape.get('fixed') for shape in free_to_fix)
+            add('flag:fixed', 'lock', '解除固定' if fixed else '使固定', '固定着的图形拖不动、改不了尺寸')
+        rows += self.projection_actions() + self.derived_actions()
         lines = [shape for shape in chosen if shape['type'] not in ('point', 'text')]
         if lines:
             add('flag:construction', 'centerline', '构造几何线', '变成构造线（只作参考，不参与拉伸），再点一次变回来')
         if len(chosen) == 1 and chosen[0]['type'] in DIMENSIONS:
-            add('dimension', 'dimension', '智能尺寸', '标这个图形的尺寸，改数字图形跟着变')
+            tip = '测量关联图形的尺寸' if geometry_linked(chosen[0]) else '标这个图形的尺寸，改数字图形跟着变'
+            add('dimension', 'dimension', '智能尺寸', tip)
+        elif self._two_selected_lines():
+            add('dimension', 'dimension', '智能尺寸', '标两线夹角或平行线间距')
         if len(chosen) == 1:
             add('select_other', 'select_other', '选择其他', '这个位置叠着别的图形时换成下一个')
         add('zoom', 'zoom_sel', '放大所选范围', '把选中的图形放满画面')
@@ -381,9 +397,9 @@ class RelationMixin:
             dim = self.dims[int(self.relation[4:])]
             driving = 'target' in dim
             value = dim['target'] if driving else dimension_value(self.shapes, dim)
-            label = {'h': '水平距离', 'v': '竖直距离', 'd': '直径', 'r': '半径'}.get(dim.get('mode'), '距离')
+            label, unit = dimension_caption(dim)
             return {'title': '驱动尺寸' if driving else '参考尺寸', 'held': [], 'relations': [], 'options': [], 'extra': [],
-                    'params': [{'key': 'dim_value', 'label': label, 'type': 'number', 'value': float(value), 'unit': 'mm',
+                    'params': [{'key': 'dim_value', 'label': label, 'type': 'number', 'value': float(value), 'unit': unit,
                                 'readonly': not driving}],
                     'actions': [{'id': 'toggle_dimension', 'icon': 'dimension', 'title': '设为参考尺寸' if driving else '设为驱动尺寸'},
                                 {'id': 'delete_relation', 'icon': 'trash', 'title': '删除这个尺寸'}],
@@ -409,27 +425,51 @@ class RelationMixin:
                                 'value': float(rect['w'] if side % 2 == 0 else rect['h'])}],
                     'actions': [], 'note': '矩形的一条边：拖它只挪这条边（对边不动）；双击或框选选中整个矩形。Delete 删掉这条边（矩形拆成另外三条线）。'}
         chosen = self._chosen()
-        if not chosen and self.operation is None and self.tool in TOOL_TITLES:
-            return {'title': TOOL_TITLES[self.tool], 'tool': self.tool, 'held': [], 'relations': [], 'options': [], 'params': [], 'extra': []}
+        copy_tool = self.tool in ('offset', 'mirror')
+        if (not chosen or copy_tool or self.tool == 'convert') and self.operation is None and self.tool in TOOL_TITLES:
+            options, params = self.copy_tool_fields() if copy_tool else ([], [])
+            return {'title': TOOL_TITLES[self.tool], 'tool': self.tool, 'held': [], 'relations': [], 'options': options, 'params': params, 'extra': []}
         if not chosen or self.operation is not None:
             return None
         held = [geom.RELATIONS[kind] for kind in self.relations_held()]
         if all(shape.get('fixed') for shape in chosen):
             held.append('固定')
+        projected = any(shape.get('projection_ref') for shape in chosen)
+        broken = any(self.projection_broken(shape) for shape in chosen)
+        derived_issues = [issue for shape in chosen if (issue := self.derivation_issue(shape))]
+        derived_kinds = {spec.get('kind') for shape in chosen if isinstance(spec := shape.get('derived'), dict)}
+        if projected:
+            held.append('投影断开' if broken else '关联投影')
+        if derived_issues:
+            held.append('草图关联断开')
+        else:
+            held.extend(title for kind, title in DERIVED_TITLES.items() if kind in derived_kinds)
         info = {'title': PROPERTY_TITLES.get(chosen[0]['type'], geom.NAMES[chosen[0]['type']] + '属性') if len(chosen) == 1
                 else f'选中了 {len(chosen)} 个图形',
                 'held': held,
                 'relations': [{'id': f'rel:{kind}', 'icon': f'rel_{kind}', 'title': geom.RELATIONS[kind]}
-                              for kind in geom.relations_for(chosen)] + [{'id': 'flag:fixed', 'icon': 'lock', 'title': '固定'}],
-                'options': [], 'params': [], 'extra': []}
+                              for kind in geom.relations_for(chosen)],
+                'options': [], 'params': [], 'extra': [], 'actions': self.projection_actions() + self.derived_actions()}
+        if any(not geometry_linked(shape) for shape in chosen):
+            info['relations'].append({'id': 'flag:fixed', 'icon': 'lock', 'title': '固定'})
+        if projected:
+            info['note'] = '找不到原边。可以重选投影来源，或解除关联以保留旧图形。' if broken else '原边变化时，关联投影会跟着更新。'
+        if derived_issues:
+            info['note'] = derived_issues[0]
+        elif CHAIN_OFFSET in derived_kinds:
+            info['note'] = '原轮廓变化时整串跟着更新。改等距值、解除关联或删除，都作用于整串。'
+        elif derived_kinds and not projected:
+            info['note'] = '改原图形或镜向轴，关联出来的图形会跟着更新。'
         lines = [shape for shape in chosen if shape['type'] not in ('point', 'text')]
         if lines:
             info['options'].append({'id': 'flag:construction', 'label': '作为构造线', 'value': all(s.get('construction') for s in lines)})
         if lines and all(shape['type'] == 'line' for shape in lines):
             info['options'].append({'id': 'flag:infinite', 'label': '无限长度', 'value': all(s.get('infinite') for s in lines)})
         if len(chosen) > 1:
+            info['params'] = self.offset_params()
             return info
         shape = chosen[0]
+        locked = geometry_locked(shape)
         info['params'] = [field for field in self.fields() if field['type'] in ('number', 'text', 'bool', 'choice')
                           and field['key'] not in ('offset', 'construction')]
 
@@ -438,12 +478,12 @@ class RelationMixin:
 
         kind = shape['type']
         if kind == 'line':
-            info['extra'] += [{'key': 'dx', 'label': 'ΔX', 'type': 'number', 'value': shape['x2'] - shape['x1'], 'unit': 'mm'},
-                              {'key': 'dy', 'label': 'ΔY', 'type': 'number', 'value': shape['y2'] - shape['y1'], 'unit': 'mm'}]
+            info['extra'] += [{'key': 'dx', 'label': 'ΔX', 'type': 'number', 'value': shape['x2'] - shape['x1'], 'unit': 'mm', 'readonly': locked},
+                              {'key': 'dy', 'label': 'ΔY', 'type': 'number', 'value': shape['y2'] - shape['y1'], 'unit': 'mm', 'readonly': locked}]
             shown('中点 X', (shape['x1'] + shape['x2']) / 2)
             shown('中点 Y', (shape['y1'] + shape['y2']) / 2)
         elif kind == 'circle':
-            info['extra'].append({'key': 'r', 'label': '半径', 'type': 'number', 'value': shape['r'], 'unit': 'mm'})
+            info['extra'].append({'key': 'r', 'label': '半径', 'type': 'number', 'value': shape['r'], 'unit': 'mm', 'readonly': locked})
             shown('周长', 2 * math.pi * shape['r'])
             shown('面积', math.pi * shape['r'] ** 2, 'mm²')
         elif kind == 'arc':

@@ -28,6 +28,8 @@ Rectangle {
     }
     readonly property bool assembly: app.docKind === "assembly"
     onAssemblyChanged: page = "tree"
+    readonly property bool mating: assembly && sim.faceMate.active
+    onMatingChanged: if (mating) page = "props"
     onAnalysisOpenChanged: if (analysisOpen) page = "props"; else if (propsKey === "") page = "tree"
     function closeSelectionTools() {
         const designClosed = designTree.closeSelectionTools()
@@ -77,7 +79,13 @@ Rectangle {
                                 font.family: Theme.font; font.pixelSize: Theme.smallSize; font.bold: current
                             }
                         }
-                        MouseArea { id: leftTabArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: leftPanel.page = modelData.id }
+                        MouseArea {
+                            id: leftTabArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (leftPanel.mating && modelData.id === "tree") sim.cancelFaceMate()
+                                leftPanel.page = modelData.id
+                            }
+                        }
                         Tip { shown: leftTabArea.containsMouse; text: modelData.tip }
                     }
                 }

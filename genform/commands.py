@@ -82,6 +82,18 @@ SHAPES = {
         'type': {'enum': ['line', 'arc', 'circle', 'rect', 'polygon', 'ngon', 'slot', 'arcslot', 'ellipse', 'spline', 'equation',
                           'point', 'text']},
         'construction': {'type': 'boolean', 'description': 'true = 构造线 (中心线)'},
+        'entity_id': {'type': 'string', 'description': '图形的稳定 ID；更新图形时沿用原 ID'},
+        'derived': {'type': 'object', 'description': '本草图的关联副本；同时提供计算失败时显示的图形参数',
+                    'properties': {'kind': {'enum': ['offset', 'mirror', 'chain_offset']},
+                                   'source': {'type': 'string', 'description': '原图形的 entity_id'},
+                                   'distance': {'type': 'number', 'description': '等距值 (mm)，带符号'},
+                                   'group': {'type': 'string', 'description': 'chain_offset: 整串共用的组 ID'},
+                                   'segment': {'type': 'integer', 'minimum': 0, 'description': 'chain_offset: 在串内从 0 开始的段号'},
+                                   'count': {'type': 'integer', 'minimum': 2, 'description': 'chain_offset: 组内段数'},
+                                   'closed': {'type': 'boolean', 'description': 'chain_offset: 是否闭合'},
+                                   'backwards': {'type': 'boolean', 'description': 'chain_offset: 本段是否沿原图形的反向走'},
+                                   'axis': {'type': 'string', 'description': '镜向轴直线的 entity_id'}},
+                    'required': ['kind', 'source'], 'additionalProperties': False},
         'style': {'type': 'boolean', 'description': 'spline: true = 样式样条 (points 是控制点)'},
         'mode': {'enum': ['explicit', 'parametric']}, 'fx': {'type': 'string'}, 'fy': {'type': 'string'},
         't0': NUMBER, 't1': NUMBER, 'ox': NUMBER, 'oy': NUMBER,
@@ -292,7 +304,7 @@ for _kind, _spec in table.SPECS.items():
 # 特征历史
 # ---------------------------------------------------------------------------
 @command('edit_feature', '修改已有特征的参数（只写要改的键），之后的特征自动重算。例如把拉伸距离改成 20: '
-                         '{"id": "f2", "params": {"distance": 20}}。修改草图的 shapes 时，保留原图形的 entity_id 可以保持侧面关联。',
+                         '{"id": "f2", "params": {"distance": 20}}。修改草图的 shapes 时，保留原图形的 entity_id 可以保持侧面、等距和镜向关联。',
          {'id': FEATURE_ID, 'params': {'type': 'object', 'description': '要覆盖的参数'}},
          required=('id', 'params'), mutates=True)
 def _edit(session, args):

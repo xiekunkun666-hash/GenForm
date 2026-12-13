@@ -18,6 +18,37 @@ Rectangle {
             Layout.fillWidth: true
             elide: Text.ElideRight
         }
+        Row {
+            id: sketchState
+            visible: app.sketchActive
+            spacing: 6
+            readonly property var definition: app.sketchDefinition
+            readonly property int brokenLinks: definition.broken + definition.broken_derived
+            readonly property bool complete: definition.entities > 0 && definition.freedom === 0 && definition.uncounted === 0 && brokenLinks === 0
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 6; height: 6; radius: 3
+                color: sketchState.brokenLinks > 0 ? Theme.cError : sketchState.complete ? Theme.cAxisY
+                    : sketchState.definition.entities > 0 ? Theme.cAccent : Theme.cTextMuted
+            }
+            Text {
+                objectName: "sketchDefinitionStatus"
+                anchors.verticalCenter: parent.verticalCenter
+                text: sketchState.definition.broken_derived > 0 ? qsTr("%1 个草图关联断开").arg(sketchState.brokenLinks)
+                    : sketchState.definition.broken > 0 ? qsTr("%1 条投影断开").arg(sketchState.definition.broken)
+                    : sketchState.complete ? qsTr("完全约束")
+                    : sketchState.definition.entities === 0 ? qsTr("空草图")
+                    : sketchState.definition.uncounted > 0 ? qsTr("%1 个自由度 · %2 个图形未计入").arg(sketchState.definition.freedom).arg(sketchState.definition.uncounted)
+                    : qsTr("欠约束 · %1 个自由度").arg(sketchState.definition.freedom)
+                color: Theme.cTextSec
+                font.family: Theme.font; font.pixelSize: Theme.smallSize
+            }
+            MouseArea { id: sketchStateArea; anchors.fill: parent; acceptedButtons: Qt.NoButton; hoverEnabled: true }
+            Tip {
+                shown: sketchStateArea.containsMouse
+                text: qsTr("蓝色图形还有自由度，黑色（深色主题用白色）已完全约束。紫色图形跟着来源更新，橙色图形需要修复关联或解除关联。文本等图形单独计数。")
+            }
+        }
         // ---- 实时检查 (装配体) ----
         Item {
             id: live

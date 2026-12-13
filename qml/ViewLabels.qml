@@ -33,7 +33,7 @@ Repeater {
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
         MouseArea {                     // 只给关系图标: 点一下选中。尺寸的数字不接鼠标 (悬停、按下、拖都交给底下的视图,
             id: badgeArea               // 草图编辑器自己认出是哪个尺寸; 这里的文字每帧重建, 自己接会断, 还会挡住视图的悬停)
-            enabled: parent.pickable && !parent.dim
+            enabled: parent.pickable && parent.relation && app.sketchTool === "select"
             anchors.fill: parent; anchors.margins: -3
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor

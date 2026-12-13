@@ -1,11 +1,15 @@
 """仿真页 (QML 里的 sim): 开和关、问内核、上色; 其余能力在同一个包里的混入类里 (见 genform/simulation.py)。"""
 from __future__ import annotations
 
+from uuid import uuid4
+
 from PySide6.QtCore import Property, QObject, Slot
 
 from .. import i18n
 from .analysis import AnalysisMixin
 from .assembly import AssemblyMixin
+from .face_limits import FaceLimitMixin
+from .face_mates import FaceMateMixin
 from .livecheck import LiveCheckMixin
 from .motion import MotionMixin
 from .params import ParamsMixin
@@ -14,7 +18,8 @@ from .common import MODES, number, ramp
 from .signals import changed, Signals
 
 
-class Simulation(AnalysisMixin, PartSelectionMixin, AssemblyMixin, LiveCheckMixin, MotionMixin, ParamsMixin, Signals, QObject):
+class Simulation(AnalysisMixin, PartSelectionMixin, AssemblyMixin, FaceMateMixin, FaceLimitMixin, LiveCheckMixin,
+                 MotionMixin, ParamsMixin, Signals, QObject):
 
     def __init__(self, app):
         super().__init__(app)
@@ -40,11 +45,12 @@ class Simulation(AnalysisMixin, PartSelectionMixin, AssemblyMixin, LiveCheckMixi
         self._live_init()               # 装配体的实时检查 (livecheck.py)
         self._motion_init()             # 运动副和动画 (motion.py)
         self._params_init()             # 全局变量和配合 (params.py)
+        self._face_mates_init()
         app.languageChanged.connect(self.changed)       # 换了界面语言: 面板上的字重新取一遍
 
     @staticmethod
     def _own_part():
-        return {'name': '当前零件', 'path': '', 'move': [0.0, 0.0, 0.0], 'turn': [0.0, 0.0, 0.0], 'mirror': False}
+        return {'id': uuid4().hex, 'name': '当前零件', 'path': '', 'move': [0.0, 0.0, 0.0], 'turn': [0.0, 0.0, 0.0], 'mirror': False}
 
     # ---- 开和关 ----
     @Property(str, notify=changed)
@@ -119,6 +125,9 @@ class Simulation(AnalysisMixin, PartSelectionMixin, AssemblyMixin, LiveCheckMixi
         self._live_clear()
         self._ticket += 1
         self._mesh_ticket += 1
+        self._clear_face_mate()
+        self._face_mates_init()
+        self._shown = []
         self._running = ''
         viewport = self.app.viewport
         if viewport is not None:
@@ -130,6 +139,10 @@ class Simulation(AnalysisMixin, PartSelectionMixin, AssemblyMixin, LiveCheckMixi
         self._static.update(fixed=[], loaded=[], result=None, error='')
         self._drag.update(result=None, error='')
         self._assembly.update(clashes=None, steps=None, fasteners=None, stack=None, error='')
+        self.cancelFaceMate()
+        if self._mode == 'assembly' and self._has_face_mates() and not self._mesh_loading:
+            self._apply_face_layout()
+            self._push_parts()
         if self._mode:
             self._ticket += 1
             self._running = ''

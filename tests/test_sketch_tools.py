@@ -145,7 +145,9 @@ class ModifyToolTests(unittest.TestCase):
         editor.set_tool('offset')
         click(editor, (20.0, 3.0))
         click(editor, (25.0, 3.0))                                # 往外 5
-        self.assertEqual(editor.shapes[-1], {'type': 'rect', 'cx': 0, 'cy': 0, 'w': 50.0, 'h': 40.0})
+        rectangle = editor.shapes[-1]
+        self.assertEqual((rectangle['w'], rectangle['h']), (50.0, 40.0))
+        self.assertEqual(rectangle['derived'], {'kind': 'offset', 'source': editor.shapes[0]['entity_id'], 'distance': 5.0})
         click(editor, (110.0, 0.0))
         click(editor, (107.0, 0.0))                               # 往里 3
         self.assertEqual(editor.shapes[-1]['r'], 7.0)

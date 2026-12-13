@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 
-from . import actions
+from . import actions, command_search
 
 
 def path():
@@ -31,6 +31,7 @@ class Settings:
         self.gestures = {}      # 'model' / 'sketch' → 8 个动作 id (只存改过的那一套)
         self.language = 'zh'    # 界面语言: zh / en
         self.navigation = NAVIGATION_PRESETS[0]
+        self.command_favorites = {}
         self.rules = {}         # 设计规则里改过的 (见 genform/rules.py; 没改的用默认值)
         self.recent = []        # 最近打开 / 保存过的文件 (新的在前, 最多 RECENT 个; 开始页上列出来)
         self.load()
@@ -61,6 +62,14 @@ class Settings:
                 if which in actions.GESTURES and isinstance(rows, list) and len(rows) == 8 \
                         and all(row in actions.BY_ID for row in rows):
                     self.gestures[which] = [str(row) for row in rows]
+        favorites = data.get('command_favorites')
+        if isinstance(favorites, dict):
+            for workspace, entries in favorites.items():
+                if workspace in command_search.CUSTOM_WORKSPACES and isinstance(entries, list):
+                    cleaned = list(dict.fromkeys(item for item in entries if isinstance(item, str) and item in actions.BY_ID
+                                                 and item != 'app.commands'))
+                    if cleaned or not entries:
+                        self.command_favorites[workspace] = cleaned
 
     def save(self):
         try:
@@ -71,6 +80,8 @@ class Settings:
                     data['language'] = self.language
                 if self.navigation != NAVIGATION_PRESETS[0]:
                     data['navigation'] = self.navigation
+                if self.command_favorites:
+                    data['command_favorites'] = self.command_favorites
                 if self.rules:
                     data['rules'] = self.rules
                 if self.recent:
@@ -125,6 +136,26 @@ class Settings:
     def reset_keys(self):
         self.keys = {}
         self.save()
+
+    def favorite_commands(self, workspace):
+        return list(self.command_favorites.get(workspace, command_search.QUICK[workspace]))
+
+    def set_favorite_commands(self, workspace, entries):
+        if workspace not in command_search.CUSTOM_WORKSPACES or entries == self.favorite_commands(workspace):
+            return False
+        if tuple(entries) == command_search.QUICK[workspace]:
+            self.command_favorites.pop(workspace, None)
+        else:
+            self.command_favorites[workspace] = list(entries)
+        self.save()
+        return True
+
+    def reset_favorite_commands(self, workspace):
+        if workspace not in self.command_favorites:
+            return False
+        del self.command_favorites[workspace]
+        self.save()
+        return True
 
     # ---- 手势轮 ----
     def wheel(self, which):

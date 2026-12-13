@@ -29,6 +29,20 @@ def ramp(values, top):
     return _RAMP[lower] * (1 - part) + _RAMP[lower + 1] * part
 
 
+def placed_mesh(mesh, turn, shift):
+    """网格缓冲不动；把摆放矩阵和拾取用的包围盒一起更新。"""
+    matrix = np.eye(4)
+    matrix[:3, :3], matrix[:3, 3] = turn, shift
+    previous = mesh.get('matrix')
+    if previous is not None:
+        matrix = matrix @ previous
+    bounds = mesh.get('mesh_bounds', (mesh['low'], mesh['high']))
+    low, high = np.asarray(bounds[0]), np.asarray(bounds[1])
+    linear = matrix[:3, :3]
+    center, half = linear @ ((low + high) / 2) + matrix[:3, 3], np.abs(linear) @ ((high - low) / 2)
+    return dict(mesh, matrix=matrix, mesh_bounds=bounds, low=(center - half).tolist(), high=(center + half).tolist())
+
+
 def number(value, unit=''):
     """给人看的数: 四位有效数字, 太大太小的用科学计数。"""
     value = float(value)

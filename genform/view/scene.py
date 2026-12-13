@@ -42,6 +42,8 @@ PALETTE = {
     'draw_chosen': ((0.62, 0.86, 1.00), (0.36, 0.68, 1.00)),
     'draw_draft': ((0.55, 0.77, 1.00), (0.05, 0.62, 0.35)),
     'draw_defined': ((0.94, 0.95, 0.97), (0.06, 0.07, 0.09)),
+    'draw_projected': ((0.81, 0.65, 1.00), (0.48, 0.20, 0.77)),
+    'draw_broken': ((1.00, 0.49, 0.22), (0.79, 0.24, 0.04)),
     'plane': ((0.55, 0.75, 1.00), (0.14, 0.41, 0.95)),
 }
 
@@ -558,6 +560,8 @@ class Scene:
                 glUniform3f(self._line.loc('chosen'), *PALETTE['draw_chosen'][index])
                 glUniform3f(self._line.loc('draft'), *PALETTE['draw_draft'][index])
                 glUniform3f(self._line.loc('defined'), *PALETTE['draw_defined'][index])
+                glUniform3f(self._line.loc('projected'), *PALETTE['draw_projected'][index])
+                glUniform3f(self._line.loc('broken'), *PALETTE['draw_broken'][index])
                 glUniform1f(self._line.loc('alpha'), 1.0)
                 glUniform1f(self._line.loc('width'), 1.8)
                 glUniform1f(self._line.loc('widthActive'), 2.4)

@@ -129,17 +129,18 @@ def _blame_profiles(identifiers, wires, ctx):
                                '围不成一个面——检查样条的点是不是绕一圈的顺序、有没有前后颠倒的点')
 
 
-def _stack(spot, direction, steps):
+def _stack(spot, direction, steps, *, walls=None):
     """一个孔 (或螺柱): 沿 direction 一段接一段的圆柱 / 圆锥。steps = [(起始直径, 结束直径, 长度)...]。"""
     solids, depth = [], 0.0
     for start, end, span in steps:
         if min(start, end) < 0 or max(start, end) <= 0 or span <= 0:
             raise FeatureError('直径和深度都要是正数')
         axis = gp_Ax2(_pnt(spot + direction * depth), _dir(direction))
-        if abs(start - end) < 1e-9:
-            solids.append(BRepPrimAPI_MakeCylinder(axis, start / 2, span).Shape())
-        else:
-            solids.append(BRepPrimAPI_MakeCone(axis, start / 2, end / 2, span).Shape())
+        maker = (BRepPrimAPI_MakeCylinder(axis, start / 2, span) if abs(start - end) < 1e-9 else
+                 BRepPrimAPI_MakeCone(axis, start / 2, end / 2, span))
+        solids.append(maker.Shape())
+        if walls is not None:
+            walls.append(maker.Face())
         depth += span
     return solids
 
@@ -149,7 +150,7 @@ def _along(sketch, params):
     return normal if params.get('flip') else -normal
 
 
-def hole(body, params, ctx):
+def hole(body, params, ctx, *, wall_faces=None):
     _need_body(body, '打孔')
     sketch = _sketch(ctx, params)
     kind, size = params.get('kind', 'simple'), params.get('size', 'custom')
@@ -169,18 +170,26 @@ def hole(body, params, ctx):
             diameter = threads.minor_hole(major, pitch)
     depth = _reach(body) if params.get('through', True) else _number(params, 'depth', positive=True)
     steps = [(diameter, diameter, depth)]
+    roles = ('bore',)
     if kind in ('counterbore', 'countersink'):
         if head <= diameter:
             raise FeatureError('沉头直径要比孔直径大')
         if kind == 'countersink':
             head_depth = (head - diameter) / 2          # 90° 锥形沉头
         steps = [(head, head if kind == 'counterbore' else diameter, head_depth), (diameter, diameter, max(depth - head_depth, 1e-3))]
+        roles = ('head', 'bore')
     direction = _along(sketch, params)
-    solids = [solid for spot in _spots(sketch) for solid in _stack(spot, direction, steps)]
+    spots = _spots(sketch, with_ids=True)
+    solids = []
+    for token, spot in spots:
+        walls = [] if wall_faces is not None and token and not tapped else None
+        solids.extend(_stack(spot, direction, steps, walls=walls))
+        if walls is not None:
+            wall_faces.update({(token, role): face for role, face in zip(roles, walls)})
     if tapped:                                  # 牙槽从孔口外半个螺距切到孔底前半个螺距 (通孔切到底)
         end = depth + pitch if params.get('through', True) else depth - pitch * 0.5
         phase = float(params.get('phase') or 0.0)
-        solids += [threads.groove(spot, direction, major, pitch, -pitch * 0.5, end, True, phase) for spot in _spots(sketch)]
+        solids += [threads.groove(spot, direction, major, pitch, -pitch * 0.5, end, True, phase) for _, spot in spots]
     return build._compound(solids)
 
 

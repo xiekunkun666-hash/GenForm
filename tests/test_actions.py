@@ -91,6 +91,19 @@ class UserSettings(unittest.TestCase):
         self.assertEqual(settings.keys, {'cmd:cut': 'K'})
         self.assertEqual(settings.wheel('model'), actions.GESTURES['model'])
 
+    def test_favorites_clean_unknown_ids_but_keep_an_intentionally_empty_workspace(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, 'w', encoding='utf-8') as handle:
+            json.dump({'command_favorites': {'part': ['view:iso', [], 'unknown', 'view:iso'],
+                                            'drawing': [], 'assembly': ['unknown'], 'start': []}}, handle)
+        settings = Settings(self.file)
+        self.assertEqual(settings.favorite_commands('part'), ['view:iso'])
+        self.assertEqual(settings.favorite_commands('drawing'), [])
+        self.assertEqual(settings.favorite_commands('assembly')[0], 'assembly.insert')
+        self.assertEqual(settings.favorite_commands('start')[0], 'file.new')
+        settings.reset_favorite_commands('part')
+        self.assertEqual(Settings(self.file).favorite_commands('drawing'), [])
+
 
 class FaceOwners(unittest.TestCase):
     def test_faces_know_their_feature_and_edges(self):

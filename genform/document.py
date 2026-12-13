@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from collections import Counter
 from uuid import uuid4
 
@@ -22,6 +23,14 @@ UNDO_LIMIT = 200
 
 class DocumentError(Exception):
     """对文档的操作不成立 (找不到特征等); 文字直接给用户和 AI 看。"""
+
+
+def file_stamp(path):
+    try:
+        stat = os.stat(path)
+        return stat.st_mtime_ns, stat.st_size
+    except OSError:
+        return None
 
 
 def _stamp_entities(params, *, legacy=False):
@@ -49,6 +58,8 @@ class Document:
                                     # (不影响几何, 不进撤销)
         self.path = None
         self.dirty = False
+        self.generation = 0
+        self.saved_stamp = None
         self.revision = 0           # 每次内容变化加一: 界面和内核用它判断结果是不是过期了
         self._serial = 0
         self._undo, self._redo = [], []
@@ -229,21 +240,23 @@ class Document:
         self.props = {str(key): value for key, value in (data.get('props') or {}).items()} if isinstance(data.get('props'), dict) else {}
         self._serial = max([int(data.get('serial', 0))]
                            + [int(f['id'][1:]) for f in loaded if f['id'][1:].isdigit()])
-        self._undo.clear()
-        self._redo.clear()
-        self.dirty = False
-        self.revision += 1
+        self._reset_history()
 
     def save(self, path=None):
         path = path or self.path
         if not path:
             raise DocumentError('还没有指定保存位置')
-        with open(path, 'w', encoding='utf-8') as handle:
-            json.dump(self.to_data(), handle, ensure_ascii=False, indent=1)
+        try:
+            with open(path, 'w', encoding='utf-8') as handle:
+                json.dump(self.to_data(), handle, ensure_ascii=False, indent=1)
+        except OSError as error:
+            raise DocumentError(f'存不了：{error}') from None
         self.path = str(path)
+        self.saved_stamp = file_stamp(self.path)
         self.dirty = False
 
     def open(self, path):
+        stamp = file_stamp(path)
         try:
             with open(path, 'r', encoding='utf-8') as handle:
                 data = json.load(handle)
@@ -251,12 +264,18 @@ class Document:
             raise DocumentError(f'打不开文档：{error}') from None
         self.load_data(data)
         self.path = str(path)
+        self.saved_stamp = stamp
 
     def clear(self):
         self.features, self.upto, self.path = [], None, None
         self.props = {}
         self._serial = 0
+        self._reset_history()
+
+    def _reset_history(self):
         self._undo.clear()
         self._redo.clear()
         self.dirty = False
+        self.generation += 1
+        self.saved_stamp = None
         self.revision += 1

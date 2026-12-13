@@ -1,10 +1,9 @@
 """鼠标和按键: 按下 / 移动 / 松开 / 双击 / 按键分给各个工具。"""
 from __future__ import annotations
 
-import copy
-
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import geometry_linked
 from .common import CHAIN_TOOLS, DRAG_PIXELS, DRAG_TOOLS, handles, SNAP_PIXELS, SPLINE_TOOLS, STEPS
 
 
@@ -12,7 +11,7 @@ class MouseMixin:
     """鼠标和按键 (草图编辑器的一部分)。"""
 
     # ---- 鼠标 ----
-    def press(self, point, pixel, additive=False):
+    def press(self, point, pixel, additive=False, *, source_edge=None, source_face=None):
         self._press = point
         self.relation = None
         self._raw, self._pixel = point, pixel
@@ -50,28 +49,14 @@ class MouseMixin:
                                                  lineage=lineage))
             return
         if tool == 'convert':
-            index = self._reference_at(point, pixel)
-            if index is not None:
-                shape = copy.deepcopy(self.references[index])
-                if any(geom._same(shape, other) for other in self.shapes):
-                    self.message = '这条边已经在草图里了'
-                else:
-                    self.shapes.append(shape)
-                    self.selection = [len(self.shapes) - 1]
-            return
-        if tool == 'offset':
-            if self.draft is None:
-                index = self._shape_at(point, pixel)
-                if index is not None and self.shapes[index]['type'] not in ('point', 'text'):
-                    self.draft = {'points': [point], 'cursor': point, 'source': index}
-                    self.selection = []
+            if additive and self.projection_mode in ('link', 'copy'):
+                if not self.projection_loading:
+                    self._take_face_projection(source_face)
             else:
-                self.draft['cursor'] = point
-                made = self._preview_shapes()
-                self.draft = None
-                if made:
-                    made[0].pop('entity_id', None)
-                    self._add(made[0])
+                self._take_projection(point, pixel, source_edge)
+            return
+        if tool in ('offset', 'mirror'):
+            self._press_copy(point, pixel, additive)
             return
         target = self.snap(point, pixel)
         self.cursor, self.snap_only = target, None
@@ -86,7 +71,7 @@ class MouseMixin:
             self.draft = {'points': [target], 'cursor': target, 'start': target, 'count': 0, 'sweep': 0.0}
             if tool in CHAIN_TOOLS:
                 self.draft['start_ref'] = self._snap_reference(target)
-            if tool not in ('mirror', 'move'):
+            if tool != 'move':
                 self.selection = []
         elif tool in CHAIN_TOOLS:
             draft = self.draft
@@ -118,7 +103,7 @@ class MouseMixin:
         """正在拖的选择框 → (起点, 现在的角), 没在拖是 None。框由界面画。"""
         return None if self._box is None else (tuple(self._box[0]), tuple(self._box[1]))
 
-    def move(self, point, pixel):
+    def move(self, point, pixel, *, source_edge=None, source_face=None):
         self._raw, self._pixel = point, pixel
         if self._drag is not None:
             if 'dim' in self._drag:
@@ -130,7 +115,10 @@ class MouseMixin:
             self._box[1] = point
             return
         tool = self.tool
-        if tool in ('select', 'trim', 'extend', 'dimension', 'fillet', 'convert') or (tool == 'offset' and self.draft is None):
+        if tool in ('offset', 'mirror'):
+            self._move_copy(point, pixel)
+            return
+        if tool in ('select', 'trim', 'extend', 'dimension', 'fillet', 'convert'):
             self.cursor, self.snapped, self.snap_kind = None, False, ''
             self.hover = self._shape_at(point, pixel) if tool != 'convert' else None
             self.hover_edge = (self.hover, self._side_at(self.hover, point)) \
@@ -141,7 +129,9 @@ class MouseMixin:
             self.hover_dim = self._dim_at(point, pixel) if tool in ('select', 'dimension') and not busy else None
             if self.hover_dim is not None:          # 停在放下的尺寸上: 只亮这个尺寸 (光标变成四向箭头, 能拖)
                 self.hover, self.hover_edge, self.hover_point = None, None, None
-            self._reference_hover = self._reference_at(point, pixel) if tool == 'convert' else None
+            self._reference_hover = self._reference_at(point, pixel, source_edge) if tool == 'convert' else None
+            self._reference_face_hover = tuple(self.reference_edges[edge] for edge in self.reference_faces.get(source_face, ())
+                                               if edge in self.reference_edges)
             if tool == 'fillet':
                 self.cursor = geom.corner_near(self.shapes, point, SNAP_PIXELS * 2 * pixel)
                 self.snapped = self.cursor is not None
@@ -150,9 +140,6 @@ class MouseMixin:
                 pick = self._dim_hover = self._dimension_pick(point, pixel)     # 停在端点 / 圆心上: 亮出那个点, 表示点下去选的是点
                 if pick is not None and (pick[1] is not None or self.shapes[pick[0]]['type'] == 'point'):
                     self.cursor, self.snapped = self._dim_spot(*pick), True
-            return
-        if tool == 'offset':
-            self.draft['cursor'] = point
             return
         self.cursor = self.snap(point, pixel)
         if self.draft is not None:
@@ -170,7 +157,7 @@ class MouseMixin:
             base = drag['base']
             # 整个矩形选中着时在它的边上单击 (没拖动): 改成只选这条边
             if drag['handle'] is None and press is not None and _distance(point, press) <= DRAG_PIXELS * pixel \
-                    and self.selection == [base] and self.shapes[base]['type'] == 'rect':
+                    and self.selection == [base] and self.shapes[base]['type'] == 'rect' and not geometry_linked(self.shapes[base]):
                 self.edge = (base, self._side_at(base, point))
             return
         if self._box is not None:
@@ -209,6 +196,12 @@ class MouseMixin:
 
     def key(self, name):
         """→ 这个按键有没有被草图用掉。"""
+        if self.tool == 'convert' and name == 'enter':
+            self.set_tool('select')
+            return True
+        if self.tool == 'offset' and name == 'enter' and self.draft is not None and self.derivation_pick is None:
+            self._commit_offset()
+            return True
         if self.relation and name in ('delete', 'escape'):     # 点中了一个几何关系小图标: Delete 删它, Esc 放开它
             if name == 'delete':
                 self.delete_relation()
@@ -220,6 +213,8 @@ class MouseMixin:
                 return True
             if self.draft is not None:
                 self.draft = None
+                if self.tool == 'offset':
+                    self.selection, self.hover, self.cursor = [], None, None
                 return True
             if self.tool != 'select':
                 self.set_tool('select')
@@ -234,6 +229,8 @@ class MouseMixin:
                 self._commit_spline(closed=False)
             self.draft = None
             return True
+        if name == 'delete' and self.tool == 'offset':
+            return True
         if name == 'delete' and self._edge() is not None:
             index, side = self._edge()
             rect = self.shapes[index]
@@ -243,10 +240,13 @@ class MouseMixin:
             self.shapes = [shape for number, shape in enumerate(self.shapes) if number != index] + rest
             self._forget_shapes([index])
             self.selection, self.hover, self.edge = [], None, None
+            self._refresh_derivations()
             return True
         if name == 'delete' and self.selection:
-            self._forget_shapes(self.selection)
-            self.shapes = [shape for index, shape in enumerate(self.shapes) if index not in set(self.selection)]
+            removed = self._chain_scope(self.selection)
+            self._forget_shapes(removed)
+            self.shapes = [shape for index, shape in enumerate(self.shapes) if index not in removed]
             self.selection, self.hover = [], None
+            self._refresh_derivations()
             return True
         return False

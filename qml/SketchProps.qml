@@ -27,6 +27,12 @@ Rectangle {
         if (panel.visible && row && row.field && row.field.key === "dim_value" && !row.field.readonly) row.focusNumber()
     }
 
+    function accept() {
+        const row = paramsRows.itemAt(0)
+        if (row && row.field && row.field.key === "offset_distance" && row.numberFocused() && !row.commitNumber()) return
+        app.sketchAction("ok")
+    }
+
     component Section: Text {
         color: Theme.cTextMuted
         font.family: Theme.font; font.pixelSize: 11; font.bold: true
@@ -36,11 +42,24 @@ Rectangle {
         id: row
         property var field
         function focusNumber() { input.forceActiveFocus(); input.selectAll() }
+        function numberFocused() { return input.activeFocus }
+        function commitNumber() {
+            const value = Number(input.text.replace(",", "."))
+            const valid = row.field && input.text.trim() !== "" && isFinite(value)
+            if (valid && input.text !== input.shownValue) app.setField(row.field.key, value)
+            input.text = Qt.binding(() => input.shownValue)
+            return valid
+        }
+        function offsetEnter(event) {
+            event.accepted = row.field && row.field.key === "offset_distance"
+            if (event.accepted && commitNumber() && panel.toolPage) app.enterKey()
+        }
         width: column.width; height: 28
         Text { anchors.verticalCenter: parent.verticalCenter; width: 92; elide: Text.ElideRight; text: row.field ? row.field.label : ""; color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.textSize }
         TextField {
             id: input
-            objectName: row.field && row.field.key === "dim_value" ? "sketchDimensionValue" : ""
+            objectName: row.field && row.field.key === "dim_value" ? "sketchDimensionValue"
+                : row.field && row.field.key === "offset_distance" ? "sketchOffsetDistance" : ""
             visible: row.field && row.field.type === "number" && !row.field.readonly
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 100; height: 26
@@ -53,11 +72,9 @@ Rectangle {
             leftPadding: 4; rightPadding: 10 + unit.implicitWidth; topPadding: 0; bottomPadding: 0
             background: Rectangle { radius: 5; color: Theme.cBgInput; border.width: 1; border.color: input.activeFocus ? Theme.cAccent : Theme.cDivider }
             onActiveFocusChanged: if (activeFocus) selectAll()
-            onEditingFinished: {
-                const value = Number(text.replace(",", "."))
-                if (text.trim() !== "" && isFinite(value) && text !== shownValue) app.setField(row.field.key, value)
-                text = Qt.binding(() => shownValue)
-            }
+            onEditingFinished: row.commitNumber()
+            Keys.onReturnPressed: (event) => row.offsetEnter(event)
+            Keys.onEnterPressed: (event) => row.offsetEnter(event)
             Keys.onEscapePressed: { text = Qt.binding(() => shownValue); app.escape() }
             Text { id: unit; anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: row.field && row.field.unit ? row.field.unit : ""; color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: Theme.smallSize }
         }
@@ -136,8 +153,12 @@ Rectangle {
                     border.width: 1.5; border.color: Theme.cAccent
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Icon { anchors.centerIn: parent; size: 17; name: "check"; color: okArea.pressed ? "#FFFFFF" : Theme.cAccent }
-                    MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.sketchAction("ok") }
-                    Tip { text: panel.toolPage ? qsTr("确定：结束这个工具，回到选择") : qsTr("确定：放下选中的，回到设计树"); shown: okArea.containsMouse }
+                    MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.accept() }
+                    Tip {
+                        text: panel.toolPage && panel.info.tool === "offset" && panel.info.params.length > 0 ? qsTr("确定等距")
+                            : panel.toolPage ? qsTr("确定：结束这个工具，回到选择") : qsTr("确定：放下选中的，回到设计树")
+                        shown: okArea.containsMouse
+                    }
                 }
             }
             Text {                          // 工具怎么用 / 这个关系是怎么来的
@@ -167,6 +188,7 @@ Rectangle {
                 model: panel.shown ? panel.info.actions : []
                 delegate: Rectangle {
                     required property var modelData
+                    objectName: "sketchPropertyAction_" + modelData.id
                     width: column.width; height: 30; radius: 6
                     color: actionArea.containsMouse ? Theme.cAccentSoft : Theme.cBgInput
                     border.width: 1; border.color: Theme.cDivider
@@ -206,7 +228,7 @@ Rectangle {
                 delegate: Item {
                     required property var modelData
                     width: column.width; height: 26
-                    Check { id: box; anchors.verticalCenter: parent.verticalCenter; on: modelData.value; onToggled: app.sketchAction(modelData.id) }
+                    Check { id: box; objectName: "sketchOption_" + modelData.id; anchors.verticalCenter: parent.verticalCenter; on: modelData.value; onToggled: app.sketchAction(modelData.id) }
                     Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize }
                 }
             }

@@ -6,6 +6,7 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import geometry_linked, geometry_locked
 from .common import _degrees, handles, HIT_PIXELS, _line_distance, _rect_from, SNAP_PIXELS
 from .constraints import point_options
 
@@ -46,12 +47,6 @@ class SelectMixin:
                 return index
         return None
 
-    def _reference_at(self, point, pixel):
-        best = min(range(len(self.references)), key=lambda index: geom.nearest(self.references[index], point)[0], default=None)
-        if best is not None and geom.nearest(self.references[best], point)[0] <= HIT_PIXELS * pixel:
-            return best
-        return None
-
     def _point_reference_at(self, point, pixel, indices):
         candidates = [(index, ref, _distance(point, spot)) for index in indices
                       for ref, spot in point_options(self.shapes[index]) if ref[0] in ('end', 'center')]
@@ -79,7 +74,7 @@ class SelectMixin:
                     self.relation_picks[index] = ref
             return
         self.relation_picks.clear()
-        if self.selected is not None and not self.shapes[self.selected].get('fixed'):
+        if self.selected is not None and not geometry_locked(self.shapes[self.selected]):
             for name, position in handles(self.shapes[self.selected]):
                 if _distance(position, point) <= SNAP_PIXELS * pixel:
                     index, ref = self._point_reference_at(position, pixel, [self.selected])
@@ -94,16 +89,16 @@ class SelectMixin:
             _, ref = self._point_reference_at(point, pixel, [index])
             if ref is not None:
                 self.relation_picks[index] = ref
-            if not self.shapes[index].get('fixed'):
+            if not geometry_locked(self.shapes[index]):
                 self._begin_drag(index, point, name)
             return
         index = self._shape_at(point, pixel)
-        if index is not None and self.shapes[index]['type'] == 'rect' \
+        if index is not None and self.shapes[index]['type'] == 'rect' and not geometry_linked(self.shapes[index]) \
                 and not (index in self.selection and self.edge is None and len(self.selection) >= 1):
             # 点在矩形的一条边上: 只选这条边; 拖它 = 对边不动, 矩形变大小 (整个矩形: 双击或框选后再拖)
             side = self._side_at(index, point)
             self.selection, self.edge = [index], (index, side)
-            if not self.shapes[index].get('fixed'):
+            if not geometry_locked(self.shapes[index]):
                 self._begin_drag(index, point, f'side{side}')
             return
         self.edge = None
@@ -112,14 +107,15 @@ class SelectMixin:
             return
         if index not in self.selection:
             self.selection = [index]
-        if any(self.shapes[item].get('fixed') for item in self.selection):
+        if any(geometry_locked(self.shapes[item]) for item in self.selection):
             return                      # 固定着的: 点得中, 拖不动
         self._begin_drag(index, point)
 
     def _edge(self):
         """选中的矩形的边 (还对得上时) → (序号, 边号), 不然 None。"""
         edge = self.edge
-        if edge and self.selection == [edge[0]] and edge[0] < len(self.shapes) and self.shapes[edge[0]]['type'] == 'rect':
+        if edge and self.selection == [edge[0]] and edge[0] < len(self.shapes) and self.shapes[edge[0]]['type'] == 'rect' \
+                and not geometry_linked(self.shapes[edge[0]]):
             return edge
         return None
 

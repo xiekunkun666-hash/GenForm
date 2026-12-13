@@ -41,6 +41,7 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         self._folder_chains = {}        # 特征 id → 它在哪几层文件夹里 (见 _build_tree)
         self._revealed = None           # 上一次替它展开过文件夹的选中特征
         self._sketch = None             # 正在编辑的草图 (SketchEditor)
+        self._sketch_projection = None
         self._sketch_history, self._sketch_redo = [], []
         self._sketch_seen = None
         self._picking_plane = False     # 点了 "草图" 但还没选基准面
@@ -82,6 +83,7 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         self._start = True              # 开着开始页: 刚打开软件还没选新建 / 打开哪个文档 (带文件启动、拖进文件、AI 接口改模型时收起)
         self._return = ''               # 从哪个装配体过来的 (打开零件 / 回到零件以后, 零件页上 "返回装配体" 回这个文件)
         self._return_to_layout = False
+        self._return_drawing = None
         session.on_progress = self.progressChanged.emit
         session.view = _ViewAdapter(self)
         session.listen(self._on_session)
@@ -109,16 +111,25 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         viewport.menuRequested.connect(self._on_view_menu)
         viewport.planesVisibleChanged.connect(self._planes_toggled)
         viewport.handleDragged.connect(self._on_handle)
+        viewport.limit_drag = self._face_limit_grab
         viewport.joint_axis = lambda index: self.sim.joint_axis(index) if self._kind == 'assembly' else None
         viewport.jointDragged.connect(lambda index, step: self.sim.drag_joint(index, step))
         viewport.jointReleased.connect(self.sim.settleJoint)
         self._apply_view(rebuild=False)
         viewport.set_model(self.session.model)
 
+    def _face_limit_grab(self, index, point):
+        if self._kind == 'assembly' and self._measure is None and self._form is None and not self._picking_plane:
+            return self.sim.face_limit_drag(index, point)
+        return None
+
     def _on_session(self):
         self._check_model_changed()
         self._forget_temporary_bodies()
         revision = (self.session.model_revision, id(self.session.model))
+        if self._sketch_projection is not None and self._sketch_projection['revision'] != self.session.document.revision:
+            self._sketch.set_tool('select')
+            self._sync_sketch()
         if self._plane_pick is not None and (not self._plane_pick_current(self._plane_pick) or self._shown_revision != revision):
             self._stop_plane_reselect()
         if self.viewport is not None and self._shown_revision != revision:

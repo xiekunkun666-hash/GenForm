@@ -25,6 +25,7 @@ ProgressCard 1.0 ProgressCard.qml
 NewDialog 1.0 NewDialog.qml
 StartPage 1.0 StartPage.qml
 DrawingPanel 1.0 DrawingPanel.qml
+DrawingSheets 1.0 DrawingSheets.qml
 TitleBar 1.0 TitleBar.qml
 FeatureRibbon 1.0 FeatureRibbon.qml
 SketchRibbon 1.0 SketchRibbon.qml

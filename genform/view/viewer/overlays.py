@@ -171,7 +171,8 @@ class OverlayMixin:
             ends += [start, end]
             states += [state, state]
         line_points = planes.to_world(ends, editor.plane, editor.offset) if ends else EMPTY3
-        colors = {0: 'draw', 1: 'draw_hover', 2: 'draw_chosen', 3: 'draw_draft', 4: 'draw_defined', 5: 'draw_defined'}
+        colors = {0: 'draw', 1: 'draw_hover', 2: 'draw_chosen', 3: 'draw_draft', 4: 'draw_defined', 5: 'draw_defined',
+                  6: 'draw_projected', 7: 'draw_broken'}
         rows = []
         if points:
             world = planes.to_world([position for position, _ in points], editor.plane, editor.offset)

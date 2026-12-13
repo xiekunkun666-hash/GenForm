@@ -119,7 +119,7 @@ void main(){
     vec2 sa = a.xy / a.w * viewport, sb = b.xy / b.w * viewport;
     vec2 along = sb - sa; float len = length(along);
     vec2 side = len > 1e-6 ? vec2(-along.y, along.x) / len : vec2(1.0, 0.0);
-    float halfWidth = gState[0] > 4.5 ? width * 0.6 : (gState[0] > 0.5 && gState[0] < 3.5 ? widthActive : width);    // 5 = 尺寸线: 细
+    float halfWidth = gState[0] > 4.5 && gState[0] < 5.5 ? width * 0.6 : (gState[0] > 0.5 && gState[0] < 3.5 ? widthActive : width);
     vec2 off = side * halfWidth / viewport;
     // 每发一个顶点前都要重新给输出赋值 (发完就失效)
     float ca = gl_in[0].gl_ClipDistance[0], cb = gl_in[1].gl_ClipDistance[0];
@@ -130,9 +130,11 @@ void main(){
     EndPrimitive();
 }"""
 _LINE_FS = """#version 330 core
-flat in float fState; uniform vec3 base; uniform vec3 hover; uniform vec3 chosen; uniform vec3 draft; uniform vec3 defined; uniform float alpha;
+flat in float fState; uniform vec3 base; uniform vec3 hover; uniform vec3 chosen; uniform vec3 draft; uniform vec3 defined;
+uniform vec3 projected; uniform vec3 broken; uniform float alpha;
 out vec4 Frag;
 void main(){
-    vec3 color = fState > 3.5 ? defined : (fState > 2.5 ? draft : (fState > 1.5 ? chosen : (fState > 0.5 ? hover : base)));
+    vec3 color = fState > 6.5 ? broken : (fState > 5.5 ? projected : (fState > 3.5 ? defined
+        : (fState > 2.5 ? draft : (fState > 1.5 ? chosen : (fState > 0.5 ? hover : base)))));
     Frag = vec4(color, fState > 0.5 ? 1.0 : alpha);
 }"""

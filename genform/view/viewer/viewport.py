@@ -47,8 +47,13 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
         self.click_at = (0.0, 0.0)          # 最近一次单击的位置 (视图里的像素): 弹出的小工具条摆在它旁边
         self.pick_vertices = False          # 顶点也能点 (测量时开)
         self.pick_faces_only = False
+        self.mate_picking = False
+        self._mate_current = None
+        self._mate_current_faces = []
+        self._mate_skip = None
         self._handle = None                 # 拉伸的拖动箭头: (起点, 单位方向, 箭头的头离起点多远); None = 没有
         self._handle_drag = False
+        self.limit_drag = None
         self.joint_axis = None              # 装配体: 零部件序号 → 它跟着动的运动副 (类型, 轴上一点, 方向) 或 None (控制器给)
         self._joint_drag = None             # 正按住车门拖: {'index', 'kind', 'origin', 'axis', 'point' 按下的那一点, 'turned'}
         self._overlay = ([], [], [])        # 测量的标注: 线段 [(起点, 终点)...], 点 [...], 文字 [(内容, 位置)...] (都是三维坐标)

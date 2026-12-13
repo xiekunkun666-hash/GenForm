@@ -4,10 +4,10 @@
 全局变量: .gasm 里的 params = {名字: 数 或 "=表达式"} (按先后定义, 只能用前面的)。改了以后:
   · 各个零件文件里 "全局变量" 特征中同名的变量改成这个值 (写回零件文件; 零件里用 =表达式 引用它的特征跟着变);
   · 零件位置里写成 "=表达式" 的 (比如 Z = "=H_stack+0.5") 重新算。
-配合: .gasm 里的 mates = [{'kind', 'part', 'to', 'axis', 'value'}...], 按顺序一条条摆 (不是联立求解):
+原点配合: .gasm 里的 mates = [{'kind', 'part', 'to', 'axis', 'value'}...], 按顺序一条条摆:
   · coaxial 同轴: part 在另外两个方向上的位置 = to 的 (两个零件原点在同一根平行于 axis 的线上);
   · offset 距离: part 沿 axis 的位置 = to 的 + value (value 可以写 "=表达式")。
-配合摆好的方向会盖掉手填的值 (面板上那一格显示成配合给的数)。
+面配合另存两个零件的局部面引用，由 face_mates.py 和 assembly_mates.py 求解。
 """
 from __future__ import annotations
 
@@ -15,12 +15,10 @@ import json
 
 from PySide6.QtCore import Property, Slot
 
-from ..sketchgeo.base import evaluate
+from .. import assembly_document, assembly_mates as mating, i18n
+from ..assembly_document import AXES, MATE_KINDS
+from ..assembly_mates import FACE_KINDS, LIMIT_KINDS, gap_value
 from .signals import changed
-
-MATE_KINDS = {'coaxial': '同轴', 'offset': '距离'}
-AXES = 'XYZ'
-
 
 def _number_or_formula(text):
     """面板里填的 → 数 或 "=表达式" (字符串); 填不出来 ValueError。"""
@@ -40,18 +38,7 @@ class ParamsMixin:
 
     # ---- 文件 ----
     def _params_from_file(self, data, count):
-        params = data.get('params') if isinstance(data.get('params'), dict) else {}
-        self._params = {str(name): value for name, value in params.items() if str(name).isidentifier()}
-        self._mates = []
-        for mate in data.get('mates') or []:
-            try:
-                row = {'kind': str(mate['kind']), 'part': int(mate['part']), 'to': int(mate['to']),
-                       'axis': str(mate.get('axis', 'Z')).upper(), 'value': mate.get('value', 0.0)}
-            except (KeyError, TypeError, ValueError):
-                continue
-            if row['kind'] in MATE_KINDS and row['axis'] in AXES and 0 <= row['part'] < count and 0 <= row['to'] < count \
-                    and row['part'] != row['to']:
-                self._mates.append(row)
+        self._params, self._mates = assembly_document.configuration(data, count)
 
     def _params_to_file(self, data):
         if self._params:
@@ -60,65 +47,21 @@ class ParamsMixin:
             data['mates'] = [dict(mate) for mate in self._mates]
 
     @staticmethod
-    def _place_from_row(row, field):
-        """.gasm 里一行的 move / turn → (数 [3], 表达式 [3] (没有的是 None))。"""
-        values, formulas = [0.0, 0.0, 0.0], [None, None, None]
-        for axis, value in enumerate(list(row.get(field) or (0, 0, 0))[:3]):
-            if isinstance(value, str) and value.strip().startswith('='):
-                formulas[axis] = value.strip()
-            else:
-                values[axis] = float(value)
-        return values, formulas
-
-    @staticmethod
     def _place_to_row(part, field):
         formulas = (part.get('formula') or {}).get(field) or [None, None, None]
         return [formula if formula else value for value, formula in zip(part[field], formulas)]
 
     # ---- 算 ----
-    def _param_values(self):
+    def _param_values(self, *, report=True):
         """全局变量 → {名字: 数}; 算不出来的跳过, 记在 _param_error。"""
-        known, problems = {}, []
-        for name, text in self._params.items():
-            try:
-                known[name] = evaluate(text.strip()[1:], **known) if isinstance(text, str) and text.strip().startswith('=') \
-                    else float(text)
-            except (ValueError, TypeError) as error:
-                problems.append(f'{name}：{error}')
-        self._param_error = '；'.join(problems)
+        known, problems = assembly_document.param_values(self._params)
+        if report:
+            self._param_error = '；'.join(problems)
         return known
 
     def _apply_layout(self):
         """位置里的表达式重新算, 再按顺序摆配合。返回有没有零件挪了。"""
-        known = self._param_values()
-        problems, moved = [], False
-
-        def value_of(text, where):
-            try:
-                return evaluate(text.strip()[1:], **known) if isinstance(text, str) else float(text)
-            except (ValueError, TypeError) as error:
-                problems.append(f'{where}：{error}')
-                return None
-
-        for part in self._parts:
-            for field, formulas in (part.get('formula') or {}).items():
-                for axis, formula in enumerate(formulas or ()):
-                    if formula:
-                        value = value_of(formula, f'{part["name"]} 的{"位置" if field == "move" else "转角"} {AXES[axis]}')
-                        if value is not None and abs(part[field][axis] - value) > 1e-9:
-                            part[field][axis], moved = value, True
-        for mate in self._mates:
-            if not (0 <= mate['part'] < len(self._parts) and 0 <= mate['to'] < len(self._parts)):
-                continue
-            part, base, axis = self._parts[mate['part']], self._parts[mate['to']], AXES.index(mate['axis'])
-            if mate['kind'] == 'coaxial':
-                targets = {other: base['move'][other] for other in range(3) if other != axis}
-            else:
-                gap = value_of(mate['value'], f'配合 {part["name"]} → {base["name"]}')
-                targets = {axis: base['move'][axis] + gap} if gap is not None else {}
-            for other, value in targets.items():
-                if abs(part['move'][other] - value) > 1e-9:
-                    part['move'][other], moved = float(value), True
+        moved, problems = assembly_document.place(self._parts, self._mates, self._param_values())
         if problems:
             self._param_error = '；'.join(filter(None, [self._param_error] + problems))
         return moved
@@ -167,7 +110,7 @@ class ParamsMixin:
         """这个零件哪几个平移方向是配合定的 (面板上那格不让改)。"""
         fixed = set()
         for mate in self._mates:
-            if mate['part'] == index:
+            if mate['part'] == index and mate['kind'] in MATE_KINDS:
                 axis = AXES.index(mate['axis'])
                 fixed |= {other for other in range(3) if other != axis} if mate['kind'] == 'coaxial' else {axis}
         return fixed
@@ -176,8 +119,8 @@ class ParamsMixin:
     @Property('QVariantList', notify=changed)
     def params(self):
         """[{'name', 'text' 填的, 'value' 算出来的}...]"""
-        known = self._param_values()
-        return [{'name': name, 'text': text if isinstance(text, str) else f'{text:g}',
+        known = self._param_values(report=False)
+        return [{'name': name, 'text': text if isinstance(text, str) else str(text),
                  'value': f'{known[name]:g}' if name in known else '?'} for name, text in self._params.items()]
 
     @Property(str, notify=changed)
@@ -188,11 +131,21 @@ class ParamsMixin:
     def mates(self):
         """[{'index', 'kind', 'title', 'part', 'to', 'partName', 'toName', 'axis', 'value'}...]"""
         names = [part['name'] for part in self._parts]
-        return [{'index': number, 'kind': mate['kind'], 'title': MATE_KINDS[mate['kind']], 'part': mate['part'], 'to': mate['to'],
-                 'partName': names[mate['part']] if mate['part'] < len(names) else '?',
-                 'toName': names[mate['to']] if mate['to'] < len(names) else '?', 'axis': mate['axis'],
-                 'value': mate['value'] if isinstance(mate['value'], str) else f'{float(mate["value"]):g}'}
-                for number, mate in enumerate(self._mates)]
+        titles = dict(MATE_KINDS, **FACE_KINDS)
+        tables, known = self._face_tables(), self._param_values(report=False)
+        rows = []
+        for number, mate in enumerate(self._mates):
+            kind = mate['kind']
+            limited = kind in LIMIT_KINDS
+            rows.append({'index': number, 'kind': kind, 'title': i18n.tr(titles[kind]), 'part': mate['part'], 'to': mate['to'],
+                         'partName': names[mate['part']] if mate['part'] < len(names) else '?',
+                         'toName': names[mate['to']] if mate['to'] < len(names) else '?', 'axis': mate.get('axis', ''),
+                         'onFace': kind in FACE_KINDS, 'error': i18n.tr(self._mate_errors.get(number, '')),
+                         'value': f'{mate["value"]:g}' if isinstance(mate['value'], (int, float)) else str(mate['value']),
+                         'unit': mating.mate_unit(kind), 'limited': limited,
+                         'range': self._limit_details(number, mate, tables, known) if limited else {},
+                         'driveError': i18n.tr(self._limit_feedback[1]) if self._limit_feedback[0] == number else ''})
+        return rows
 
     @Slot(str, str)
     def setParam(self, name, text):
@@ -218,7 +171,7 @@ class ParamsMixin:
     @Slot(int, int, str, str)
     def addMate(self, part, to, kind, axis):
         """part 配合到 to 上。距离的初始值 = 现在两个件沿这根轴差多少 (加上以后先不动)。"""
-        if kind not in MATE_KINDS or axis not in AXES or part == to or not (0 <= part < len(self._parts)) \
+        if kind not in MATE_KINDS or axis not in tuple(AXES) or part == to or not (0 <= part < len(self._parts)) \
                 or not (0 <= to < len(self._parts)):
             return
         index = AXES.index(axis)
@@ -232,12 +185,17 @@ class ParamsMixin:
         if not 0 <= number < len(self._mates):
             return
         mate = self._mates[number]
+        if mate['kind'] in FACE_KINDS:
+            if field == 'delete':
+                del self._mates[number]
+                self._parts_changed(meshes=False)
+            return
         try:
             if field == 'delete':
                 del self._mates[number]
             elif field == 'value':
                 mate['value'] = _number_or_formula(text)
-            elif field == 'axis' and text.upper() in AXES:
+            elif field == 'axis' and text.upper() in tuple(AXES):
                 mate['axis'] = text.upper()
             elif field == 'kind' and text in MATE_KINDS:
                 mate['kind'] = text

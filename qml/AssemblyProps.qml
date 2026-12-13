@@ -14,12 +14,17 @@ Flickable {
     readonly property int jointIndex: sim.pickedJoint >= 0 ? sim.pickedJoint : (part && part.joint >= 0 ? part.joint : -1)
     readonly property var joint: jointIndex >= 0 && jointIndex < sim.joints.length ? sim.joints[jointIndex] : null
     readonly property var state: sim.state
+    readonly property var mate: sim.faceMate
+    readonly property bool mating: mate.active
+    readonly property var savedMates: sim.mates.filter((row) => row.onFace)
+    onMatingChanged: if (mating) contentY = 0
 
     component Num: TextField {
         id: num
         property string value: ""
         property string unit: ""
         signal commit(string text)
+        signal cancelled()
         width: 82; height: 26
         text: value
         selectByMouse: true
@@ -31,7 +36,7 @@ Flickable {
         background: Rectangle { radius: 5; color: Theme.cBgInput; border.width: 1; border.color: num.activeFocus ? Theme.cAccent : Theme.cDivider }
         onActiveFocusChanged: if (activeFocus) selectAll()
         onEditingFinished: if (text !== value) commit(text)
-        Keys.onEscapePressed: { text = value; focus = false }
+        Keys.onEscapePressed: { text = Qt.binding(() => value); focus = false; cancelled() }
         Text { id: unitText; anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter; text: num.unit; color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: Theme.smallSize }
     }
     component Btn: Rectangle {
@@ -40,8 +45,10 @@ Flickable {
         property string text: ""
         property bool primary: false
         property bool danger: false
+        readonly property bool hovered: area.containsMouse
         signal clicked()
         height: 30; radius: 6
+        opacity: enabled ? 1 : 0.5
         color: primary ? (area.containsMouse ? Theme.cAccent : Theme.cAccentStrong) : (area.containsMouse ? Theme.cBgHover : Theme.cBgInput)
         border.width: primary ? 0 : 1; border.color: Theme.cDivider
         Row {
@@ -66,10 +73,202 @@ Flickable {
         x: 2; width: page.width - 10
         spacing: 8
 
+        Column {
+            objectName: "faceMatePanel"
+            visible: page.mating
+            width: parent.width; spacing: 8
+            Text {
+                text: page.mate.editing ? qsTr("编辑配合") : qsTr("配合")
+                color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize + 1; font.bold: true
+            }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap
+                text: page.mate.picks.length === 0 ? qsTr("点第一个面。两个平面可贴合、设角度或限位，两个圆柱面可同轴。")
+                      : page.mate.picks.length === 1 ? qsTr("在另一个零件上点同类型的面。")
+                      : page.mate.canApply ? qsTr("视图已预览。回车确认，Esc 取消。") : qsTr("改配合设置，或重选两个面。")
+                color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.smallSize
+            }
+            Repeater {
+                model: page.mate.picks
+                delegate: Row {
+                    required property var modelData
+                    required property int index
+                    width: column.width; height: caption.implicitHeight; spacing: 6
+                    Rectangle {
+                        width: 10; height: 10; radius: 3; anchors.verticalCenter: parent.verticalCenter
+                        color: index === 0 ? "#3694FF" : "#2EBD6E"
+                    }
+                    Text {
+                        id: caption
+                        width: parent.width - 16; wrapMode: Text.Wrap
+                        text: (page.mate.picks.length === 1 ? qsTr("第一个面") : (index === 0 ? qsTr("移动件") : qsTr("基准件")))
+                              + "：" + modelData.label + " · " + modelData.type
+                        color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                    }
+                }
+            }
+            ComboBox {
+                objectName: "faceMateKind"
+                width: parent.width; height: 30
+                visible: page.mate.picks.length > 0 && page.mate.types.length > 0
+                enabled: page.mate.types.length > 1
+                model: page.mate.types; textRole: "title"; valueRole: "id"
+                currentIndex: indexOfValue(page.mate.kind)
+                Accessible.name: qsTr("配合类型")
+                onActivated: sim.setFaceMate("kind", currentValue)
+            }
+            Row {
+                width: parent.width; spacing: 6
+                visible: page.mate.unit !== "" && page.mate.picks.length === 2
+                Text {
+                    width: parent.width - (offsetField.visible ? offsetField.width + 6 : 0) - flipButton.width - 6; elide: Text.ElideRight
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.mate.limited ? qsTr("范围") : (page.mate.unit === "°" ? qsTr("角度") : qsTr("距离")); color: Theme.cTextSec
+                    font.family: Theme.font; font.pixelSize: Theme.smallSize
+                }
+                Num {
+                    id: offsetField
+                    objectName: "faceMateOffset"
+                    visible: !page.mate.limited
+                    height: 30; width: 92; unit: page.mate.unit
+                    value: page.mate.value
+                    Accessible.name: unit === "°" ? qsTr("角度") : qsTr("距离")
+                    onTextEdited: sim.setFaceMate("value", text)
+                    onAccepted: sim.acceptFaceMate()
+                    onCancelled: sim.cancelFaceMate()
+                    Tip { shown: parent.hovered; text: parent.unit === "°" ? qsTr("沿两面法线测角，范围 0° 到 180°。也可以输入 =表达式。") : qsTr("0 为贴合；正值沿基准面法向偏移。也可以输入 =表达式。") }
+                }
+                Btn {
+                    id: flipButton
+                    objectName: "faceMateFlip"
+                    width: 86; text: qsTr("反向"); icon: "flip"; primary: page.mate.flip
+                    onClicked: sim.setFaceMate("flip", page.mate.flip ? "false" : "true")
+                }
+            }
+            Repeater {
+                model: [{ id: "min", title: qsTr("最小值") }, { id: "max", title: qsTr("最大值") }]
+                delegate: Item {
+                    required property var modelData
+                    width: column.width; height: 28
+                    visible: page.mate.limited && page.mate.picks.length === 2
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.title
+                        color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                    }
+                    Num {
+                        objectName: "faceMateBound_" + parent.modelData.id
+                        anchors.right: parent.right; width: 130; unit: page.mate.unit
+                        value: page.mate[parent.modelData.id]
+                        Accessible.name: parent.modelData.title
+                        onTextEdited: sim.setFaceMate(parent.modelData.id, text)
+                        onAccepted: sim.acceptFaceMate()
+                        onCancelled: sim.cancelFaceMate()
+                    }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap; visible: page.mate.limited && page.mate.picks.length === 2
+                text: page.mate.unit === "°" ? qsTr("沿两面法线测角，范围 0° 到 180°。也可以输入 =表达式。")
+                      : qsTr("距离沿基准面法线测量，可填负数或 =表达式。")
+                color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: Theme.smallSize
+            }
+            Text {
+                visible: page.mate.error !== ""; text: page.mate.error; width: parent.width; wrapMode: Text.Wrap
+                color: Theme.cError; font.family: Theme.font; font.pixelSize: Theme.smallSize
+            }
+            Row {
+                width: parent.width; spacing: 6; visible: page.mate.picks.length > 0
+                Btn { width: (parent.width - 6) / 2; text: qsTr("重选面"); icon: "select"; onClicked: sim.resetFaceMatePicks() }
+                Btn { width: (parent.width - 6) / 2; text: qsTr("交换零件"); icon: "move"; visible: page.mate.picks.length === 2; enabled: page.mate.canSwap; onClicked: sim.swapFaceMate() }
+                Btn {
+                    objectName: "faceMateThrough"
+                    width: (parent.width - 6) / 2; text: qsTr("穿过所选件"); icon: "select_other"
+                    visible: page.mate.canThrough; primary: page.mate.through; onClicked: sim.toggleMateThrough()
+                    Tip { shown: parent.hovered; text: qsTr("临时把第一个零件变透明，点它挡住的另一个零件。") }
+                }
+            }
+            Row {
+                width: parent.width; spacing: 6
+                Btn { objectName: "faceMateCancel"; width: (parent.width - 6) / 2; text: qsTr("取消"); icon: "cancel"; onClicked: sim.cancelFaceMate() }
+                Btn { objectName: "faceMateAccept"; width: (parent.width - 6) / 2; text: qsTr("确定"); icon: "check"; primary: true; enabled: page.mate.canApply; onClicked: sim.acceptFaceMate() }
+            }
+        }
+        Column {
+            visible: !page.mating && page.savedMates.length > 0
+            width: parent.width; spacing: 6
+            Text { text: qsTr("面配合"); color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize; font.bold: true }
+            Repeater {
+                model: page.savedMates.length
+                delegate: Column {
+                    id: savedMate
+                    required property int index
+                    readonly property var row: page.savedMates[index] || ({ range: {} })
+                    readonly property bool hasRange: row.limited === true && row.range.value !== undefined
+                    width: column.width; spacing: 3
+                    Row {
+                        width: parent.width; spacing: 4
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter; width: parent.width - 64; elide: Text.ElideRight
+                            text: (savedMate.row.title || "") + (savedMate.row.unit && !savedMate.row.limited ? " · " + savedMate.row.value + " " + savedMate.row.unit : "")
+                            color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                        }
+                        Btn {
+                            objectName: "faceMateEdit_" + savedMate.row.index
+                            width: 26; height: 25; icon: "gear"
+                            onClicked: sim.editFaceMate(savedMate.row.index)
+                            Tip { shown: parent.hovered; text: qsTr("编辑配合") }
+                        }
+                        Btn { width: 26; height: 25; icon: "trash"; danger: true; onClicked: sim.setMateField(savedMate.row.index, "delete", "") }
+                    }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight; text: (savedMate.row.partName || "") + " → " + (savedMate.row.toName || "")
+                        color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                    }
+                    Item {
+                        width: parent.width; height: 28; visible: savedMate.hasRange
+                        ValueSlider {
+                            objectName: "faceLimitSlider_" + savedMate.row.index
+                            anchors.left: parent.left; anchors.right: currentValue.left; anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter; height: implicitHeight
+                            from: savedMate.hasRange ? savedMate.row.range.min : 0
+                            to: savedMate.hasRange ? savedMate.row.range.max : 1
+                            value: savedMate.hasRange ? savedMate.row.range.value : 0
+                            enabled: to > from
+                            onMoved: (value) => sim.driveFaceLimit(savedMate.row.index, value)
+                        }
+                        Num {
+                            id: currentValue
+                            objectName: "faceLimitValue_" + savedMate.row.index
+                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                            unit: savedMate.row.unit || ""
+                            value: savedMate.hasRange ? String(Number(savedMate.row.range.value.toFixed(4))) : ""
+                            readOnly: !savedMate.hasRange || savedMate.row.range.min === savedMate.row.range.max
+                            Accessible.name: qsTr("当前位置")
+                            onCommit: (text) => {
+                                if (text.trim() !== "" && Number.isFinite(Number(text)))
+                                    sim.driveFaceLimit(savedMate.row.index, Number(text))
+                                currentValue.text = Qt.binding(() => currentValue.value)
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width; visible: savedMate.hasRange
+                        text: savedMate.hasRange ? qsTr("范围") + "：" + savedMate.row.range.min + " – " + savedMate.row.range.max + " " + savedMate.row.unit : ""
+                        color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                    }
+                    Text {
+                        visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: savedMate.row.error || savedMate.row.driveError || ""
+                        color: Theme.cError; font.family: Theme.font; font.pixelSize: Theme.smallSize
+                    }
+                }
+            }
+            Rectangle { width: parent.width; height: 1; color: Theme.cDivider }
+        }
+
         // ---- 运动副: 名字、类型、轴、装在哪、跟着动的件、范围 / 转速、滑块 ----
         MenuList { id: jointMenu; property string field: ""; itemWidth: 220; onPicked: (id) => sim.setJointField(page.jointIndex, field, id) }
         Column {
-            visible: page.joint !== null
+            visible: !page.mating && page.joint !== null
             width: parent.width; spacing: 6
             readonly property string kindNow: page.joint ? (page.joint.spin ? "spin" : page.joint.kind) : ""
             Row {
@@ -208,6 +407,7 @@ Flickable {
             Item {
                 visible: parent.kindNow !== "spin"
                 width: parent.width; height: 26
+                enabled: page.joint !== null && !page.joint.blocked
                 ValueSlider {
                     anchors.left: parent.left; anchors.right: valueText.left; anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -226,11 +426,17 @@ Flickable {
             Row {
                 visible: parent.kindNow !== "spin"
                 width: parent.width; spacing: 6
+                enabled: page.joint !== null && !page.joint.blocked
                 Btn { width: (parent.width - 12) / 3; icon: "down"; text: qsTr("关上"); onClicked: sim.jointAction(page.jointIndex, "close") }
                 Btn { width: (parent.width - 12) / 3; icon: "hinge"; text: qsTr("一半"); onClicked: sim.jointAction(page.jointIndex, "half") }
                 Btn { width: (parent.width - 12) / 3; primary: true; icon: "up"; text: qsTr("打开"); onClicked: sim.jointAction(page.jointIndex, "open") }
             }
-            Text { visible: parent.kindNow !== "spin"; width: parent.width; wrapMode: Text.Wrap; text: qsTr("也可以在视图里按住它直接拖；松手以后实时检查按新的位置查干涉")
+            Text {
+                width: parent.width; wrapMode: Text.Wrap; visible: page.joint !== null && page.joint.blocked
+                text: qsTr("这组配合和运动副不能同时带动零件，请先移除运动副或角度、限位配合")
+                color: Theme.cError; font.family: Theme.font; font.pixelSize: Theme.smallSize
+            }
+            Text { visible: parent.kindNow !== "spin" && page.joint !== null && !page.joint.blocked; width: parent.width; wrapMode: Text.Wrap; text: qsTr("也可以在视图里按住它直接拖；松手以后实时检查按新的位置查干涉")
                    color: Theme.cTextMuted; font.family: Theme.font; font.pixelSize: 11 }
             Btn { width: parent.width; icon: "trash"; danger: true; text: qsTr("删除这个运动副"); onClicked: sim.deleteJoint(page.jointIndex) }
             Rectangle { width: parent.width; height: 1; color: Theme.cDivider; visible: page.part !== null }
@@ -238,7 +444,7 @@ Flickable {
 
         // ---- 选中的零部件 ----
         Column {
-            visible: page.part !== null
+            visible: !page.mating && page.part !== null
             width: parent.width; spacing: 6
             Row {
                 spacing: 8
@@ -309,7 +515,7 @@ Flickable {
             // ---- 配合: 这个零件摆在谁上面 (同轴 / 沿某根轴差多少) ----
             MenuList { id: mateMenu; property string kind: ""; itemWidth: 220; onPicked: (id) => sim.addMate(sim.picked, parseInt(id), kind, "Z") }
             Repeater {
-                model: sim.mates.filter((row) => row.part === sim.picked)
+                model: sim.mates.filter((row) => !row.onFace && row.part === sim.picked)
                 delegate: Item {
                     id: mateRow
                     required property var modelData
@@ -371,7 +577,7 @@ Flickable {
 
         // ---- 没选零部件: 装配体概况 + 检查结果 ----
         Column {
-            visible: page.part === null && page.joint === null
+            visible: !page.mating && page.part === null && page.joint === null
             width: parent.width; spacing: 6
             Text { text: sim.assemblyName; color: Theme.cText; font.family: Theme.font; font.pixelSize: Theme.textSize + 1; font.bold: true }
             Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("%1 个零部件。在设计树或视图里点一个零部件看它的属性、改位置").arg(page.parts.length); color: Theme.cTextSec; font.family: Theme.font; font.pixelSize: Theme.smallSize }

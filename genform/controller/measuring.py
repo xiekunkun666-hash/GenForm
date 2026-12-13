@@ -29,6 +29,7 @@ class MeasureMixin:
             if not self.sim._parts:
                 self.notice.emit('装配体里还没有零件可以测量')
                 return
+            self.sim.cancelFaceMate()
             self._drop_context()
             self.sim.selectPart(-1)
             self._measure = {'items': [], 'result': None, 'error': '', 'parts': True}

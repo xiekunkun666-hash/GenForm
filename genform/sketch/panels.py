@@ -6,7 +6,9 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
+from ..sketchgeo.projection import detached_copy, geometry_linked, geometry_locked
 from .common import _degrees, DIMENSIONS
+from .dimension import dimension_caption
 
 
 class PanelMixin:
@@ -52,9 +54,7 @@ class PanelMixin:
             return
         if operation['kind'] in ('pattern', 'cpattern'):
             self.operation = operation
-            copies = self._preview_shapes()
-            for shape in copies:
-                shape.pop('entity_id', None)
+            copies = [detached_copy(shape) for shape in self._preview_shapes()]
             self.operation = None
             self.shapes += copies
         elif operation['kind'] == 'relation':
@@ -62,7 +62,7 @@ class PanelMixin:
         elif operation['kind'] == 'dimension':
             if operation['b'] is not None:
                 self.operation = operation
-                self._place_dimension(float(operation['distance']))
+                self._place_dimension(float(operation['distance']) if operation.get('value_entered') else None)
             else:
                 self.selection = []
         elif operation['kind'] == 'repair':
@@ -110,15 +110,17 @@ class PanelMixin:
                                 'value': '添加后会保持这个关系。固定的图形优先作为参照。'}]}
         if operation and operation['kind'] == 'dimension':
             if operation['b'] is not None:
-                label = {'h': '水平距离', 'v': '竖直距离'}.get(operation.get('mode'), '距离')
-                tip = '移动鼠标拉出标注，点一下放下；也可以输入数值后点“确定”。'
+                label, unit = dimension_caption(operation)
+                tip = '移动鼠标选要标的夹角，再点一下放下。也可以直接输入角度。' if unit == '°' \
+                    else '移动鼠标拉出标注，点一下放下；也可以输入数值后点“确定”。'
                 return {'title': '智能尺寸', 'accept': '确定', 'cancel': '取消',
-                        'fields': [{'key': 'distance', 'label': label, 'type': 'number', 'value': float(operation['distance']), 'unit': 'mm'},
+                        'fields': [{'key': 'distance', 'label': label, 'type': 'number', 'value': float(operation['distance']), 'unit': unit},
                                    {'key': 'hint', 'label': '', 'type': 'info', 'value': tip}]}
             if operation['a'] < len(self.shapes) and self.selected == operation['a']:
                 wanted = DIMENSIONS.get(self.shapes[operation['a']]['type'], ())
                 rows = [field for field in self.fields() if field['key'] in wanted]
-                tip = '移动鼠标拉出尺寸，点空白处放下；点另一处 = 标它们之间的距离。' if operation.get('single') \
+                tip = '点空白处放下尺寸，或再点一条线标夹角。' if operation.get('single') == 'len' \
+                    else '移动鼠标拉出尺寸，点空白处放下；点另一处 = 标它们之间的距离。' if operation.get('single') \
                     else '改数字后图形立刻跟着变。再点另一处 = 标它们之间的距离。' if rows \
                     else '再点另一处（点或线）可以标它们之间的距离。'
                 return {'title': '智能尺寸', 'accept': '好', 'cancel': '',
@@ -159,9 +161,13 @@ class PanelMixin:
             return rows + [{'key': 'hint', 'label': '', 'type': 'info', 'value': text}]
         shape = self.shapes[self.selected]
         kind = shape['type']
+        rows.extend(self.offset_params())
 
         def number(key, label, value, unit='mm'):
-            return {'key': key, 'label': label, 'type': 'number', 'value': float(value), 'unit': unit}
+            field = {'key': key, 'label': label, 'type': 'number', 'value': float(value), 'unit': unit}
+            if geometry_locked(shape):
+                field['readonly'] = True
+            return field
 
         centre = [number('cx', '中心 X', shape.get('cx', 0.0)), number('cy', '中心 Y', shape.get('cy', 0.0))]
         if kind == 'rect':
@@ -213,7 +219,7 @@ class PanelMixin:
                 rows += [number('angle', '转角', shape.get('angle', 0.0), '°'),
                          number('x', '位置 X', shape['x']), number('y', '位置 Y', shape['y'])]
         else:
-            if kind == 'spline':
+            if kind == 'spline' and not geometry_locked(shape):
                 rows.append({'key': 'closed', 'label': '封闭', 'type': 'bool', 'value': bool(shape.get('closed'))})
             for index, (x, y) in enumerate(shape['points']):
                 rows += [number(f'p{index}x', f'点 {index + 1} X', x), number(f'p{index}y', f'点 {index + 1} Y', y)]
@@ -222,6 +228,9 @@ class PanelMixin:
         return rows
 
     def set_field(self, key, value):
+        if key == 'offset_distance':
+            self.change_offset(value)
+            return
         if key == 'dim_value' and self.relation and self.relation.startswith('dim:'):     # 尺寸页上改了数
             try:
                 wanted = float(value)
@@ -230,7 +239,7 @@ class PanelMixin:
             self.set_dimension(int(self.relation[4:]), wanted)
             return
         index = self.selected
-        if index is None or not (self.dims or self.constraints):
+        if index is None or key == 'offset' or not (self.dims or self.constraints or any('derived' in shape for shape in self.shapes)):
             self._set_field(key, value)
             return
         original = self.shapes
@@ -262,8 +271,13 @@ class PanelMixin:
                     operation[key] = int(round(value))
             elif math.isfinite(value):
                 operation[key] = value
+                if key == 'distance' and operation['kind'] == 'dimension':
+                    operation['value_entered'] = True
             return
         shape = self.shapes[self.selected] if self.selected is not None else None
+        if shape is not None and geometry_linked(shape) and key not in ('offset', 'construction'):
+            self.message = self._locked_hint(shape)
+            return
         if shape is not None and shape.get('fixed') and key != 'offset':
             self.message = '这个图形固定着：先取消“固定”再改'
             return

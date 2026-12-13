@@ -1,6 +1,9 @@
 """显示数据: 实体 → 三角网格、边线、草图线, 属性、查询、轮廓, 导出。"""
 from __future__ import annotations
 
+import hashlib
+import json
+
 import numpy as np
 from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.BRepGProp import BRepGProp
@@ -18,7 +21,7 @@ from ...features import BODY_PATTERNS
 from ..occ_compat import _as_edge, _as_face
 from .base import ANGULAR_DEFLECTION, CURVE_SEGMENTS, FeatureError, LINEAR_DEFLECTION, display_deflection
 from .bodies import body_table
-from .faces import _cap_faces, _face_signature, _surface_name, _unique_sides
+from .faces import _face_signature, _surface_name, linked_face_supports
 from .solids import bounds, edge_table, _indexed, _is_empty
 from . import rebuild as rebuild_steps
 from .rebuild import _rebuild, rebuild
@@ -91,7 +94,13 @@ def _face_mesh(face):
         sign = -1.0 if reverse else 1.0
         info['normal'] = (direction.X() * sign, direction.Y() * sign, direction.Z() * sign)
     elif surface.GetType() == GeomAbs_Cylinder:
-        info['radius'] = float(surface.Cylinder().Radius())
+        cylinder = surface.Cylinder()
+        axis, point = cylinder.Axis().Direction(), cylinder.Location()
+        direction = np.array(axis.Coord())
+        direction *= 1 if direction[np.argmax(np.abs(direction))] >= 0 else -1
+        foot = np.asarray(point.Coord(), dtype=float)
+        foot -= (foot @ direction) * direction
+        info.update(radius=float(cylinder.Radius()), axis=tuple(direction), axis_point=tuple(foot))
     info['signature'] = _face_signature(face)
     info['box'] = bounds(face)
     if triangulation is None:
@@ -192,11 +201,39 @@ def _drop_stale_meshes(body):
     BRepTools.Clean_s(body)
 
 
+def mate_face_table(faces, supports):
+    """用拉伸历史引用面；其他面只认唯一的精确几何指纹。"""
+    table = {}
+    for face in faces:
+        kind, index = face['type'], face['id']
+        if kind == 'plane':
+            point, axis = face['center'], face['normal']
+        elif kind == 'cylinder':
+            point, axis = face['axis_point'], face['axis']
+        else:
+            continue
+        support = supports.get(index)
+        if support is not None:
+            ref = {'support': support['ref']}
+        else:
+            numbers = (*point, *axis, *face['center'], *face['box'][0], *face['box'][1], face['area'], face.get('radius', 0.0))
+            key = [kind, face.get('feature'), face.get('origin'), [round(float(value), 6) + 0.0 for value in numbers]]
+            ref = {'geometry': hashlib.sha256(json.dumps(key).encode()).hexdigest()}
+        table[index] = {'kind': kind, 'point': list(point), 'axis': list(axis), 'ref': ref}
+    return table
+
+
 def build_model(features, upto=None):
     """特征列表 → 界面和接口要的全部数据 (纯 Python / numpy, 可以跨进程传)。"""
-    body, ctx, status = _rebuild(features, upto)
-    model = {'status': status, 'sketches': sketch_lines(ctx), 'info': ctx.info, 'has_body': not _is_empty(body)}
-    model['sketch_planes'] = {identifier: planes.frame_data(sketch.frame) for identifier, sketch in ctx.sketches.items()}
+    return _model_data(*_rebuild(features, upto))
+
+
+def _model_data(body, ctx, status):
+    model = {'status': status, 'sketches': sketch_lines(ctx), 'info': ctx.info, 'has_body': not _is_empty(body),
+             'linked_sketch_shapes': ctx.linked_sketch_shapes, 'broken_projections': ctx.broken_projections}
+    frames = dict(ctx.linked_planes)
+    frames.update((identifier, sketch.frame) for identifier, sketch in ctx.sketches.items())
+    model['sketch_planes'] = {identifier: planes.frame_data(frame) for identifier, frame in frames.items()}
     if model['has_body']:
         labels = ctx.owners, ctx.origins, ctx.body_refs
         if _SHOWN and _SHOWN[0] is body and _SHOWN[2] == labels:
@@ -206,17 +243,15 @@ def build_model(features, upto=None):
             _drop_stale_meshes(body)
         verts, normals, tris, tri_face, faces = tessellate(body, ctx.owners, ctx.origins)
         props = properties(body, faces)
-        for (source, role), indices in _cap_faces(body, ctx.owners, ctx.extrusion_caps).items():
-            if len(indices) == 1:
-                faces[indices[0]]['sketch_support'] = {'ref': {'feature': source, 'cap': role},
-                                                       'plane': planes.frame_data(ctx.extrusion_caps[source][role])}
+        supports = linked_face_supports(body, ctx)
+        for index, support in supports.items():
+            faces[index]['sketch_support'] = support
+        mate_faces = mate_face_table(faces, supports)
         for face in faces:                      # 只在内核里用的两项, 不往外送
             del face['signature'], face['box']
-        for (source, edge), (frame, index) in _unique_sides(ctx.extrusion_sides).items():
-            faces[index]['sketch_support'] = {'ref': {'feature': source, 'edge': edge}, 'plane': planes.frame_data(frame)}
         segments, segment_edge, edges = edge_lines(body)
         from .. import measure
-        shown = dict(verts=verts, normals=normals, tris=tris, tri_face=tri_face, faces=faces,
+        shown = dict(verts=verts, normals=normals, tris=tris, tri_face=tri_face, faces=faces, mate_faces=mate_faces,
                      bodies=body_table(body, ctx.body_refs, props),
                      segments=segments, segment_edge=segment_edge, edges=edges, props=props, vertices=measure.vertices(body))
         _SHOWN[:] = [body, shown, labels]
@@ -239,6 +274,52 @@ def preview(features, upto, *, validate_only=False):
     return {'verts': verts, 'normals': normals, 'tris': tris, 'low': list(low), 'high': list(high), 'errors': errors}
 
 
+def _input_limit(features, upto, identifier, kinds, name):
+    index = next((index for index, feature in enumerate(features)
+                  if feature['id'] == identifier and feature['type'] in kinds), None)
+    if index is None:
+        raise FeatureError(f'找不到要编辑的{name}')
+    if upto is not None and index >= upto:
+        raise FeatureError(f'这个{name}在回退线之后。请先把回退线移到它后面')
+    return index
+
+
+def _check_input(features, limit, status):
+    for feature in features[:limit]:
+        state = status.get(feature['id'], '')
+        if state.startswith('error: '):
+            raise FeatureError(f'{feature["name"]}：{state[7:]}')
+
+
+def _sketch_projection(features, upto, data):
+    from ...sketchgeo.fitting import fit_lines
+    from ...sketchgeo.projection import geometry_key
+    from . import projections
+    identifier, mode = data.get('id'), data.get('mode')
+    if mode not in ('link', 'copy', 'reselect', 'section', 'silhouette'):
+        raise FeatureError('不认识的草图投影方式')
+    limit = _input_limit(features, upto, identifier, ('sketch',), '草图') if identifier else upto
+    body, ctx, status = _rebuild(features, limit)
+    _check_input(features, limit, status)
+    if _is_empty(body):
+        raise FeatureError('这个草图之前没有实体边可选')
+    frame = planes.frame(data['plane'])
+    if mode in ('section', 'silhouette'):
+        found = fit_lines(_outline_body(body, mode, frame[:3]))
+        if mode == 'silhouette':
+            seen = {geometry_key(shape) for shape in found}
+            for shape in projections.candidates(body, ctx, frame, linked=False):
+                key = geometry_key(shape)
+                if key not in seen:
+                    found.append({name: value for name, value in shape.items() if name != 'source_edge'})
+                    seen.add(key)
+    else:
+        found = projections.candidates(body, ctx, frame, linked=mode != 'copy')
+    model = _model_data(body, ctx, status) if identifier and found else None
+    loops = projections.face_loops(body, frame) if mode in ('link', 'copy') and found else {}
+    return {'references': found, 'model': model, 'face_loops': loops}
+
+
 def query(features, upto, mode, data):
     """不改文档的计算 (测量等): 和 outline 走同一条通道, mode 说要算什么。"""
     if mode == 'measure':
@@ -248,21 +329,14 @@ def query(features, upto, mode, data):
         return preview(features, upto)
     if mode == 'validate_preview':
         return preview(features, upto, validate_only=True)
+    if mode == 'sketch_projection':
+        return _sketch_projection(features, upto, data)
     if mode in ('sketch_plane_faces', 'extrusion_input', 'combine_input', 'pattern_input'):
-        identifier = data.get('id')
         kinds, name = {'sketch_plane_faces': (('sketch',), '草图'), 'extrusion_input': (('extrude',), '拉伸'),
                        'combine_input': (('combine_bodies',), '组合实体'), 'pattern_input': (BODY_PATTERNS, '阵列或镜像')}[mode]
-        index = next((index for index, feature in enumerate(features)
-                      if feature['id'] == identifier and feature['type'] in kinds), None)
-        if index is None:
-            raise FeatureError(f'找不到要编辑的{name}')
-        if upto is not None and index >= upto:
-            raise FeatureError(f'这个{name}在回退线之后。请先把回退线移到它后面')
+        index = _input_limit(features, upto, data.get('id'), kinds, name)
         model = build_model(features, index)
-        for feature in features[:index]:
-            status = model['status'].get(feature['id'], '')
-            if status.startswith('error: '):
-                raise FeatureError(f'{feature["name"]}：{status[7:]}')
+        _check_input(features, index, model['status'])
         return model
     if mode in ('static', 'drag'):
         from .. import simulate
@@ -291,10 +365,14 @@ def query(features, upto, mode, data):
 def outline(features, upto, mode, frame):
     if mode not in ('silhouette', 'section'):
         return query(features, upto, mode, frame)
+    body, _, _ = rebuild(features, upto)
+    return _outline_body(body, mode, frame)
+
+
+def _outline_body(body, mode, frame):
     """草图平面上看到的实体的线 → 草图平面里的折线 [[(x, y)...]...]。frame = (原点, X 方向, Y 方向)。
     mode: 'silhouette' 顺着草图法向看过去, 曲面 "转过去" 的那条轮廓线 (圆柱的两条侧边、球的外圈 — 它们不是实体的边);
           'section'    草图平面把实体切开的那一圈交线。"""
-    body, _, _ = rebuild(features, upto)
     if _is_empty(body):
         raise FeatureError('还没有实体')
     origin, x_dir, y_dir = (np.asarray(vector, dtype=float) for vector in frame)

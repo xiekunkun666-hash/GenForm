@@ -42,6 +42,7 @@ class ViewBarMixin:
         view = self._view
         choosing = self._plane_pick is not None and self._plane_pick['model'] is not None
         choosing = choosing or (self._feature_input is not None and self._feature_input['model'] is not None)
+        choosing = choosing or (self._sketch_projection is not None and self._sketch_projection['model'] is not None)
         section = ({'plane': view['sectionPlane'], 'offset': view['sectionOffset'], 'flip': view['sectionFlip']}
                    if view['section'] and not choosing else None)
         self.viewport.set_hidden(set() if choosing else self._hidden_features(), rebuild)
