@@ -282,7 +282,9 @@ class SketchConstraints(unittest.TestCase):
         editor.set_tool('fillet')
         click(editor, (25, 0))
         self.assertEqual([shape['type'] for shape in editor.shapes], ['line', 'line', 'arc'])
-        self.assertEqual({relation['kind'] for relation in editor.constraints}, {'horizontal', 'vertical'})
+        self.assertEqual({relation['kind'] for relation in editor.constraints}, {'horizontal', 'vertical', 'coincident', 'tangent'})
+        for kind in ('coincident', 'tangent'):
+            self.assertEqual([relation['shapes'] for relation in editor.constraints if relation['kind'] == kind], [[0, 2], [1, 2]])
 
 
 class SketchConstraintDocument(unittest.TestCase):

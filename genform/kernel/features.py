@@ -18,7 +18,7 @@ from .ops.patterns import (
     _seeds, _replicate, _count, pattern_linear, pattern_circular, mirror, pattern_curve, _to_spots, pattern_sketch,
     pattern_table, pattern_fill, pattern_variable, MODIFIERS)
 from .ops.curves import (
-    curve_helix, sketch3d, curve_surface, curve_xyz, curve_points, curve_project, curve_composite, CURVES)
+    curve_helix, sketch3d, curve_surface, curve_surface_offset, curve_xyz, curve_points, curve_project, curve_composite, CURVES)
 from .ops.references import _segments, _cross, reference, REFERENCES
 
 __all__ = [
@@ -27,5 +27,5 @@ __all__ = [
     '_faces', '_spline', '_run', 'revolve', 'sweep', 'loft', '_stack', '_along', 'hole', 'hole_adv', 'stud', 'screw',
     'MAKERS', 'DEFAULT_OP', 'thread', 'rib', 'draft', 'shell', 'wrap', 'split', '_seeds', '_replicate', '_count',
     'pattern_linear', 'pattern_circular', 'mirror', 'pattern_curve', '_to_spots', 'pattern_sketch', 'pattern_table',
-    'pattern_fill', 'pattern_variable', 'MODIFIERS', 'curve_helix', 'sketch3d', 'curve_surface', 'curve_xyz',
+    'pattern_fill', 'pattern_variable', 'MODIFIERS', 'curve_helix', 'sketch3d', 'curve_surface', 'curve_surface_offset', 'curve_xyz',
     'curve_points', 'curve_project', 'curve_composite', 'CURVES', '_segments', '_cross', 'reference', 'REFERENCES']

@@ -63,6 +63,10 @@ Canvas {
             arcSlot(); dot(12, 19); break
         case "circle3":
             ring(12, 12, 8); dot(12, 4); dot(5.1, 16); dot(18.9, 16); break
+        case "arc3":
+            c.beginPath(); c.arc(12, 15, 8, Math.PI, 2 * Math.PI); c.stroke(); dot(4, 15); dot(12, 7); dot(20, 15); break
+        case "tangent_arc":
+            line(3, 18, 11, 18); c.beginPath(); c.arc(11, 9, 9, 0, Math.PI / 2); c.stroke(); dot(11, 18); break
         case "sspline":
             c.beginPath(); c.moveTo(3, 19); c.bezierCurveTo(8, 3, 16, 3, 21, 19); c.stroke(); c.lineWidth = 1; c.globalAlpha = 0.6; line(3, 19, 8, 5, 16, 5, 21, 19); c.globalAlpha = 1; dot(8, 5); dot(16, 5); break
         case "equation":
@@ -116,6 +120,8 @@ Canvas {
             c.beginPath(); c.moveTo(4, 18); c.bezierCurveTo(9, 2, 15, 22, 20, 6); c.stroke(); ring(4, 18, 2.6); ring(12, 12, 2.6); ring(20, 6, 2.6); break
         case "curve_surface":
             c.beginPath(); c.moveTo(3, 9); c.quadraticCurveTo(12, 3, 21, 6); c.lineTo(21, 17); c.quadraticCurveTo(12, 14, 3, 20); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(6, 15); c.bezierCurveTo(10, 6, 14, 17, 18, 9); c.stroke(); break
+        case "curve_surface_offset":
+            c.beginPath(); c.moveTo(3, 19); c.bezierCurveTo(9, 6, 14, 20, 21, 9); c.moveTo(3, 13); c.bezierCurveTo(9, 0, 14, 14, 21, 3); c.stroke(); break
         case "material":
             closed(12, 3, 21, 8, 12, 13, 3, 8); line(3, 12, 12, 17, 21, 12); line(3, 16, 12, 21, 21, 16); break
         // ---- 视图 ----

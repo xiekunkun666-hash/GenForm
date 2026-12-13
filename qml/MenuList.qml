@@ -57,6 +57,7 @@ Popup {
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 6; width: parent.width - 12; height: 1; color: Theme.cDivider }
                 }
                 Rectangle {
+                    objectName: "menuItem_" + entry.modelData.id
                     width: menu.itemWidth; height: 30; radius: 6
                     color: entry.highlighted || entry.on ? Theme.cAccentSoft : (itemArea.containsMouse ? Theme.cBgHover : "transparent")
                     Icon {

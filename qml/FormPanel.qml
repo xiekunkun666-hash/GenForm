@@ -7,12 +7,13 @@ import QtQuick.Layouts
 Rectangle {
     id: panel
     property var form: app.form
-    color: Qt.rgba(Theme.cBg.r, Theme.cBg.g, Theme.cBg.b, 0.96)
-    radius: 10
-    border.width: 1
+    property bool docked: false
+    color: docked ? Theme.cBg : Qt.rgba(Theme.cBg.r, Theme.cBg.g, Theme.cBg.b, 0.96)
+    radius: docked ? 0 : 10
+    border.width: docked ? 0 : 1
     border.color: Theme.cDivider
     visible: form !== null && form !== undefined
-    height: Math.min(content.implicitHeight + 28, Math.max(0, parent.height - y - 12))
+    height: docked ? parent.height : Math.min(content.implicitHeight + 28, Math.max(0, parent.height - y - 12))
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (wheel) => wheel.accepted = true }   // 卡片上的点击和滚轮不漏到下面的视图
 
@@ -30,22 +31,25 @@ Rectangle {
     ColumnLayout {
         id: content
         anchors.fill: parent
-        anchors.margins: 14
+        anchors.margins: panel.docked ? 5 : 14
         spacing: 10
 
         Text {
             text: panel.form ? panel.form.title : ""
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             color: Theme.cText
             font.family: Theme.font; font.pixelSize: 15; font.bold: true
         }
 
         Flickable {
             id: fieldScroll
-            objectName: "featureFormScroll"
+            objectName: !panel.docked ? "featureFormScroll" : app.surfaceSketch.active ? "surfaceFormScroll" : "spatialFormScroll"
             Layout.fillWidth: true; Layout.fillHeight: true
             Layout.preferredHeight: fieldRows.implicitHeight
             contentWidth: width
             contentHeight: fieldRows.implicitHeight
+            enabled: !panel.docked || (!app.spatialSketch.confirming && !app.surfaceSketch.confirming)
             clip: true
             interactive: contentHeight > height + 1
             flickableDirection: Flickable.VerticalFlick
@@ -69,6 +73,7 @@ Rectangle {
                                        : modelData.type === "choice" ? choiceField
                                        : modelData.type === "bool" ? boolField
                                        : modelData.type === "text" ? textField
+                                       : modelData.type === "spatial_points" || modelData.type === "surface_points" ? spatialPointsField
                                        : modelData.type === "multi" ? multiField : infoField
                         onLoaded: item.field = modelData
                     }
@@ -91,7 +96,7 @@ Rectangle {
             spacing: 8
             Item { Layout.fillWidth: true }
             IconBtn { visible: tip !== ""; icon: "cancel"; iconSize: 20; tint: Theme.cText; tip: panel.form ? panel.form.cancel : ""; onClicked: app.cancelForm() }
-            IconBtn { objectName: "featureFormAccept"; visible: tip !== ""; icon: "finish"; iconSize: 20; tint: Theme.cAccent; active: true; tip: panel.form ? panel.form.accept : ""; onClicked: panel.accept() }
+            IconBtn { objectName: !panel.docked ? "featureFormAccept" : app.surfaceSketch.active ? "surfaceFormAccept" : "spatialFormAccept"; visible: tip !== ""; enabled: !app.spatialSketch.confirming && !app.surfaceSketch.confirming; icon: "finish"; iconSize: 20; tint: Theme.cAccent; active: true; tip: panel.form ? panel.form.accept : ""; onClicked: panel.accept() }
         }
     }
 
@@ -113,6 +118,7 @@ Rectangle {
             }
             TextField {
                 id: input
+                objectName: field ? "formNumber_" + field.key : ""
                 Layout.fillWidth: true
                 text: field ? panel.trim(field.value) : ""
                 selectByMouse: true
@@ -128,7 +134,7 @@ Rectangle {
                 }
                 onActiveFocusChanged: if (activeFocus) selectAll()
                 onEditingFinished: parent.commit()
-                onTextEdited: if (!app.sketchActive) parent.commit()     // 特征的面板: 边打字视图里的预览边跟着变
+                onTextEdited: if (!app.sketchActive || (field && field.key === "opt_radius")) parent.commit()
                 // 回车: 普通面板 = 确定; 草图里只是把这个尺寸填进去 (完成草图要点按钮, 免得填个数就退出了)
                 Keys.onReturnPressed: panel.enter(parent)
                 Keys.onEnterPressed: panel.enter(parent)
@@ -171,6 +177,74 @@ Rectangle {
                 }
                 onTextEdited: parent.commit()           // 边打字视图里的字边跟着变
                 Keys.onEscapePressed: app.escape()
+            }
+        }
+    }
+
+    Component {
+        id: spatialPointsField
+        ColumnLayout {
+            id: coordinateRow
+            property var field
+            readonly property bool surface: field && field.type === "surface_points"
+            readonly property var pathState: surface ? app.surfaceSketch : app.spatialSketch
+            property var editedCoordinates: null
+            function commit() {
+                const edited = editedCoordinates
+                editedCoordinates = null
+                if (pathState.active && edited !== null && edited !== pathState.coordinates)
+                    app.setField("points", edited)
+            }
+            ToolBtn {
+                objectName: coordinateRow.surface ? "surfacePickFace" : "spatialPickPlane"
+                visible: coordinateRow.surface ? !!coordinateRow.pathState.hasFace : !!coordinateRow.pathState.canPickPlane
+                compact: true; primary: coordinateRow.surface ? !!coordinateRow.pathState.pickingFace : !!coordinateRow.pathState.pickingPlane
+                text: primary ? qsTr("取消选面") : coordinateRow.surface ? qsTr("更换所在的面") : qsTr("从模型选平面")
+                onClicked: {
+                    coordinateRow.commit()
+                    if (coordinateRow.surface) app.toggleSurfaceFace()
+                    else app.pickSpatialPlane()
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: (coordinateRow.surface ? qsTr("UV 坐标点（%1）") : qsTr("坐标点（%1）")).arg(coordinateRow.pathState.count || 0)
+                color: Theme.cTextSec
+                font.family: Theme.font; font.pixelSize: Theme.textSize
+            }
+            ScrollView {
+                Layout.fillWidth: true; Layout.preferredHeight: 92
+                clip: true
+                TextArea {
+                    id: coordinatesEntry
+                    objectName: coordinateRow.surface ? "surfaceCoordinates" : "spatialCoordinates"
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    color: Theme.cText
+                    font.family: Theme.font; font.pixelSize: Theme.textSize
+                    text: coordinateRow.pathState.coordinates || ""
+                    placeholderText: coordinateRow.surface ? "0.2, 0.2\n0.5, 0.7\n0.8, 0.3" : "0, 0, 0\n10, 0, 0\n10, 0, 15"
+                    background: Rectangle {
+                        radius: 5; color: Theme.cBgInput; border.width: 1
+                        border.color: coordinateRow.pathState.error ? Theme.cError : coordinatesEntry.activeFocus ? Theme.cAccent : Theme.cDivider
+                    }
+                    onTextChanged: if (activeFocus && text !== coordinateRow.pathState.coordinates) coordinateRow.editedCoordinates = text
+                    onActiveFocusChanged: if (!activeFocus) coordinateRow.commit()
+                    Keys.onEscapePressed: app.escape()
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: coordinateRow.pathState.error || (coordinateRow.pathState.confirming ? qsTr("正在计算样条…")
+                      : coordinateRow.pathState.loading ? qsTr("正在加载该特征之前的模型…")
+                      : coordinateRow.pathState.locating ? qsTr("正在定位面上的点…")
+                      : coordinateRow.surface ? (coordinateRow.pathState.pickingFace ? qsTr("在视图里选择样条所在的面。换面时会沿用 UV 坐标。")
+                          : qsTr("在所选面上点击落点，拖点调整，选中点按 Delete 删除。回车完成，Esc 放弃。"))
+                      : coordinateRow.pathState.pickingPlane ? qsTr("点实体上的一张平面。Esc 退出选面。")
+                      : qsTr("左键落点，拖已有点调整。Tab 换平面，Shift 沿轴，Ctrl 暂停捕捉。回车完成，Esc 放弃。"))
+                wrapMode: Text.Wrap
+                color: coordinateRow.pathState.error ? Theme.cError : Theme.cTextMuted
+                font.family: Theme.font; font.pixelSize: Theme.smallSize
             }
         }
     }

@@ -58,6 +58,13 @@ def _centre(shape):
     return float(shape.get('cx', 0.0)), float(shape.get('cy', 0.0))
 
 
+def _endpoint_tangent(shape, ref):
+    if shape['type'] == 'line':
+        return geom._unit(*_vector(shape))
+    angle = math.radians(shape['a0' if ref[1] == 0 else 'a1'])
+    return -math.sin(angle), math.cos(angle)
+
+
 def _relation_residual(shapes, relation):
     kind, indices = relation['kind'], relation['shapes']
     first, last = shapes[indices[0]], shapes[indices[-1]]
@@ -72,6 +79,9 @@ def _relation_residual(shapes, relation):
     if kind == 'equal':
         return (math.hypot(*_vector(last)) - math.hypot(*_vector(first)),) if first['type'] == 'line' else (last['r'] - first['r'],)
     if kind == 'tangent':
+        if relation.get('points'):
+            (dx, dy), (ux, uy) = (_endpoint_tangent(shape, ref) for shape, ref in zip((first, last), relation['points']))
+            return (dx * uy - dy * ux,)
         line, curve = (first, last) if first['type'] == 'line' else (last, first)
         dx, dy = _vector(line)
         cx, cy = _centre(curve)
@@ -122,8 +132,15 @@ def _equations(shapes, dims, relations):
     for relation in relations:
         kind, indices = relation['kind'], relation['shapes']
         group = _indices(shapes, indices, relation['types'])
-        if len(group) != (1 if kind in ('horizontal', 'vertical') else 2) or kind not in geom.relations_for(
-                [shapes[index] for index in group]):
+        if len(group) != (1 if kind in ('horizontal', 'vertical') else 2):
+            raise ConstraintError(LOST_REFERENCE)
+        if kind == 'tangent' and 'points' in relation:
+            types = set(relation['types'])
+            refs = relation['points']
+            if 'arc' not in types or not types <= {'arc', 'line'} or len(refs) != 2 or any(
+                    tuple(ref) not in (('end', 0), ('end', 1)) for ref in refs):
+                raise ConstraintError(LOST_REFERENCE)
+        elif kind not in geom.relations_for([shapes[index] for index in group]):
             raise ConstraintError(LOST_REFERENCE)
         if kind == 'coincident' and len(relation.get('points', ())) != 2:
             raise ConstraintError(LOST_REFERENCE)
@@ -160,9 +177,14 @@ def _groups(equations, changed):
         yield queue, [equations[row] for row in sorted(rows)]
 
 
+def _fields(shape):
+    fields = _FIELDS.get(shape['type'], ())
+    return (*fields, 'a0', 'a1') if shape['type'] == 'ellipse' and 'a0' in shape else fields
+
+
 def _bindings(shape):
     radius = max(1.0, *(float(shape.get(key, 0.0)) for key in ('r', 'rx', 'ry')))
-    for key in _FIELDS.get(shape['type'], ()):
+    for key in _fields(shape):
         yield shape, key, (180 / math.pi / radius if key in _ANGLES else 1.0)
     if shape['type'] in ('polygon', 'spline'):
         shape['points'] = [list(point) for point in shape['points']]
@@ -264,7 +286,7 @@ def definition(shapes, dims=(), relations=(), *, broken_projections=()):
         elif shape['type'] in ('polygon', 'spline'):
             free += 2 * len(shape['points'])
         elif shape['type'] in _FIELDS:
-            free += len(_FIELDS[shape['type']])
+            free += len(_fields(shape))
         else:
             uncounted += 1
     rules = _active_equations(shapes, dims, relations, graph, issues, broken_projections)

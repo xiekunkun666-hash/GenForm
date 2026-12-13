@@ -14,7 +14,8 @@ from ..occ_compat import _PointArray
 from ... import planes, sketchgeom
 from ...sketch.constraints import solve
 from .base import FeatureError
-from .solids import _boolean, _follow_edits, _indexed, extrude_solid
+from .extrusion import extrude_solid
+from .solids import _boolean, _follow_edits, _indexed
 
 
 # ---------------------------------------------------------------------------
@@ -46,6 +47,7 @@ class Context:
         self.features = features        # 全部特征 (纯数据): 查基准面、基准轴、参考点的参数用
         self.sketches = {}              # 草图 id → Sketch
         self.curves = {}                # 曲线特征 id → 一条线 (Wire)
+        self.surface_paths = {}
         self.tools = {}                 # 造型特征 id → (工具体, 方式): 阵列和镜像复制的就是它; 阵列 / 镜像 → [(工具体, 方式)...]
         self.after_cut = None           # 造型特征加完料以后还要切掉的 (螺柱的螺纹牙), rebuild 切完清掉
         self.pattern = None
@@ -60,6 +62,8 @@ class Context:
         self.extrusion_caps = {}
         self.extrusion_sides = {}
         self.round_faces = {}
+        self.curve_faces = {}
+        self.profile_tips = {}
         self.linked_planes = {}
         self.linked_sketch_shapes = {}
         self.broken_projections = {}
@@ -93,10 +97,14 @@ def _prim_edge(prim, frame):
         return BRepBuilderAPI_MakeEdge(circle, prim[3], prim[4]).Edge()
     if kind == 'ellipse':
         major, minor, turn = prim[2], prim[3], prim[4]
+        phase = 0.0
         if minor > major:                   # 内核要求长轴在前
-            major, minor, turn = minor, major, turn + math.pi / 2
+            major, minor, phase = minor, major, math.pi / 2
+        turn += phase
         along = x_dir * math.cos(turn) + y_dir * math.sin(turn)
-        return BRepBuilderAPI_MakeEdge(gp_Elips(gp_Ax2(to_point(prim[1]), gp_Dir(*normal), gp_Dir(*along)), major, minor)).Edge()
+        ellipse = gp_Elips(gp_Ax2(to_point(prim[1]), gp_Dir(*normal), gp_Dir(*along)), major, minor)
+        bounds = tuple(angle - phase for angle in prim[5:])
+        return BRepBuilderAPI_MakeEdge(ellipse, *bounds).Edge()
     if kind == 'bezier':
         poles = _PointArray(1, len(prim) - 1)
         for index in range(len(prim) - 1):
@@ -112,7 +120,7 @@ def _loop_wire(loop, frame, lineage, edges):
         if not maker.IsDone():
             raise FeatureError('轮廓的线没有首尾相接（或有重合的线）')
         token = lineage.get(id(prim))
-        if token is not None and prim[0] in ('line', 'circle', 'arc'):
+        if token is not None:
             edges.setdefault(token, []).append(maker.Edge())
     return maker.Wire()
 

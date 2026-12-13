@@ -1,6 +1,7 @@
 """三维视图 (QML 里的 Viewport): 状态、主题、重画; 其余能力在同一个包里的几个混入类里 (见 genform/view/viewport.py)。"""
 from __future__ import annotations
 
+import numpy as np
 from PySide6.QtCore import Property, Qt, QTimer
 from PySide6.QtQuick import QQuickFramebufferObject
 
@@ -11,6 +12,8 @@ from .display import DisplayMixin
 from .mouse import MouseMixin
 from .overlays import OverlayMixin
 from .signals import axesChanged, darkChanged, Signals
+from .spatial import SpatialSketchViewMixin
+from .surface_curve import SurfaceCurveViewMixin
 from .viewing import ViewingMixin
 from .renderer import SCENE_DATA, _Renderer
 from .common import _geometry
@@ -19,7 +22,7 @@ from .common import _geometry
 MOTION_SETTLE = 0.18          # 视角停下来多久算停 (秒), 停了才画装配体零件的边线
 
 
-class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQuickFramebufferObject):
+class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, SpatialSketchViewMixin, SurfaceCurveViewMixin, Signals, QQuickFramebufferObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -57,11 +60,14 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
         self.joint_axis = None              # 装配体: 零部件序号 → 它跟着动的运动副 (类型, 轴上一点, 方向) 或 None (控制器给)
         self._joint_drag = None             # 正按住车门拖: {'index', 'kind', 'origin', 'axis', 'point' 按下的那一点, 'turned'}
         self._overlay = ([], [], [])        # 测量的标注: 线段 [(起点, 终点)...], 点 [...], 文字 [(内容, 位置)...] (都是三维坐标)
+        self._curve_preview = np.empty((0, 2, 3), dtype=np.float32)
         self._hidden = set()                # 不显示的草图 / 曲线 / 参考几何体 (特征 id)
         self._history = []                  # 之前的视角 ("上一个视图")
         self._wheel_at = 0.0
         self._zoom = None                   # 局部放大: None / 'armed' 等用户拖框 / [x0, y0, x1, y1] 正在拖
         self._sketch = None                 # 正在用的草图编辑器 (SketchEditor) 或 None
+        self._spatial = self._spatial_grab = self._spatial_cursor = self._spatial_hot = self._spatial_vertices = None
+        self._surface_sketch = self._surface_grab = self._surface_cursor = None
         self._labels = []
         self._gesture = None                # 手势轮: None 或 [中心 x, 中心 y, 指向的格子 (-1 = 还没指向谁)]
         self._glide = None                  # 视角过渡: (开始时刻, 起点, 终点), 起终点 = (方位, 俯仰, 目标点, 距离)
@@ -123,7 +129,11 @@ class Viewport(DisplayMixin, OverlayMixin, ViewingMixin, MouseMixin, Signals, QQ
 
     def _redraw(self):
         """内容或视角变了: 重算屏幕上的文字标注位置, 并请求重画一帧。"""
+        before = getattr(self, '_motion_seen', None)
         self._note_motion()
+        if self._spatial is not None and before != self._motion_seen:
+            self._clear_spatial_cursor()
+            self._set('drawing', self._make_drawing())
         self._update_labels()
         facing = (round(self._camera.yaw, 3), round(self._camera.pitch, 3))
         if self._handle is not None and self._sketch is None:

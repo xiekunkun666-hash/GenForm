@@ -22,7 +22,7 @@ ApplicationWindow {
 
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     // 正在输入框里打字: 单字母快捷键、Delete、回车都要让给输入框
-    readonly property bool typing: activeFocusItem !== null && activeFocusItem instanceof TextInput
+    readonly property bool typing: activeFocusItem !== null && (activeFocusItem instanceof TextInput || activeFocusItem instanceof TextEdit)
     readonly property bool drawingKeys: app.tab === "drawing" && !app.startPage && !root.typing
                                         && !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
                                         && !newDialog.visible && !openDialog.visible && !saveDialog.visible
@@ -30,7 +30,8 @@ ApplicationWindow {
     readonly property bool undoOffsetPoint: drawingKeys && drawing.state.canUndoOffset
     readonly property bool drawingEnter: drawingKeys && (drawing.state.canPreviewOffset || drawing.state.canPlaceAutoBalloons)
     property bool showVtolResults: true
-    readonly property bool vtolOpen: vtolAnalysis.study.length > 0 && app.tab === "simulate" && !app.sketchActive && !app.startPage
+    readonly property bool pathDraft: app.spatialSketch.active || app.surfaceSketch.active
+    readonly property bool vtolOpen: vtolAnalysis.study.length > 0 && app.tab === "simulate" && !app.sketchActive && !pathDraft && !app.startPage
     readonly property var vtolStudies: [
         {key: "structure", title: qsTr("结构静载"), icon: "stress"},
         {key: "impact", title: qsTr("落地冲击"), icon: "down"},
@@ -65,10 +66,11 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: ["Return", "Enter"]
-        enabled: !root.typing && (root.drawingEnter || app.sketchActive || sim.faceMate.canApply || app.planePickState.canApply || (featureForm.visible && featureForm.form.accept !== ""))
+        enabled: !root.typing && (root.drawingEnter || app.sketchActive || root.pathDraft || sim.faceMate.canApply
+                 || app.planePickState.canApply || (featureForm.visible && featureForm.form.accept !== ""))
                  && !settingsDialog.visible && !commandPalette.visible && !viewBar.orientationOpen
         onActivated: {
-            if (root.drawingEnter || app.sketchActive || sim.faceMate.canApply || app.planePickState.canApply) app.enterKey()
+            if (root.drawingEnter || app.sketchActive || root.pathDraft || sim.faceMate.canApply || app.planePickState.canApply) app.enterKey()
             else featureForm.accept()
         }
     }
@@ -83,13 +85,15 @@ ApplicationWindow {
                     // 正在输入框里打字: 单个字母、Delete 让给输入框; 带 Ctrl 的照常
                     enabled: !settingsDialog.visible && !commandPalette.visible && !sheetTabs.editing
                              && (!root.typing || modelData.key.indexOf("Ctrl+") >= 0)
-                             && !(root.kind === "drawing" && root.typing && (modelData.id === "edit.undo" || modelData.id === "edit.redo"))
+                             && !((root.kind === "drawing" || root.pathDraft) && root.typing
+                                  && (modelData.id === "edit.undo" || modelData.id === "edit.redo"))
+                             && !(app.spatialSketch.active && root.activeFocusItem === viewport && modelData.key.toLowerCase() === "tab")
                              && (!root.undoOffsetPoint || modelData.key.toLowerCase() !== "backspace")
                              && (!app.startPage || modelData.id === "file.new" || modelData.id === "file.open"
                                  || modelData.id === "app.settings" || modelData.id === "app.commands")
                     onActivated: {
                         root.closeSelectionTools()
-                        app.runAction(modelData.id)
+                        app.runAction(modelData.id, true)
                     }
                 }
             }
@@ -409,6 +413,10 @@ ApplicationWindow {
                     anchors.fill: parent
                     visible: root.kind !== "drawing"
                     dark: Theme.darkMode
+                    Keys.onTabPressed: (event) => {
+                        event.accepted = app.spatialSketch.active && !app.startPage && !settingsDialog.visible && !commandPalette.visible
+                        if (event.accepted) app.cycleSpatialPlane()
+                    }
                 }
 
                 // 视图里的文字: 基准面的名字、草图的尺寸; 草图里的几何关系小图标 (kind "relation", x / y 是中心;
@@ -665,6 +673,7 @@ ApplicationWindow {
                 // 参数面板: 浮在视图左上角
                 FormPanel {
                     id: featureForm
+                    form: root.pathDraft ? null : app.form
                     anchors.left: parent.left; anchors.leftMargin: 12
                     anchors.top: parent.top; anchors.topMargin: app.sketchActive ? 40 : 12
                     width: 300

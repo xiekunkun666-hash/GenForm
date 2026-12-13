@@ -70,15 +70,21 @@ class ShortcutMixin:
 
     # ---- 动作表: 快捷键和手势轮都从这里走 ----
     @Slot(str)
-    def runAction(self, identifier):
+    @Slot(str, bool)
+    def runAction(self, identifier, keyboard=False):
         """执行动作表 (actions.py) 里的一个动作。"""
         if not self._action_allowed(identifier):
+            return
+        if identifier.startswith('file.') and self._block_path_draft():
             return
         head, _, name = identifier.partition(':')
         if head == 'cmd':
             self.startCommand(name)
         elif head == 'tool':
-            self.useSketchTool(name)
+            if keyboard and name == 'arc' and self._sketch is not None and self._sketch.toggle_line_arc():
+                self._sketch_changed()
+            else:
+                self.useSketchTool(name)
         elif head == 'view':
             self.viewAction(name)
         elif head == 'style':
@@ -133,6 +139,8 @@ class ShortcutMixin:
         if self._start:
             return identifier in command_search.QUICK['start']
         head, _, name = identifier.partition(':')
+        if self._spatial is not None:
+            return head in ('view', 'style') or identifier.startswith(('view.', 'app.', 'edit.'))
         if self._sketch is not None:
             if head == 'cmd':
                 return features.takes_sketch(name)

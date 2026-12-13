@@ -18,7 +18,9 @@ Rectangle {
     // 草图里选中了图形 (换选另一个也算) 就切到属性页; 点空白处 (什么都没选) 回到设计树
     property string page: "tree"
     readonly property string propsKey: app.sketchActive && app.sketchProps ? app.sketchProps.key : ""
+    readonly property bool pathDraft: app.spatialSketch.active || app.surfaceSketch.active
     onPropsKeyChanged: page = propsKey !== "" ? "props" : "tree"
+    onPathDraftChanged: page = pathDraft ? "props" : "tree"
     Connections {
         target: app
         function onSketchDimensionEditRequested() {
@@ -95,8 +97,13 @@ Rectangle {
         SketchProps {               // 盖住设计树的那一页
             id: sketchProperties
             docked: true
-            visible: (!leftPanel.assembly || app.sketchActive) && leftPanel.page === "props" && !leftPanel.analysisOpen
+            visible: !leftPanel.pathDraft && (!leftPanel.assembly || app.sketchActive) && leftPanel.page === "props" && !leftPanel.analysisOpen
             Layout.fillWidth: true; Layout.fillHeight: true
+        }
+        Item {
+            visible: leftPanel.pathDraft && leftPanel.page === "props"
+            Layout.fillWidth: true; Layout.fillHeight: true
+            FormPanel { width: parent.width; docked: true; form: parent.visible ? app.form : null }
         }
         AssemblyTree {
             id: assemblyTree

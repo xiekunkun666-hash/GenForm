@@ -9,6 +9,7 @@ from genform.controller.selection import SelectionMixin
 from genform.sim.assembly import AssemblyMixin
 from genform.sim.part_selection import PartSelectionMixin
 from genform.sim.signals import Signals
+from genform.sketcher import SketchEditor
 from genform.view import picking
 from genform.view.viewer.overlays import OverlayMixin
 
@@ -177,6 +178,82 @@ class MeshBoxSelection(unittest.TestCase):
         view = BandHarness(geometry=geometry, vertex_face=[0, 0, 0, 1, 1, 1])
         self.assertNotIn('body', view.finish((0, 0, 10, 10))[0])
         self.assertTrue(view.finish((10, 0, 0, 10))[0]['body'])
+
+
+class SketchBoxSelection(unittest.TestCase):
+    def drag(self, editor, start, end, *, additive=False):
+        editor.press(start, .05, additive)
+        self.assertIsNotNone(editor.box())
+        editor.move(end, .05)
+        editor.release(end, .05)
+        self.assertIsNone(editor.box())
+        self.assertFalse(editor.clicked)
+
+    def test_left_to_right_contains_and_right_to_left_crosses_real_edges(self):
+        editor = SketchEditor(shapes=[SketchEditor._line((-8, 0), (8, 0)),
+                                      SketchEditor._line((-1, -1), (1, -.5)),
+                                      SketchEditor._line((-8, -1), (0, 7)),
+                                      {'type': 'circle', 'cx': 0, 'cy': 0, 'r': 10},
+                                      {'type': 'point', 'x': 2, 'y': 1}, {'type': 'point', 'x': 5, 'y': 1}])
+        original = editor.snapshot()
+        self.drag(editor, (-3, -2), (3, 2))
+        self.assertEqual(editor.selection, [1, 4])
+        self.drag(editor, (3, -2), (-3, 2))
+        self.assertEqual(editor.selection, [0, 1, 4])
+        self.assertEqual(editor.snapshot(), original)
+
+    def test_crossing_arc_and_disjoint_text_strokes(self):
+        editor = SketchEditor(shapes=[{'type': 'arc', 'cx': 0, 'cy': 0, 'r': 8, 'a0': 0, 'a1': 180},
+                                      {'type': 'text', 'x': 0, 'y': 8, 'height': 2, 'text': 'II'}])
+        editor.outliner = lambda shape: [[(-6, 7), (-5, 9)], [(5, 9), (6, 7)]]
+        self.drag(editor, (2, 6), (-2, 10))
+        self.assertEqual(editor.selection, [0])
+        self.drag(editor, (-2, 6), (2, 10))
+        self.assertEqual(editor.selection, [])
+        self.drag(editor, (-10, -2), (10, 12))
+        self.assertEqual(editor.selection, [0, 1])
+
+    def test_ctrl_box_accumulates_in_order_and_escape_cancels_the_drag(self):
+        editor = SketchEditor(shapes=[SketchEditor._line((20, 0), (24, 0)), SketchEditor._line((-1, 0), (1, 0))])
+        editor.press((20, 0), .05)
+        editor.release((20, 0), .05)
+        self.assertEqual(editor.relation_picks, {0: ('end', 0)})
+        self.drag(editor, (-3, -3), (3, 3), additive=True)
+        self.drag(editor, (3, -3), (-3, 3), additive=True)
+        self.drag(editor, (30, -3), (33, 3), additive=True)
+        self.assertEqual(editor.selection, [0, 1])
+        self.assertEqual(editor.relation_picks, {0: ('end', 0)})
+
+        start = (30, -3)
+        editor.press(start, .05, True)
+        editor.move((33, 3), .05)
+        self.assertTrue(editor.key('escape'))
+        editor.release(start, .05)
+        self.assertEqual(editor.selection, [0, 1])
+        self.assertFalse(editor.clicked)
+        self.drag(editor, (30, -3), (33, 3))
+        self.assertEqual(editor.selection, [])
+
+    def test_tilted_back_view_uses_the_same_screen_box_for_display_and_selection(self):
+        class TiltedCamera(ScreenCamera):
+            def project(self, points, width, height):
+                points = np.asarray(points, dtype=float)
+                return np.column_stack((-points[:, 0] + .5 * points[:, 1], points[:, 1])), np.ones(len(points))
+
+        editor = SketchEditor(shapes=[SketchEditor._line((-12, 0), (12, 0)),
+                                      {'type': 'point', 'x': 0, 'y': 1}, {'type': 'point', 'x': -4, 'y': 1}])
+        view = BandHarness()
+        view._band, view._sketch, view._camera = None, editor, TiltedCamera()
+        start, end = (-5, -2), (5, 2)
+        editor.press(start, .05)
+        editor.move(end, .05)
+        view._sync_band()
+        self.assertEqual(OverlayMixin.band.fget(view), [[4, -2], [-4, -2], [-4, 2], [4, 2]])
+        self.assertTrue(OverlayMixin.bandCrossing.fget(view))
+        editor.release(end, .05, box_project=view._project_sketch)
+        view._sync_band()
+        self.assertEqual(editor.selection, [0, 1])
+        self.assertEqual(OverlayMixin.band.fget(view), [])
 
 
 class AssemblyMultiSelection(unittest.TestCase):

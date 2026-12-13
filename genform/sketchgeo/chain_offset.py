@@ -5,8 +5,9 @@ from collections import defaultdict
 import math
 from typing import NamedTuple
 
-from .base import _angle, _in_sweep, _polar, _unit, dist, ends, JOIN, prim_ends, prims, TAU
-from .editing import _circle_circle, intersections
+from .base import _angle, _in_sweep, _polar, dist, ends, JOIN, prim_ends, prims, TAU
+from .editing import _at, _cross, _delta, _dot, _supports, _tangent
+from .intersections import intersections
 from .transform import nearest_on_prim
 
 
@@ -105,31 +106,6 @@ def offset_gap(distance):
     return gap
 
 
-def _delta(first, last):
-    return last[0] - first[0], last[1] - first[1]
-
-
-def _cross(first, last):
-    return first[0] * last[1] - first[1] * last[0]
-
-
-def _dot(first, last):
-    return first[0] * last[0] + first[1] * last[1]
-
-
-def _at(point, heading, length):
-    return point[0] + heading[0] * length, point[1] + heading[1] * length
-
-
-def _tangent(prim, spot, backwards=False):
-    if prim[0] == 'line':
-        heading = _unit(*_delta(prim[1], prim[2]))
-    else:
-        dx, dy = _unit(*_delta(prim[1], spot))
-        heading = (-dy, dx)
-    return (-heading[0], -heading[1]) if backwards else heading
-
-
 def _area(primitives, directions):
     origin = prim_ends(primitives[0])[0]
 
@@ -157,26 +133,6 @@ def chain_distance(shapes, chain, point):
     if chain.closed:
         side *= -math.copysign(1.0, _area(primitives, directions))
     return math.copysign(gap, side)
-
-
-def _supports(first, last):
-    if first[0] != 'line' and last[0] != 'line':
-        return _circle_circle(first[1], first[2], last[1], last[2])
-    if last[0] == 'line' and first[0] != 'line':
-        first, last = last, first
-    start, heading = first[1], _tangent(first, first[1])
-    if last[0] == 'line':
-        other = _tangent(last, last[1])
-        sine = _cross(heading, other)
-        return [_at(start, heading, _cross(_delta(start, last[1]), other) / sine)] if abs(sine) > 1e-12 else []
-    relative = _delta(start, last[1])
-    foot = _at(start, heading, _dot(heading, relative))
-    height = abs(_cross(heading, relative))
-    radius = last[2]
-    if height > radius + 1e-9:
-        return []
-    step = math.sqrt(max(0.0, (radius - height) * (radius + height)))
-    return [_at(foot, heading, -step), _at(foot, heading, step)] if step else [foot]
 
 
 def _shift(prim, left):

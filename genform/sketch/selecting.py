@@ -4,10 +4,13 @@ from __future__ import annotations
 import copy
 import math
 
+import numpy as np
+
+from ..boxpick import in_rect, segments_touch_rect
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
 from ..sketchgeo.projection import geometry_linked, geometry_locked
-from .common import _degrees, handles, HIT_PIXELS, _line_distance, _rect_from, SNAP_PIXELS
+from .common import _degrees, DRAG_PIXELS, handles, HIT_PIXELS, _line_distance, _rect_from, SNAP_PIXELS
 from .constraints import point_options
 
 
@@ -72,6 +75,8 @@ class SelectMixin:
                 self.selection = self.selection + [index]
                 if ref is not None:
                     self.relation_picks[index] = ref
+            else:
+                self._box = [point, point, True]
             return
         self.relation_picks.clear()
         if self.selected is not None and not geometry_locked(self.shapes[self.selected]):
@@ -103,13 +108,50 @@ class SelectMixin:
             return
         self.edge = None
         if index is None:
-            self.selection, self._box = [], [point, point]
+            self.selection, self._box = [], [point, point, False]
             return
         if index not in self.selection:
             self.selection = [index]
         if any(geometry_locked(self.shapes[item]) for item in self.selection):
             return                      # 固定着的: 点得中, 拖不动
         self._begin_drag(index, point)
+
+    def _finish_box(self, point, pixel, project):
+        first, _, additive = self._box
+        self._box = None
+        if project is None:
+            def local(spots):
+                return np.asarray(spots, dtype=float), np.ones(len(spots))
+
+            project, slop = local, DRAG_PIXELS * pixel
+        else:
+            slop = DRAG_PIXELS
+        screen, depth = project((first, point))
+        if np.any(depth <= 0) or max(abs(screen[1] - screen[0])) <= slop:
+            return
+        low, high = screen.min(axis=0), screen.max(axis=0)
+        crossing = screen[1, 0] < screen[0, 0]
+        selected = self._box_hits(project, low, high, crossing)
+        self.selection = list(dict.fromkeys(self.selection + selected)) if additive else selected
+
+    def _box_hits(self, project, low, high, crossing):
+        points, line_ends, spans = [], [], []
+        for shape in self.shapes:
+            start = len(points)
+            lines = [line for line in self._lines(shape) if len(line)] or [[(shape.get('x', 0.0), shape.get('y', 0.0))]]
+            for line in lines:
+                points.extend(line)
+                line_ends.append(len(points) - 1)
+            spans.append(slice(start, len(points)))
+        if not points:
+            return []
+        screen, depth = project(points)
+        hits = in_rect(screen, depth, low, high)
+        if crossing:
+            touched = segments_touch_rect(screen[:-1], screen[1:], low, high) & (depth[:-1] > 0) & (depth[1:] > 0)
+            touched[line_ends[:-1]] = False
+            hits[:-1] |= touched
+        return [index for index, span in enumerate(spans) if (hits[span].any() if crossing else hits[span].all())]
 
     def _edge(self):
         """选中的矩形的边 (还对得上时) → (序号, 边号), 不然 None。"""
@@ -130,7 +172,7 @@ class SelectMixin:
         best, tolerance = None, SNAP_PIXELS * pixel
         for index, shape in enumerate(self.shapes):
             for name, position in handles(shape):
-                if not (name in ('p1', 'p2', 'start', 'end') and shape['type'] in ('line', 'arc') or name.startswith(('corner', 'vertex'))):
+                if not (name in ('p1', 'p2', 'start', 'end') and shape['type'] in ('line', 'arc', 'ellipse') or name.startswith(('corner', 'vertex'))):
                     continue
                 gap = _distance(position, point)
                 if gap <= tolerance and (best is None or gap < best[0]):
@@ -208,7 +250,12 @@ class SelectMixin:
         elif handle == 'at':
             shape['x'], shape['y'] = target
         elif handle in ('start', 'end') and _distance(centre, target) > 1e-9:
-            shape['a0' if handle == 'start' else 'a1'] = _degrees(centre, target)
+            key = 'a0' if handle == 'start' else 'a1'
+            if kind == 'ellipse':
+                ux, uy = geom._ellipse_local(geom.prims(before)[0], target)
+                shape[key] = math.degrees(math.atan2(uy, ux))
+            else:
+                shape[key] = _degrees(centre, target)
         elif handle == 'major' and _distance(centre, target) > 1e-9:
             shape['rx'], shape['angle'] = _distance(centre, target), _degrees(centre, target)
         elif handle == 'minor' and self._round(_distance(centre, self._raw)) > 1e-9:

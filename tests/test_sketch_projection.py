@@ -257,6 +257,82 @@ class SketchProjection(unittest.TestCase):
         self.app.undo()
         self.assertEqual(editor.shapes[index], shape)
 
+    def test_two_curve_loop_stays_linked_through_an_unrelated_cut(self):
+        source, _ = self.prism([dict(type='ellipse', rx=20, ry=8, a0=180, a1=360),
+                                dict(type='spline', points=[[20, 0], [0, 16], [-20, 0]], style=True)])
+        pocket = self.command('sketch', offset=10, shapes=[dict(CIRCLE, r=2)])['id']
+        self.command('extrude', sketch=pocket, distance=4, reverse=True, op='cut')
+        editor = self.project_outer_loop()
+        self.assertEqual({shape['type'] for shape in editor.shapes}, {'ellipse', 'spline'})
+        links = {shape['type']: shape['projection_ref'] for shape in editor.shapes}
+        self.assertEqual(editor.definition().freedom, 0)
+        self.app.finishSketch()
+        child = self.session.document.last('sketch')
+        self.command('extrude', sketch=child, distance=2, op='new')
+        original = self.session.document.find(source)['params']['shapes']
+        self.command('edit_feature', id=source, params={'shapes': [dict(original[0], ry=12),
+                                                                  dict(original[1], points=[[20, 0], [0, 24], [-20, 0]])]})
+        updated = self.session.model['linked_sketch_shapes'][child]
+        self.assertEqual({shape['type']: shape['projection_ref'] for shape in updated}, links)
+        self.assertAlmostEqual(self.session.model['props']['volume'], 12 * (120 * math.pi + 320) - 16 * math.pi, places=6)
+        stored_pocket = self.session.document.find(pocket)['params']['shapes'][0]
+        self.command('edit_feature', ok=False, id=pocket, params={'shapes': [dict(stored_pocket, cx=-19, r=3)]})
+        self.assertEqual(set(self.session.model['broken_projections'][child]), set(links.values()))
+        self.command('undo')
+        self.assertEqual(self.session.model['linked_sketch_shapes'][child], updated)
+
+    def test_ctrl_click_oblique_circle_projects_an_exact_linked_ellipse(self):
+        source, _ = self.prism([CIRCLE])
+        scale = math.sqrt(3) / 2
+        frame = {'origin': [0, 0, 30], 'x': [scale, 0, -0.5], 'y': [0, 1, 0]}
+        self.app._sketch_at(frame)
+        self.app.setSketchTool('convert')
+        editor = self.app._sketch
+        editor.press((10, 0), 0.03, True, source_face=self.top_face())
+        self.assertEqual(len(editor.shapes), 1, editor.message)
+        shape = editor.shapes[0]
+        self.assertEqual((shape['type'], shape['angle']), ('ellipse', 90.0))
+        self.assertTrue(shape['projection_ref'])
+        self.assertAlmostEqual(shape['rx'], 4)
+        self.assertAlmostEqual(shape['ry'], 4 * scale)
+        self.assertNotIn('a0', shape)
+        self.app.finishSketch()
+        child = self.session.document.last('sketch')
+        self.command('extrude', sketch=child, distance=3, op='new')
+        original = self.session.document.find(source)['params']['shapes'][0]
+        self.command('edit_feature', id=source, params={'shapes': [dict(original, r=7)]})
+        updated = self.session.model['linked_sketch_shapes'][child][0]
+        self.assertEqual(updated['projection_ref'], shape['projection_ref'])
+        self.assertAlmostEqual(updated['ry'], 7 * scale)
+        self.assertAlmostEqual(self.session.model['props']['volume'], math.pi * 49 * (10 + 3 * scale), places=6)
+
+    def test_exact_projection_respects_trimmed_curve_parameters(self):
+        from OCP.BRepAdaptor import BRepAdaptor_Curve
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+        from OCP.GeomConvert import GeomConvert
+        from genform.kernel.model.sketches import _prim_edge
+        from genform.sketchgeo.parameters import point_at
+
+        base = planes.frame('XY')
+        tilted = planes.frame({'origin': [1, 2, 3], 'x': [math.sqrt(3) / 2, 0, 0.5], 'y': [0, -1, 0]})
+        arc = BRepAdaptor_Curve(_prim_edge(('arc', (2, -3), 6, 5.3, 7.4), base))
+        oval = BRepAdaptor_Curve(_prim_edge(('ellipse', (1, 3), 5, 8, 0.46, 4.7, 8.6), base))
+        bezier = BRepAdaptor_Curve(_prim_edge(('bezier', (-5, 0), (-1, 8), (4, -9), (6, 0)), base)).Bezier()
+        trimmed = [BRepAdaptor_Curve(BRepBuilderAPI_MakeEdge(curve, 0.2, 0.7).Edge())
+                   for curve in (bezier, GeomConvert.CurveToBSplineCurve_s(bezier))]
+        for curve, kind in [(arc, 'ellipse'), (oval, 'ellipse'), *((item, 'spline') for item in trimmed)]:
+            with self.subTest(curve=curve.GetType()):
+                shape, exact, backwards = projections._shape(curve, tilted, False)
+                self.assertTrue(exact)
+                self.assertEqual(shape['type'], kind)
+                start, end = curve.FirstParameter(), curve.LastParameter()
+                for index in range(11):
+                    fraction = index / 10
+                    source = end + (start - end) * fraction if backwards else start + (end - start) * fraction
+                    local = curve.Value(source).Coord() - tilted[0]
+                    expected = (float(local @ tilted[1]), float(local @ tilted[2]))
+                    self.assertLess(sketchgeom.dist(point_at(sketchgeom.prims(shape)[0], fraction), expected), 1e-9)
+
     def test_static_copy_of_imported_outline_and_request_cancellation(self):
         self.prism([PLATE])
         path = str(self.folder / 'unlinked.step')
@@ -300,3 +376,28 @@ class SketchProjection(unittest.TestCase):
         self.assertEqual(len(editor.shapes), 3)
         self.assertNotIn('projection_ref', editor.shapes[-1])
         self.assertNotIn('entity_id', editor.shapes[-1])
+
+    def test_reselect_spline_reverses_the_spans_to_preserve_endpoint_relations(self):
+        poles = [[-8, 0], [-4, 0], [0, 3], [4, 5], [8, 0]]
+        curve = dict(type='spline', points=poles, bezier_degrees=[1, 3], entity_id='keep', projection_ref='old/left/right')
+        point = dict(type='point', x=-8, y=0, fixed=True)
+        relation = dict(kind='coincident', shapes=[0, 1], types=['spline', 'point'], points=[['end', 0], ['end', 0]])
+        editor = SketchEditor(shapes=[curve, point], constraints=[relation], broken_projections=[curve['projection_ref']])
+        editor.start_projection('reselect', 0)
+        revised = [[-8, 0], [-4, 0], [0, 6], [4, 9], [8, 0]]
+        editor.offer_projections([dict(type='spline', points=revised[::-1], bezier_degrees=[3, 1],
+                                       projection_ref='new/right/left', source_edge=4)])
+        editor.press((0, 2), 0.03, source_edge=4)
+        self.assertEqual(editor.shapes[0], dict(curve, points=revised, projection_ref='new/left/right'))
+        self.assertEqual(editor.constraints, [relation])
+
+    def test_spline_projection_skips_a_manually_drawn_duplicate(self):
+        points = [[-10, 0], [0, 8], [10, 0]]
+        drawn = dict(type='spline', points=points, style=True)
+        editor = SketchEditor(shapes=[drawn])
+        editor.start_projection('link')
+        editor.offer_projections([dict(type='spline', points=points[::-1], bezier_degrees=[2],
+                                       projection_ref='edge/right/left', source_edge=5)])
+        editor.press((0, 4), 0.03, source_edge=5)
+        self.assertEqual(editor.shapes, [drawn])
+        self.assertIn('已经在草图里', editor.message)

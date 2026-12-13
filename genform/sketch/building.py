@@ -5,7 +5,7 @@ import math
 
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
-from .common import CHAIN_TOOLS, _degrees, _line_distance, SPLINE_TOOLS, STEPS
+from .common import CHAIN_TOOLS, _degrees, _line_distance, SNAP_PIXELS, SPLINE_TOOLS, STEPS
 
 
 class BuildMixin:
@@ -17,9 +17,13 @@ class BuildMixin:
         self.selection = [len(self.shapes) - 1]
 
     def _commit(self, last):
-        tool, points = self.tool, self.draft['points'] + [last]
+        tool, draft = self.tool, self.draft
+        points = draft['points'] + [last]
         self._track_sweep()
         made = self._preview_shapes()
+        if tool == 'arc3' and not made:
+            self.message = '三点圆弧需要三个不同且不在同一直线上的点，请重新点第三点'
+            return
         chosen = list(self.selection)
         self.draft = None
         if tool == 'move':
@@ -30,6 +34,100 @@ class BuildMixin:
             self.tool = 'select'
         elif made and len(points) == STEPS[tool]:
             self._add(made[0])
+            if tool == 'arc3':
+                tips = geom.ends(made[0])
+                first = min(range(2), key=lambda index: _distance(tips[index], points[0]))
+                self._link_endpoint(self.selected, first, draft.get('start_ref'))
+                self._link_endpoint(self.selected, 1 - first, draft.get('end_ref'))
+
+    def _advance_chain(self, draft, index, first, last, target, close):
+        if not draft['count']:
+            draft['first_ref'] = (index, ('end', first))
+        draft['count'] += 1
+        draft['points'], draft['cursor'] = [target], target
+        draft['tail_ref'] = (index, ('end', last))
+        self.draft = None if close else draft
+
+    def _tangent_source_tips(self, index):
+        shape = self.shapes[index]
+        if shape['type'] not in ('line', 'arc') or shape.get('infinite') or self.projection_broken(shape) or self.derivation_issue(shape):
+            return ()
+        tips = geom.ends(shape)
+        return tips if _distance(*tips) > geom.JOIN else ()
+
+    def _tangent_endpoint(self, point, pixel):
+        nearest = min(((_distance(point, spot), -index, endpoint, spot) for index in range(len(self.shapes))
+                       for endpoint, spot in enumerate(self._tangent_source_tips(index))), default=None)
+        return (-nearest[1], nearest[2], nearest[3]) if nearest and nearest[0] <= SNAP_PIXELS * pixel else None
+
+    def _begin_tangent_arc(self, index, endpoint, start, chain=None):
+        cursor = self.cursor if chain is not None and self.cursor is not None else start
+        self.set_tool('tangent_arc')
+        self.cursor, self.hover, self.hover_point = cursor, index, start
+        if cursor == start:
+            self.snapped, self.snap_kind = True, 'end'
+        self.draft = {'points': [start], 'cursor': cursor, 'source': index, 'endpoint': endpoint, 'line_chain': chain}
+
+    def toggle_line_arc(self):
+        draft = self.draft
+        if self.tool == 'tangent_arc' and draft is not None and draft['line_chain'] is not None:
+            self.set_tool('line')
+            self.draft = draft['line_chain']
+            return True
+        if self.tool == 'line' and draft is not None and draft['tail_ref'] is not None:
+            index, ref = draft['tail_ref']
+            tips = self._tangent_source_tips(index) if ref[0] == 'end' else ()
+            if tips:
+                self._begin_tangent_arc(index, ref[1], tips[ref[1]], draft)
+                return True
+        return False
+
+    def _tangent_preview(self):
+        draft = self.draft
+        return geom.tangent_arc(self.shapes[draft['source']], draft['endpoint'], draft['cursor'])
+
+    def _press_tangent_arc(self, point, pixel):
+        if self.draft is None:
+            found = self._tangent_endpoint(point, pixel)
+            if found is None:
+                self.message = '请先点一条直线或圆弧的端点'
+                return
+            self._begin_tangent_arc(*found)
+            self.snap_only = None
+            return
+        draft = self.draft
+        self.cursor = draft['cursor'] = self.snap(point, pixel)
+        self.snap_only = None
+        built = self._tangent_preview()
+        if built is None:
+            self.message = '切线弧的终点不能落在起点的切线上，请换个位置'
+            return
+        shape, first = built
+        chain = draft['line_chain']
+        seed = draft['source']
+        start_ref = (seed, ('end', draft['endpoint']))
+        close = chain is not None and chain['count'] >= 2 and _distance(self.cursor, chain['start']) <= 1e-9
+        end_ref = chain['first_ref'] if close else self._snap_reference(self.cursor)
+        self._add(dict(shape, construction=True) if self.shapes[seed].get('construction') else shape)
+        index = self.selected
+        self._link_endpoint(index, first, start_ref)
+        self._link_endpoint(index, first, start_ref, 'tangent')
+        self._link_endpoint(index, 1 - first, end_ref)
+        if chain is not None:
+            target = self.cursor
+            self.set_tool('line')
+            self._advance_chain(chain, index, first, 1 - first, target, close)
+        else:
+            self.draft, self.hover, self.hover_point, self.selected = None, None, None, None
+
+    def _move_tangent_arc(self, point, pixel):
+        if self.draft is None:
+            found = self._tangent_endpoint(point, pixel)
+            self.hover = found[0] if found else None
+            self.cursor = found[2] if found else None
+            self.snapped, self.snap_kind = bool(found), 'end' if found else ''
+        else:
+            self.cursor = self.draft['cursor'] = self.snap(point, pixel)
 
     def _commit_spline(self, closed):
         points = self.draft['points']
@@ -110,6 +208,8 @@ class BuildMixin:
             return {'type': 'polygon', 'points': [list(corner) for corner in corners]}
         if tool == 'arc':
             return self._swept_arc(first, second)
+        if tool == 'arc3':
+            return geom.arc3(first, second, third)
         if tool in ('aslot3', 'caslot'):
             spine = geom.arc3(first, second, third) if tool == 'aslot3' else self._swept_arc(first, second)
             if spine is None or len(points) == 3:
@@ -151,6 +251,9 @@ class BuildMixin:
             return self._copy_preview()
         if draft is None:
             return []
+        if tool == 'tangent_arc':
+            built = self._tangent_preview()
+            return [built[0]] if built is not None else []
         points = draft['points'] + [draft['cursor']]
         if tool in CHAIN_TOOLS:
             return [self._line(points[0], points[1], tool == 'centerline')] if _distance(points[0], points[1]) > 1e-9 else []
@@ -174,5 +277,11 @@ class BuildMixin:
 
     def preview(self):
         """正在画的图形现在的样子 → 图形字典或 None。"""
+        if self.tool == 'fillet':
+            preview, _ = self._fillet_preview()
+            return preview.strokes[-1] if preview else None
+        if self.tool in ('trim', 'extend'):
+            marks = self._curve_edit_marks()
+            return marks[-1] if marks else None
         made = self._preview_shapes() if self.draft is not None or self.tool == 'mirror' else []
         return made[0] if made else None

@@ -24,6 +24,9 @@ def renderer():
     for index, name in enumerate(('grid', 'axes', 'axis_solid', 'faces', 'edges', 'sketches',
                                  'plane_fill', 'plane_edge', 'draw_lines', 'draw_points'), 2):
         setattr(made, f'_{name}', SimpleNamespace(vao=index, count=0))
+    for index, name in enumerate(('analysis_mesh', 'analysis_grid', 'analysis_contour', 'analysis_streamlines'), 40):
+        setattr(made, f'_{name}', SimpleNamespace(vao=index, count=0))
+    made._analysis_active, made._analysis_phase = False, 0.0
     made._faces.count, made._edges.count = 6, 4
     made._covered, made._tinted = False, True
     made._glass = [(1, 1, 0.4)]
@@ -104,7 +107,8 @@ class DisplayStabilityTests(unittest.TestCase):
                     display = {'style': style, 'scene': 'auto', 'cartoon': True, 'origin': False,
                                'color': (0.3, 0.5, 0.7), 'section': None}
                     viewer = SimpleNamespace(
-                        _display=display.copy(), _camera=Camera(), _sketch=None, _moving=True,
+                        _display=display.copy(), _camera=Camera(), _sketch=None, _spatial=None,
+                        _surface_sketch=None, _moving=True,
                         _zoom=None, _handle_drag=False, _press=None, _joint_drag=None,
                         _band=None, _pivot=None, _wheel_anchor=None, _wheel_at=0.0,
                         _model={}, _draws=lambda *args: False, _stop_glide=Mock(),

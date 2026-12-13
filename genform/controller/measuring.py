@@ -22,6 +22,8 @@ class MeasureMixin:
         if self._measure is not None:
             self._stop_measure()
             return
+        if self._block_path_draft():
+            return
         if self._sketch is not None:
             self.notice.emit('正在编辑草图：先点右上角的 ✓ 完成草图，再测量')
             return

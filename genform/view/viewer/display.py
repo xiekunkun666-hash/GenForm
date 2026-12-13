@@ -38,7 +38,7 @@ class DisplayMixin:
     def _render_options(self):
         display = self._display
         clip = None
-        if display['section'] and self._sketch is None:         # 画草图时不剖: 草图要对着完整的零件画
+        if display['section'] and self._sketch is None and self._spatial is None and self._surface_sketch is None:
             origin, _, _, normal = planes.frame(display['section']['plane'], float(display['section'].get('offset', 0.0)))
             sign = 1.0 if display['section'].get('flip') else -1.0
             clip = (*(normal * sign), float(-sign * (normal @ origin)))
@@ -187,7 +187,8 @@ class DisplayMixin:
         self._redraw()
 
     def _rebuild_geometry(self):
-        hidden = self._sketch.feature if self._sketch is not None else None
+        editor = self._sketch or self._spatial or self._surface_sketch
+        hidden = editor.feature if editor is not None else None
         geometry, self._vertex_face, self._point_edge, self._sketch_owner = _geometry(self._model, hidden, self._hidden,
                                                                                       self._display['body'], self._feature_colors,
                                                                                       self._feature_opacity)
@@ -249,7 +250,7 @@ class DisplayMixin:
 
     def _shown_planes(self):
         """现在要画哪几个基准面。编辑草图时只留草图所在的那个 (由网格表示), 其余收起来免得挡视线。"""
-        if self._sketch is not None:
+        if self._sketch is not None or self._spatial is not None or self._surface_sketch is not None:
             return []
         chosen = self._selection.get('plane')
         if self._display['planes_off']:

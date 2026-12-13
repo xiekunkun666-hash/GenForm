@@ -8,7 +8,7 @@ from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepGProp import BRepGProp_Domain, BRepGProp_Face, BRepGProp_Vinert
 from OCP.BRepLib import BRepLib
-from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_FACE, TopAbs_OUT, TopAbs_SHELL, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_FACE, TopAbs_OUT, TopAbs_SHELL, TopAbs_SOLID, TopAbs_VERTEX
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS_Compound, TopoDS_Iterator
 
@@ -186,11 +186,12 @@ def checked_tool_solid(shape, what='特征', *, history=None):
         maker = BRepBuilderAPI_Copy(part, False, False)
         solid = _as_solid(maker.Shape())
         if history is not None:
-            faces = TopTools_IndexedMapOfShape()
-            TopExp.MapShapes_s(part, TopAbs_FACE, faces)
-            for index in range(1, faces.Extent() + 1):
-                face = faces.FindKey(index)
-                copies.setdefault(hash(face), []).append((face, maker))
+            for kind in (TopAbs_FACE, TopAbs_VERTEX):
+                members = TopTools_IndexedMapOfShape()
+                TopExp.MapShapes_s(part, kind, members)
+                for index in range(1, members.Extent() + 1):
+                    member = members.FindKey(index)
+                    copies.setdefault(hash(member), []).append((member, maker))
         if not BRepLib.OrientClosedSolid_s(solid):
             raise FeatureError(f'{what}失败：实体的朝向不一致')
         if not BRepCheck_Analyzer(solid).IsValid():

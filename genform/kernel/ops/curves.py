@@ -3,15 +3,14 @@ from __future__ import annotations
 
 import math
 import numpy as np
-from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeWire
-from OCP.BRep import BRep_Tool
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_WIRE
 
 from ..build import FeatureError
 from ..occ_compat import _as_wire
 from .. import build
-from .helpers import _dir, _explore, _faces, _need_body, _number, _path, _pnt, _sketch, _spline, _wire
+from .helpers import _dir, _explore, _need_body, _number, _path, _pnt, _sketch, _spline, _wire
+from .surface_curves import curve_surface, curve_surface_offset
 
 
 # ---------------------------------------------------------------------------
@@ -62,43 +61,6 @@ def sketch3d(body, params, ctx, identifier):
     return maker.Wire()
 
 
-def curve_surface(body, params, ctx, identifier):
-    from OCP.BRepLib import BRepLib
-    from OCP.Geom2d import Geom2d_Line, Geom2d_TrimmedCurve
-    from OCP.Geom2dAPI import Geom2dAPI_Interpolate
-    from OCP.collections import HArray1_gp_Pnt2d
-    from OCP.gp import gp_Dir2d, gp_Pnt2d
-    _need_body(body, '在面上画样条')
-    face = _faces(body, params.get('faces'), '曲面上的样条曲线', count=1)[0]
-    adaptor = BRepAdaptor_Surface(face)                     # 这张面在自己曲面上占的那一块 (U, V 范围)
-    low_u, high_u, low_v, high_v = (adaptor.FirstUParameter(), adaptor.LastUParameter(),
-                                    adaptor.FirstVParameter(), adaptor.LastVParameter())
-    rows = params.get('points') or []
-    if len(rows) < 2:
-        raise FeatureError('面上的样条至少要 2 个点')
-    if any(not (0.0 <= float(value) <= 1.0) for row in rows for value in row):
-        raise FeatureError('面上的点要写成 U,V，两个数都在 0 到 1 之间（它在这张面上的位置）')
-    spots = [gp_Pnt2d(low_u + (high_u - low_u) * float(u), low_v + (high_v - low_v) * float(v)) for u, v in rows]
-    if any(a.Distance(b) < 1e-12 for a, b in zip(spots, spots[1:])):
-        raise FeatureError('相邻的两个点重合了')
-    if len(spots) == 2:
-        first, second = spots
-        curve = Geom2d_TrimmedCurve(Geom2d_Line(first, gp_Dir2d(second.X() - first.X(), second.Y() - first.Y())),
-                                    0.0, first.Distance(second))
-    else:
-        array = HArray1_gp_Pnt2d(1, len(spots))
-        for index, spot in enumerate(spots):
-            array.SetValue(index + 1, spot)
-        maker = Geom2dAPI_Interpolate(array, False, 1e-9)
-        maker.Perform()
-        if not maker.IsDone():
-            raise FeatureError('这些点连不成光顺的曲线')
-        curve = maker.Curve()
-    edge = BRepBuilderAPI_MakeEdge(curve, BRep_Tool.Surface_s(face)).Edge()
-    BRepLib.BuildCurves3d_s(edge)
-    return BRepBuilderAPI_MakeWire(edge).Wire()
-
-
 def curve_xyz(body, params, ctx, identifier):
     return _spline([row for row in params.get('points') or []])
 
@@ -133,5 +95,6 @@ def curve_composite(body, params, ctx, identifier):
     return _wire(edges, '组合曲线')
 
 
-CURVES = {'sketch3d': sketch3d, 'curve_surface': curve_surface, 'curve_helix': curve_helix, 'curve_xyz': curve_xyz, 'curve_points': curve_points,
+CURVES = {'sketch3d': sketch3d, 'curve_surface': curve_surface, 'curve_surface_offset': curve_surface_offset,
+          'curve_helix': curve_helix, 'curve_xyz': curve_xyz, 'curve_points': curve_points,
           'curve_project': curve_project, 'curve_composite': curve_composite}

@@ -31,6 +31,7 @@ Flickable {
             action: app.sketchActive ? "sketch.finish" : "sketch.start"
             onClicked: app.startSketch()
         }
+        RibbonMenu { objectName: "spatialSketchMenu"; visible: app.docKind === "part"; enabled: !app.sketchActive; icon: "sketch3d"; text: qsTr("3D 草图"); tip: qsTr("3D 草图：在三维视图里画路径；曲面上的样条曲线：贴在一张面上的样条"); active: app.spatialSketch.active || app.surfaceSketch.active; items: app.featureMenus[4].items; onPicked: (id) => app.startCommand(id) }
         RibbonSeparator {}
         RibbonBtn { enabled: app.sketchActive; icon: "dimension"; text: qsTr("智能尺寸"); tip: qsTr("智能尺寸：点两条不平行的线标夹角，点端点或圆心标距离，点单个图形标长度、直径或半径"); action: "tool:dimension"; active: app.sketchTool === "dimension"; onClicked: app.useSketchTool("dimension") }
         RibbonSeparator {}
@@ -60,7 +61,14 @@ Flickable {
             items: [{id: "circle", title: qsTr("圆")}, {id: "circle3", title: qsTr("周边圆")}, {id: "ellipse", title: qsTr("椭圆")}]
             onPicked: (id) => app.sketchPick(id)
         }
-        RibbonBtn { icon: "arc"; text: qsTr("圆弧"); tip: qsTr("圆弧：圆心/起/终点画弧"); action: "tool:arc"; active: app.sketchTool === "arc"; onClicked: app.useSketchTool("arc") }
+        RibbonMenu {
+            objectName: "sketchArcMenu"
+            icon: "arc"; text: qsTr("圆弧"); tip: qsTr("圆弧：圆心起终点、三点、切线"); action: "tool:arc"
+            active: ["arc", "arc3", "tangent_arc"].indexOf(app.sketchTool) >= 0
+            items: [{id: "arc", title: qsTr("圆心/起/终点画弧")}, {id: "arc3", title: qsTr("三点圆弧")},
+                    {id: "tangent_arc", title: qsTr("切线弧")}]
+            onPicked: (id) => app.sketchPick(id)
+        }
         RibbonMenu {
             icon: "spline"; text: qsTr("样条"); tip: qsTr("样条曲线、样式样条曲线、方程式驱动的曲线")
             active: ["spline", "sspline", "equation"].indexOf(app.sketchTool) >= 0
@@ -70,10 +78,11 @@ Flickable {
         RibbonBtn { icon: "point"; text: qsTr("点"); tip: qsTr("绘制一个点：单击放置"); active: app.sketchTool === "point"; onClicked: app.useSketchTool("point") }
         RibbonBtn { icon: "text"; text: qsTr("文本"); tip: qsTr("单击放置一行字；先选中一条曲线再点这里 = 沿这条曲线排"); active: app.sketchTool === "text"; onClicked: app.useSketchTool("text") }
         RibbonSeparator {}
-        RibbonBtn { enabled: app.sketchActive; icon: "fillet"; text: qsTr("圆角"); tip: qsTr("绘制圆角：点两条直线相交的尖角"); active: app.sketchTool === "fillet"; onClicked: app.useSketchTool("fillet") }
+        RibbonBtn { objectName: "sketchFillet"; enabled: app.sketchActive; icon: "fillet"; text: qsTr("圆角"); tip: qsTr("草图圆角：点拐角，或在相交的两条边上点要保留的一侧"); action: "tool:fillet"; active: app.sketchTool === "fillet"; onClicked: app.useSketchTool("fillet") }
         RibbonMenu {
+            objectName: "sketchTrimMenu"
             enabled: app.sketchActive
-            icon: "trim"; text: qsTr("剪裁"); tip: qsTr("剪裁实体：点要剪掉的那一段；延伸实体：点要延长的那一头"); action: "tool:trim"
+            icon: "trim"; text: qsTr("剪裁"); tip: qsTr("剪裁实体：点击剪一段，按住拖过多段；延伸实体：点要延长的一头"); action: "tool:trim"
             active: ["trim", "extend"].indexOf(app.sketchTool) >= 0
             items: [{id: "trim", title: qsTr("剪裁实体")}, {id: "extend", title: qsTr("延伸实体")}]
             onPicked: (id) => app.sketchPick(id)
@@ -179,7 +188,6 @@ Flickable {
                 }
             }
         }
-        RibbonMenu { icon: "sketch3d"; text: qsTr("3D 草图"); tip: qsTr("3D 草图：按空间坐标点连成的线；曲面上的样条曲线：贴在一张面上的样条"); items: app.featureMenus[4].items; onPicked: (id) => app.startCommand(id) }
         RibbonBtn { icon: "rapid"; text: qsTr("快速草图"); tip: qsTr("快速草图：进草图不转视角，画完一个接着点下一个基准面"); active: app.rapidSketch; onClicked: app.toggleRapidSketch() }
         RibbonSeparator { visible: app.sketchActive }
         RibbonBtn { visible: app.sketchActive; icon: "select"; text: qsTr("选择"); tip: qsTr("选择：选中、移动、改形状（按 Esc 也回到这里）"); active: app.sketchTool === "select" && app.sketchOperation === ""; onClicked: app.useSketchTool("select") }

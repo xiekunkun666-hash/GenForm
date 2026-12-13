@@ -161,6 +161,21 @@ class MouseMixin:
                 return
         self._press = [event.button(), point.x(), point.y(), point.x(), point.y(), False, event.modifiers()]
         self._joint_drag = None
+        if self._spatial is not None:
+            if self._spatial_draws(event.button(), event.modifiers()):
+                self._spatial_press(point.x(), point.y(), event.modifiers())
+            else:
+                self.clear_hover()
+                self.refresh_spatial()
+            event.accept()
+            return
+        if self._surface_sketch is not None:
+            if self._surface_draws(event.button(), event.modifiers()):
+                self._surface_press(point.x(), point.y(), event.modifiers())
+            else:
+                self.clear_hover()
+            event.accept()
+            return
         if event.button() == Qt.LeftButton and not self.mate_picking and self._sketch is None and self.joint_axis is not None \
                 and not event.modifiers() & (Qt.AltModifier | Qt.ControlModifier):
             self._joint_drag = self._joint_grab(point.x(), point.y())      # 拖起来才算 (只点一下还是选中)
@@ -194,6 +209,13 @@ class MouseMixin:
             return
         point = event.position()
         button, x0, y0, last_x, last_y, dragging, modifiers = self._press
+        if self._spatial is not None and self._spatial_draws(button, modifiers):
+            self._spatial_move(point.x(), point.y(), event.modifiers())
+            return
+        if self._surface_sketch is not None and self._surface_draws(button, modifiers):
+            self._press[5] = dragging or abs(point.x() - x0) + abs(point.y() - y0) > CLICK_SLOP
+            self._surface_hover_at(point.x(), point.y(), event.modifiers())
+            return
         if self._draws(button, modifiers):
             position, source = self._sketch_input(point.x(), point.y(), event.modifiers())
             if position is not None:
@@ -274,24 +296,34 @@ class MouseMixin:
             started = self._gesture is not None
             self._gesture_end()
             moved = abs(point.x() - press[1]) + abs(point.y() - press[2])
-            if not started and moved < 8 and self._sketch is None:     # 右键单击 (没拖): 弹右键菜单, 和 SOLIDWORKS 一样
+            if not started and moved < 8 and self._sketch is None and self._spatial is None and self._surface_sketch is None:
                 hit = self._pick(point.x(), point.y())
                 self.click_at = (point.x(), point.y())
                 self.menuRequested.emit(hit[0] if hit else '', hit[1] if hit else -1)
+            return
+        if self._spatial_draws(press[0], press[6]):
+            moved = abs(point.x() - press[1]) + abs(point.y() - press[2])
+            self._spatial_release(point.x(), point.y(), event.modifiers(), press[5] or moved > CLICK_SLOP)
+            return
+        if self._surface_draws(press[0], press[6]):
+            moved = abs(point.x() - press[1]) + abs(point.y() - press[2])
+            self._surface_release(point.x(), point.y(), press[5] or moved > CLICK_SLOP)
             return
         if self._draws(press[0], press[6]):
             position = self._sketch_point(point.x(), point.y())
             if position is not None:
                 self.click_at = (point.x(), point.y())
-                self._sketch.release(position, self._sketch_pixel())
+                self._sketch.release(position, self._sketch_pixel(), box_project=self._project_sketch)
                 self.refresh_sketch()
                 self.sketchEdited.emit()
+            elif self._sketch._cancel_trim_sweep():
+                self.refresh_sketch()
             return
         if self._band is not None:
             self._band[2], self._band[3] = point.x(), point.y()
             self._finish_band(bool(event.modifiers() & Qt.ControlModifier))
             return
-        if press[5] or press[0] != Qt.LeftButton or self._sketch is not None:
+        if press[5] or press[0] != Qt.LeftButton or self._sketch is not None or self._spatial is not None or self._surface_sketch is not None:
             return
         hit = self._pick(point.x(), point.y())
         self.click_at = (point.x(), point.y())
@@ -371,11 +403,25 @@ class MouseMixin:
         moved = float(np.array([dx, dy]) @ way) / length   # 沿切线走了多少 mm
         return moved if grab['kind'] == 'slide' else float(np.degrees(moved / radius))
 
+    def mouseUngrabEvent(self):
+        if self._spatial_grab is not None:
+            self._spatial_grab = self._press = None
+            self.refresh_spatial()
+        if self._surface_grab is not None:
+            self._surface_grab = self._press = None
+            self.refresh_surface_sketch()
+        if self._sketch is not None and self._sketch._cancel_trim_sweep():
+            self._press = None
+            self.refresh_sketch()
+        super().mouseUngrabEvent()
+
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.MiddleButton:
             self._press = None
             self.cancel_zoom()
             self.fit()
+            event.accept()
+        elif self._spatial_draws(event.button(), event.modifiers()) or self._surface_draws(event.button(), event.modifiers()):
             event.accept()
         elif self._draws(event.button(), event.modifiers()):
             point = event.position()
@@ -405,10 +451,16 @@ class MouseMixin:
             # 大零件一次一百多毫秒, 鼠标一动动画就一顿一顿的。等转完了再按最后的位置找一次
             self._hover_wait = (point.x(), point.y())
             return
-        self._hover_at(point.x(), point.y())
+        self._hover_at(point.x(), point.y(), event.modifiers())
 
-    def _hover_at(self, x, y):
+    def _hover_at(self, x, y, modifiers=Qt.NoModifier):
         if self._hover_held:                # 截图中: 不按光标找悬停 (视角跳过去以后鼠标还停在窗口上, 会又亮起来一块)
+            return
+        if self._spatial is not None:
+            self._spatial_hover_at(x, y, modifiers)
+            return
+        if self._surface_sketch is not None:
+            self._surface_hover_at(x, y, modifiers)
             return
         hit = self._pick(x, y)
         if hit is not None and hit[0] == 'component' and not self.mate_picking:
@@ -472,6 +524,14 @@ class MouseMixin:
         hold=True: 之后也先不找悬停, 等 release_hover (截图存好了再放开)。"""
         self._hover_held = bool(hold)
         self._hover_wait = None
+        if self._spatial is not None and self._clear_spatial_cursor():
+            self.refresh_spatial(keep_cursor=True)
+        if self._surface_sketch is not None and self._surface_cursor is not None:
+            self.refresh_surface_sketch()
+            self.hoverChanged.emit('')
+        if self._sketch is not None and self._sketch.tool in ('trim', 'extend') and self._sketch.hover is not None:
+            self._sketch.hover = None
+            self.refresh_sketch()
         if self._hover is not None:
             if self._hover[0] in ('part_edge', 'part_face'):
                 self._show_part_hover(None)

@@ -69,14 +69,15 @@ SHAPES = {
     'description': ('草图里的图形，坐标是草图平面内的二维坐标 (mm)，角度是度 (逆时针为正)。每种 type 要写的参数：'
                     'line: x1 y1 x2 y2；arc: cx cy r a0 a1 (从 a0 逆时针到 a1)；circle: cx cy r；rect: cx cy w h；'
                     'polygon: points (封闭折线)；ngon 正多边形: cx cy r sides angle (r 是外接圆半径)；'
-                    'slot 直槽口: x1 y1 x2 y2 w (两个圆心和槽宽)；ellipse: cx cy rx ry angle；'
+                    'slot 直槽口: x1 y1 x2 y2 w (两个圆心和槽宽)；ellipse: cx cy rx ry angle (可加 a0 a1 取一段椭圆弧)；'
                     'arcslot 圆弧槽口: cx cy r a0 a1 w (中心线圆弧 + 槽宽)；'
-                    'spline: points closed (过这些点的样条；style=true 时 points 是控制点，最多 12 个)；point: x y (只作参考)；'
+                    'spline: points closed (过这些点的样条；style=true 时 points 是控制点，最多 12 个；'
+                    '剪裁后的开放样条可用 bezier_degrees 声明各贝塞尔段的次数，points 是共享端点的控制点串)；point: x y (只作参考)；'
                     'equation 方程式曲线: mode="explicit" 时 fy 是 y=f(x) 的式子、t0 t1 是 x 的范围；mode="parametric" 时 fx fy 是 x(t) y(t)、'
                     't0 t1 是 t 的范围；ox oy 整体平移；式子里能用 x t pi e 和 sin cos tan asin acos atan sqrt abs exp log；'
                     '任何图形都可以加 construction=true 变成构造线 (中心线): 只作参考和旋转轴，不参与拉伸；'
                     'text: x y text height angle (height 是字高)，或给 path (一个 line/arc/circle/spline/ellipse 图形) 让字沿它排。'
-                    '封闭的图形、以及端点首尾相接 (坐标完全一样) 围成一圈的 line/arc/spline 是轮廓，可以拉伸；'
+                    '封闭的图形、以及端点首尾相接围成一圈的 line/arc/椭圆弧/spline 是轮廓，可以拉伸；'
                     '套在另一个轮廓里面的轮廓是孔。没围成圈的线只显示，不参与拉伸。'),
     'items': {'type': 'object', 'properties': {
         'type': {'enum': ['line', 'arc', 'circle', 'rect', 'polygon', 'ngon', 'slot', 'arcslot', 'ellipse', 'spline', 'equation',
@@ -103,11 +104,12 @@ SHAPES = {
         'h': {'type': 'number', 'description': 'rect 的高 (平面 Y 方向)'},
         'r': {'type': 'number', 'description': 'circle / arc 的半径；ngon 的外接圆半径'},
         'rx': NUMBER, 'ry': NUMBER,
-        'a0': {'type': 'number', 'description': 'arc 的起始角 (度)'},
-        'a1': {'type': 'number', 'description': 'arc 的终止角 (度)，从 a0 逆时针转到 a1'},
+        'a0': {'type': 'number', 'description': '圆弧或椭圆弧的起始参数角 (度)；椭圆从自己的 X 轴量起'},
+        'a1': {'type': 'number', 'description': '圆弧或椭圆弧的终止参数角 (度)，从 a0 逆时针转到 a1'},
         'angle': {'type': 'number', 'description': 'ellipse 长轴 / ngon 第一个顶点 / text 基线 的方向 (度)'},
         'sides': {'type': 'integer', 'description': 'ngon 的边数，3 到 100'},
         'points': dict(POINT_LIST, description='polygon 的顶点或 spline 经过的点 [[x, y], ...]'),
+        'bezier_degrees': {'type': 'array', 'minItems': 1, 'items': {'type': 'integer', 'minimum': 1, 'maximum': 11}},
         'closed': {'type': 'boolean', 'description': 'spline 是否封闭'},
         'text': {'type': 'string'}, 'height': NUMBER,
         'font': {'type': 'string', 'description': '字体名，默认 Microsoft YaHei'},
@@ -285,9 +287,10 @@ def _register_feature(kind, spec):
                     raise DocumentError('还没有草图，先用 sketch 画一个')
             else:
                 params[key] = copy.deepcopy(field['default'])
-            wanted = REFERENCE_KINDS.get(field['kind'])
+            wanted = field.get('kinds') or REFERENCE_KINDS.get(field['kind'])
             if wanted and (params[key] or not field.get('optional')) and document.find(params[key])['type'] not in wanted:
-                raise DocumentError(f'参数 {key}: {params[key]} 不是{"草图" if field["kind"] == "sketch" else "草图或曲线"}')
+                label = field['label'] if field.get('kinds') else '草图' if field['kind'] == 'sketch' else '草图或曲线'
+                raise DocumentError(f'参数 {key}: {params[key]} 不是{label}')
             if field['kind'] in ('sketches', 'features'):
                 for identifier in params[key]:
                     document.find(identifier)

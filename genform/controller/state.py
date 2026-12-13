@@ -8,7 +8,7 @@ from ..sketcher import ALL_SNAPS, QUICK_SNAPS, SNAP_NAMES as QUICK_SNAP_NAMES
 from .. import actions, features as table, forms, i18n, materials, planes
 from ..document import file_stamp
 from ..i18n import localized
-from .common import OPERATION_HINTS, STATUS_TEXT, TOOL_HINTS
+from .common import OPERATION_HINTS, STATUS_TEXT
 from .signals import (
     changed, formChanged, hoverTextChanged, kindChanged, progressChanged, settingsChanged, sketchChanged, treeChanged)
 
@@ -396,12 +396,20 @@ class StateMixin:
     def canUndo(self):
         if self._kind == 'drawing':
             return self.drawing.can_undo()
+        if self._spatial is not None:
+            return bool(self._spatial.history or self._spatial.bad_text is not None)
+        if self._surface_sketch is not None:
+            return bool(self._surface_sketch.history or self._surface_sketch.bad_text is not None)
         return bool(self._sketch_history) if self._sketch is not None else self.session.document.can_undo()
 
     @Property(bool, notify=changed)
     def canRedo(self):
         if self._kind == 'drawing':
             return self.drawing.can_redo()
+        if self._spatial is not None:
+            return bool(self._spatial.redo)
+        if self._surface_sketch is not None:
+            return bool(self._surface_sketch.redo)
         return bool(self._sketch_redo) if self._sketch is not None else self.session.document.can_redo()
 
     @Property(str, notify=changed)
@@ -489,10 +497,8 @@ class StateMixin:
                 return '快速草图：点一个基准面或零件上的平面就在它上面接着画（Esc 结束）'
             return '选一个基准面或零件上的一个平面来画草图（在视图里或左侧列表里点；Esc 取消）'
         if self._sketch is not None:
-            if self._sketch.tool == 'convert':
-                return self._sketch.projection_hint()
-            if self._sketch.tool in ('offset', 'mirror'):
-                return self._sketch.copy_hint()
+            if self._sketch.tool in ('convert', 'offset', 'mirror'):
+                return self._sketch_tool_hint(self._sketch)
             if self._sketch.operation is not None:
                 operation = self._sketch.operation
                 if operation['kind'] == 'dimension' and operation.get('b') is not None:
@@ -502,7 +508,7 @@ class StateMixin:
                 return OPERATION_HINTS[operation['kind']]
             if self._sketch.snap_only:
                 return f'快速捕捉：下一次点击只吸到“{QUICK_SNAP_NAMES[self._sketch.snap_only]}”'
-            return TOOL_HINTS[self._sketch.tool]
+            return self._sketch_tool_hint(self._sketch)
         return ''
 
     @Property(str, notify=sketchChanged)

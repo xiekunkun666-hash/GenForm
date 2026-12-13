@@ -19,13 +19,15 @@ from .shortcuts import ShortcutMixin
 from .signals import Signals
 from .sketching import SketchingMixin
 from .solids import SolidMixin
+from .spatial import SpatialSketchMixin
 from .state import StateMixin
+from .surface_curve import SurfaceCurveMixin
 from .viewbar import ViewBarMixin
 from .common import _ViewAdapter
 
 
 class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, ContextMixin, DocumentMixin, SketchingMixin, PlanePickMixin, FeaturePickMixin,
-                    ManufactureMixin, MeasureMixin, FormPickMixin, PreviewMixin, SelectionMixin, Signals, QObject):
+                    ManufactureMixin, MeasureMixin, FormPickMixin, PreviewMixin, SelectionMixin, SpatialSketchMixin, SurfaceCurveMixin, Signals, QObject):
     """QML 里的 app: 界面读的属性、按钮调的槽都在这里 (分在各个混入类里), 改模型交给 session。"""
 
     def __init__(self, session, parent=None):
@@ -41,6 +43,9 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         self._folder_chains = {}        # 特征 id → 它在哪几层文件夹里 (见 _build_tree)
         self._revealed = None           # 上一次替它展开过文件夹的选中特征
         self._sketch = None             # 正在编辑的草图 (SketchEditor)
+        self._spatial = None
+        self._spatial_revision = None
+        self._surface_sketch = None
         self._sketch_projection = None
         self._sketch_history, self._sketch_redo = [], []
         self._sketch_seen = None
@@ -106,6 +111,9 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         viewport.boxed.connect(self._on_boxed)
         viewport.hoverChanged.connect(self._on_hover)
         viewport.sketchEdited.connect(self._on_sketch_edited)
+        viewport.spatialEdited.connect(self._spatial_edited)
+        viewport.spatialPlanePicked.connect(self._spatial_plane_picked)
+        viewport.surfaceClicked.connect(self._surface_clicked)
         viewport.sketchDimensionEdit.connect(self._focus_sketch_dimension)
         viewport.gestureTriggered.connect(self.runGesture)
         viewport.menuRequested.connect(self._on_view_menu)
@@ -117,6 +125,13 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
         viewport.jointReleased.connect(self.sim.settleJoint)
         self._apply_view(rebuild=False)
         viewport.set_model(self.session.model)
+        if self._spatial is not None:
+            viewport.set_spatial_sketch(self._spatial)
+        if self._surface_sketch is not None:
+            viewport.set_surface_sketch(self._surface_sketch)
+            if self._feature_input is not None and self._feature_input['model'] is not None:
+                viewport.set_model(dict(self._feature_input['model'], sketches={}))
+            self._sync_surface_sketch()
 
     def _face_limit_grab(self, index, point):
         if self._kind == 'assembly' and self._measure is None and self._form is None and not self._picking_plane:
@@ -126,6 +141,12 @@ class AppController(ViewBarMixin, StateMixin, ShortcutMixin, SolidMixin, Context
     def _on_session(self):
         self._check_model_changed()
         self._forget_temporary_bodies()
+        if self._spatial is not None and self._spatial_revision != self.session.document.revision:
+            self._close_form()
+            self.notice.emit('模型已改变，请重新打开三维草图')
+        if self._surface_sketch is not None and self._surface_sketch.revision != self.session.document.revision:
+            self._close_form()
+            self.notice.emit('模型已改变，请重新打开贴面曲线')
         revision = (self.session.model_revision, id(self.session.model))
         if self._sketch_projection is not None and self._sketch_projection['revision'] != self.session.document.revision:
             self._sketch.set_tool('select')

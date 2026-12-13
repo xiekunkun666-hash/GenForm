@@ -207,6 +207,8 @@ class PanelMixin:
         elif kind == 'ellipse':
             rows += [number('rx', '长半轴', shape['rx']), number('ry', '短半轴', shape['ry']),
                      number('angle', '转角', shape.get('angle', 0.0), '°')] + centre
+            if 'a0' in shape:
+                rows += [number('a0', '起始角', shape['a0'], '°'), number('a1', '终止角', shape['a1'], '°')]
         elif kind == 'point':
             rows += [number('x', 'X', shape['x']), number('y', 'Y', shape['y'])]
         elif kind == 'text':
@@ -219,7 +221,7 @@ class PanelMixin:
                 rows += [number('angle', '转角', shape.get('angle', 0.0), '°'),
                          number('x', '位置 X', shape['x']), number('y', '位置 Y', shape['y'])]
         else:
-            if kind == 'spline' and not geometry_locked(shape):
+            if kind == 'spline' and 'bezier_degrees' not in shape and not shape.get('style') and not geometry_locked(shape):
                 rows.append({'key': 'closed', 'label': '封闭', 'type': 'bool', 'value': bool(shape.get('closed'))})
             for index, (x, y) in enumerate(shape['points']):
                 rows += [number(f'p{index}x', f'点 {index + 1} X', x), number(f'p{index}y', f'点 {index + 1} Y', y)]
@@ -316,8 +318,7 @@ class PanelMixin:
         if key == 'offset':
             self.offset = value
         elif key == 'opt_radius':
-            if value > 0:
-                self.options['radius'] = value
+            self.options['radius'] = value
         elif key == 'opt_sides':
             if 3 <= round(value) <= 100:
                 self.options['sides'] = int(round(value))

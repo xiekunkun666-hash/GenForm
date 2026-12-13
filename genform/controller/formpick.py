@@ -19,6 +19,8 @@ class FormPickMixin:
         """点了特征页里的命令。正在画草图时点拉伸: 先把草图存了, 接着就拉它 (不用先退出草图再回来点)。"""
         base = kind[:-4] if kind.endswith('_cut') else kind
         spec = table.SPECS.get(base)
+        if self._block_path_draft():
+            return
         if self._sketch is not None:
             if table.takes_sketch(kind):
                 self._finish_sketch(lambda: self.startCommand(kind))     # 用草图的特征: 先存草图, 接着就做它
@@ -36,6 +38,12 @@ class FormPickMixin:
             self._run(base)
             return
         self.sim.close()
+        if kind == 'sketch3d':
+            self._open_spatial()
+            return
+        if kind == 'curve_surface':
+            self._open_surface_sketch()
+            return
         self._form = forms.new_form(kind, self.session)
         if self._form['kind'] in INPUT_MODES:
             self._refresh_feature_picker()
@@ -75,6 +83,18 @@ class FormPickMixin:
             except ValueError as error:
                 self.notice.emit(str(error))
             return
+        if feature['type'] == 'sketch3d':
+            try:
+                self._open_spatial(feature)
+            except ValueError as error:
+                self.notice.emit(str(error))
+            return
+        if feature['type'] == 'curve_surface':
+            try:
+                self._open_surface_sketch(feature)
+            except ValueError as error:
+                self.notice.emit(str(error))
+            return
         self._form = forms.feature_form(feature, self.session)
         if self._form['kind'] in INPUT_MODES:
             self._sync_feature_input()
@@ -89,6 +109,12 @@ class FormPickMixin:
         """面板上改了一项。草图的尺寸立刻生效 (看得见); 其他特征等点 "确定"。"""
         if isinstance(value, QJSValue):
             value = value.toVariant()
+        if self._spatial is not None:
+            self._set_spatial_field(key, value)
+            return
+        if self._surface_sketch is not None:
+            self._set_surface_field(key, value)
+            return
         if self._sketch is not None:        # 草图: 左边的操作面板和右边的属性栏都从这里进
             self._sketch.set_field(key, value)
             self._record_sketch_edit()

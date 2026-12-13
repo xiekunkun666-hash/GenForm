@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, Slot
 
-from ..i18n import localized
+from ..i18n import localized, tr
 from .. import planes
 from .common import DRAW_TOOLS, TOOL_HINTS
 from .signals import changed
@@ -51,6 +51,8 @@ class SketchingMixin:
         self._begin_sketch()
 
     def _begin_sketch(self):
+        if self._block_path_draft():
+            return
         self.sim.cancelFaceMate()
         self._stop_plane_reselect()
         self._close_form()
@@ -104,7 +106,7 @@ class SketchingMixin:
         return True
 
     def _sketch_at(self, plane, offset=0.0, *, face_ref=None):
-        if self._sketch is not None:
+        if self._sketch is not None or self._block_path_draft():
             return
         count = sum(1 for feature in self.session.document.features if feature['type'] == 'sketch') + 1
         try:
@@ -320,6 +322,22 @@ class SketchingMixin:
         elif self._context is not None:
             self._drop_context()
 
+    def _sketch_tool_hint(self, editor):
+        tool, draft = editor.tool, editor.draft
+        if tool == 'convert':
+            return editor.projection_hint()
+        if tool in ('offset', 'mirror'):
+            return editor.copy_hint()
+        if tool == 'fillet' and editor._fillet_first is not None:
+            return '在第二条边上点要保留的一侧，或按 Esc 重选。'
+        if tool == 'arc3' and draft is not None:
+            return '点圆弧的终点' if len(draft['points']) == 1 else '移动鼠标预览圆弧，再点弧上的第三点'
+        if tool == 'tangent_arc' and draft is not None:
+            return '移动鼠标预览切线弧，再点终点。接合处会保持重合和相切。'
+        if tool == 'line' and draft is not None and draft['tail_ref'] is not None and (key := self.settings.key('tool:arc')):
+            return tr('点下一段直线的终点，或按 {key} 接一段切线弧').format(key=key)
+        return TOOL_HINTS.get(tool, '')
+
     @Property('QVariant', notify=changed)
     @localized
     def sketchProps(self):
@@ -332,7 +350,7 @@ class SketchingMixin:
                 else ','.join(str(index) for index in sorted(editor.selection)) + (f':s{editor.edge[1]}' if editor._edge() else '')
             if info.get('tool'):
                 copy_tool = editor.tool in ('offset', 'mirror')
-                hint = editor.projection_hint() if editor.tool == 'convert' else editor.copy_hint() if copy_tool else TOOL_HINTS.get(info['tool'], '')
+                hint = self._sketch_tool_hint(editor)
                 info['note'] = hint + '\n' + ('按 Esc 取消。' if copy_tool else '点 ✓ 或按 Esc 结束，回到选择。')
                 if editor.tool == 'convert':
                     info['title'] = {'copy': '复制实体边', 'reselect': '重选投影来源', 'section': '交叉曲线',

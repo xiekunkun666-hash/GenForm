@@ -45,7 +45,7 @@ class DocumentMixin:
     @Slot()
     def showStart(self):
         """点标题栏左上角的标志: 回到开始页 (开着的文档不动, 选了别的才换)。"""
-        if self._sketch is None:
+        if self._sketch is None and not self._block_path_draft():
             self._stop_plane_reselect()
             self.sim.cancelFaceMate()
             self._set_start(True)
@@ -62,6 +62,8 @@ class DocumentMixin:
 
     # ---- 执行命令 ----
     def _run(self, name, args=None, done=None):
+        if self._block_path_draft():
+            return
         def reply(result):
             if not result.get('ok'):
                 self.notice.emit(result.get('error', '操作失败'))
@@ -72,6 +74,8 @@ class DocumentMixin:
 
     def _leave_modes(self):
         """做别的事之前: 关掉参数面板, 不再等着选基准面。正在编辑草图时不许切走 (返回 False)。"""
+        if self._block_path_draft():
+            return False
         if self._sketch is not None:
             self.notice.emit('正在编辑草图：先点“完成草图”或“放弃”')
             return False
@@ -90,6 +94,12 @@ class DocumentMixin:
         if self._sketch is not None:
             self._restore_sketch_step(self._sketch_history, self._sketch_redo)
             return
+        if self._spatial is not None:
+            self._step_spatial(False)
+            return
+        if self._surface_sketch is not None:
+            self._step_surface_sketch(False)
+            return
         self._close_form()
         self._run('undo')
 
@@ -100,6 +110,12 @@ class DocumentMixin:
             return
         if self._sketch is not None:
             self._restore_sketch_step(self._sketch_redo, self._sketch_history)
+            return
+        if self._spatial is not None:
+            self._step_spatial(True)
+            return
+        if self._surface_sketch is not None:
+            self._step_surface_sketch(True)
             return
         self._close_form()
         self._run('redo')
@@ -293,6 +309,12 @@ class DocumentMixin:
             self._pending_tool = 'select'       # 快速草图连着画的那一串到此为止
             self._stop_picking_plane()
             return
+        if self._spatial is not None and self._spatial.picking_plane:
+            self._set_spatial_plane_picking(False)
+            return
+        if self._surface_sketch is not None and self._surface_sketch.picking_face and self._surface_sketch.face is not None:
+            self._pick_surface_face(False)
+            return
         if self._form is not None:
             self._close_form()
             return
@@ -310,11 +332,23 @@ class DocumentMixin:
             self.sim.acceptFaceMate()
         elif self._plane_pick is not None:
             self.acceptSketchPlane()
+        elif self._spatial is not None:
+            self._accept_spatial()
+        elif self._surface_sketch is not None:
+            self._accept_surface_sketch()
         elif self._sketch is not None and self._sketch.key('enter'):
             self._sketch_changed()
 
     @Slot()
     def deleteSelected(self):
+        if self._spatial is not None:
+            if self._spatial.delete_selected():
+                self._sync_spatial(geometry=True)
+            return
+        if self._surface_sketch is not None:
+            if self._surface_sketch.delete_selected():
+                self._sync_surface_sketch(preview=True)
+            return
         if self._sketch is not None:
             if self._sketch.key('delete'):
                 self._sketch_changed()

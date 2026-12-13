@@ -1,109 +1,80 @@
-"""修改: 求交点、剪裁、圆角、等距。"""
+"""修改: 剪裁、直线和圆的支撑曲线、等距。"""
 from __future__ import annotations
 
+from bisect import bisect_right
 import copy
+from functools import lru_cache
 import math
 
-from .base import (
-    _angle, dist, _in_sweep, is_closed, JOIN, NAMES, polylines, prims, sample, signed_area, TAU, TINY, _unit, vertices)
-from .transform import contains, explode, moved, nearest, nearest_on_prim, _nearest_on_segment, _ring
+from .base import dist, is_closed, JOIN, NAMES, polylines, prims, signed_area, TINY, _unit, vertices
+from .intersections import _circle_circle, _line_line, crossing_parameters
+from .parameters import cutters_for, nearest_parameter, point_at, spline_pieces, window
+from .transform import contains, explode, moved, nearest, _nearest_on_segment, _ring
 
 
-# ---------------------------------------------------------------------------
-# 求交
-# ---------------------------------------------------------------------------
-def _line_line(a, b, c, d):
-    rx, ry, sx, sy = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]
-    cross = rx * sy - ry * sx
-    if abs(cross) < 1e-12 * max(1.0, abs(rx) + abs(ry)) * max(1.0, abs(sx) + abs(sy)):
-        return []
-    t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / cross
-    u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / cross
-    if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
-        return [(a[0] + rx * t, a[1] + ry * t)]
-    return []
+_TRIM_SEGMENTS = ('line', 'arc', 'circle', 'ellipse', 'spline')
+_TRIM_SHAPES = (*_TRIM_SEGMENTS, 'rect', 'polygon', 'ngon', 'slot', 'arcslot')
 
 
-def _line_circle(a, b, centre, radius):
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    fx, fy = a[0] - centre[0], a[1] - centre[1]
-    qa = dx * dx + dy * dy
-    if qa == 0:
-        return []
-    qb, qc = 2 * (fx * dx + fy * dy), fx * fx + fy * fy - radius * radius
-    disc = qb * qb - 4 * qa * qc
-    if disc < -1e-9 * qa * radius * radius:
-        return []
-    root = math.sqrt(max(disc, 0.0))
-    found = []
-    for t in {(-qb - root) / (2 * qa), (-qb + root) / (2 * qa)}:
-        if -1e-9 <= t <= 1 + 1e-9:
-            found.append((a[0] + dx * t, a[1] + dy * t))
-    return found
-
-
-def _circle_circle(c0, r0, c1, r1):
-    gap = dist(c0, c1)
-    if gap < 1e-12 or gap > r0 + r1 + 1e-9 or gap < abs(r0 - r1) - 1e-9:
-        return []
-    along = (r0 * r0 - r1 * r1 + gap * gap) / (2 * gap)
-    height = math.sqrt(max(r0 * r0 - along * along, 0.0))
-    ux, uy = (c1[0] - c0[0]) / gap, (c1[1] - c0[1]) / gap
-    base = (c0[0] + ux * along, c0[1] + uy * along)
-    if height < 1e-9:
-        return [base]
-    return [(base[0] - uy * height, base[1] + ux * height), (base[0] + uy * height, base[1] - ux * height)]
-
-
-def _on_round(prim, point):
-    return prim[0] == 'circle' or _in_sweep(_angle(prim[1], point), prim[3], prim[4], 1e-7)
-
-
-def _simple(prim):
-    if prim[0] in ('line', 'arc', 'circle'):
-        return [prim]
-    line = sample(prim, 96)
-    return [('line', a, b) for a, b in zip(line, line[1:])]
-
-
-def intersections(first, second):
-    """两条基本曲线的交点。直线、圆、圆弧之间是精确的; 椭圆和样条按折线近似。"""
-    found = []
-    for a in _simple(first):
-        for b in _simple(second):
-            if a[0] == 'line' and b[0] == 'line':
-                found += _line_line(a[1], a[2], b[1], b[2])
-            elif a[0] == 'line':
-                found += [p for p in _line_circle(a[1], a[2], b[1], b[2]) if _on_round(b, p)]
-            elif b[0] == 'line':
-                found += [p for p in _line_circle(b[1], b[2], a[1], a[2]) if _on_round(a, p)]
-            else:
-                found += [p for p in _circle_circle(a[1], a[2], b[1], b[2]) if _on_round(a, p) and _on_round(b, p)]
-    return found
+def trim_stroke_hit(shapes, stroke, after, crossings):
+    """First actual hit beyond the last consumed point of a mouse move."""
+    best = None
+    for index, shape in enumerate(shapes):
+        if shape['type'] not in _TRIM_SHAPES:
+            continue
+        for prim in prims(shape):
+            if prim not in crossings:
+                crossings[prim] = crossing_parameters(stroke, prim)
+            for along, on_shape in crossings[prim]:
+                if along > after and (best is None or (along, -index) < best[:2]):
+                    best = along, -index, point_at(prim, on_shape)
+    if best is not None:
+        return best[0], -best[1], best[2]
+    return None
 
 
 # ---------------------------------------------------------------------------
 # 剪裁
 # ---------------------------------------------------------------------------
-def _along(prim, point):
-    """点在曲线上的位置, 用从起点量过来的长度表示。"""
+def _trim_piece(shape, parts, start, end):
+    if shape['type'] == 'spline':
+        spans = [window(parts[index % len(parts)], max(0.0, start - index), min(1.0, end - index))
+                 for index in range(math.floor(start), math.ceil(end))]
+        return spline_pieces(spans, style=bool(shape.get('style')))
+    return _primitive_shape(window(parts[0], start, end))
+
+
+def _primitive_shape(prim):
     if prim[0] == 'line':
-        return dist(prim[1], _nearest_on_segment(point, prim[1], prim[2]))
-    start = prim[3] if prim[0] == 'arc' else 0.0
-    return ((_angle(prim[1], point) - start) % TAU) * prim[2]
+        return {'type': 'line', 'x1': prim[1][0], 'y1': prim[1][1], 'x2': prim[2][0], 'y2': prim[2][1]}
+    if prim[0] == 'ellipse':
+        _, (cx, cy), rx, ry, turn, low, high = prim
+        return {'type': 'ellipse', 'cx': cx, 'cy': cy, 'rx': rx, 'ry': ry, 'angle': math.degrees(turn),
+                'a0': math.degrees(low), 'a1': math.degrees(high)}
+    _, (cx, cy), radius, low, high = prim
+    return {'type': 'arc', 'cx': cx, 'cy': cy, 'r': radius, 'a0': math.degrees(low), 'a1': math.degrees(high)}
 
 
-def _piece(prim, start, end):
-    if prim[0] == 'line':
-        ux, uy = _unit(prim[2][0] - prim[1][0], prim[2][1] - prim[1][1])
-        return {'type': 'line', 'x1': prim[1][0] + ux * start, 'y1': prim[1][1] + uy * start,
-                'x2': prim[1][0] + ux * end, 'y2': prim[1][1] + uy * end}
-    base = prim[3] if prim[0] == 'arc' else 0.0
-    return {'type': 'arc', 'cx': prim[1][0], 'cy': prim[1][1], 'r': prim[2],
-            'a0': math.degrees(base + start / prim[2]), 'a1': math.degrees(base + end / prim[2])}
+@lru_cache(maxsize=32)
+def _trim_cuts(parts, cutters, closed):
+    total = len(parts)
+    start, end = point_at(parts[0], 0.0), point_at(parts[-1], 1.0)
+    cuts = []
+    for index, prim in enumerate(parts):
+        for cutter in cutters:
+            for fraction, _ in crossing_parameters(prim, cutter):
+                spot = point_at(prim, fraction)
+                at_start = index == 0 and dist(spot, start) <= JOIN
+                at_end = index == total - 1 and dist(spot, end) <= JOIN
+                if not closed and (at_start or at_end):
+                    continue
+                where = 0.0 if closed and (at_start or at_end) else index + fraction
+                if not any(abs(where - old) <= 1e-4 and dist(spot, other) <= JOIN for old, other in cuts):
+                    cuts.append((where, spot))
+    return tuple(sorted(where for where, _ in cuts))
 
 
-def trim(shapes, index, point, *, lineage=None):
+def trim(shapes, index, point, *, lineage=None, preview=None):
     """剪掉 shapes[index] 上 point 所在的那一段 (到它和别的线的交点为止; 没有交点就整条删掉) → 新的图形列表。"""
     shapes = copy.deepcopy(list(shapes))
     pieces = explode(shapes[index])
@@ -113,113 +84,84 @@ def trim(shapes, index, point, *, lineage=None):
             lineage[index:index + 1] = [None] * len(pieces)
         index += min(range(len(pieces)), key=lambda k: nearest(pieces[k], point)[0])
     target = shapes[index]
-    if target['type'] not in ('line', 'arc', 'circle'):
-        raise ValueError(f'{NAMES.get(target["type"], "这种图形")}还不能剪裁（能剪直线、圆、圆弧，以及矩形、多边形、槽口的边）')
-    prim = prims(target)[0]
-    total = dist(prim[1], prim[2]) if prim[0] == 'line' else prim[2] * ((prim[4] - prim[3]) if prim[0] == 'arc' else TAU)
-    cuts = set()
-    for other_index, other in enumerate(shapes):
-        if other_index == index or other['type'] in ('point', 'text'):
-            continue
-        for other_prim in prims(other):
-            for crossing in intersections(prim, other_prim):
-                where = _along(prim, crossing)
-                if prim[0] == 'circle' or JOIN < where < total - JOIN:
-                    cuts.add(round(where, 7))
-    cuts = sorted(cuts)
-    click = _along(prim, nearest_on_prim(prim, point))
-    if prim[0] == 'circle':
-        if len(cuts) < 2:
-            del shapes[index]
-            if lineage is not None:
-                del lineage[index]
-            return shapes
-        lower = max((cut for cut in cuts if cut <= click), default=cuts[-1] - total)
-        upper = min((cut for cut in cuts if cut > click), default=cuts[0] + total)
-        shapes[index] = _piece(prim, upper, lower + total)
-        if lineage is not None:
-            lineage[index] = None
-        return shapes
-    lower = max((cut for cut in cuts if cut <= click), default=0.0)
-    upper = min((cut for cut in cuts if cut > click), default=total)
-    kept = []
-    if lower > 0.0:
-        kept.append(_piece(prim, 0.0, lower))
-    if upper < total:
-        kept.append(_piece(prim, upper, total))
+    if target['type'] not in _TRIM_SEGMENTS:
+        raise ValueError(f'{NAMES.get(target["type"], "这种图形")}还不能剪裁')
+    parts = tuple(prims(target))
+    total, closed = len(parts), is_closed(target)
+    cuts = _trim_cuts(parts, cutters_for(shapes, index), closed)
+    intervals, removed = [], None
+    if cuts and (not closed or len(cuts) >= 2):
+        _, click = min((dist(point, point_at(prim, fraction)), number + fraction)
+                       for number, prim in enumerate(parts) for fraction in (nearest_parameter(prim, point),))
+        slot = bisect_right(cuts, click % total if closed else click)
+        if closed:
+            first, last = cuts[slot % len(cuts)], cuts[slot - 1]
+            intervals.append((first, last if last > first else last + total))
+            removed = (last, first if first > last else first + total)
+        else:
+            first = cuts[slot - 1] if slot else 0.0
+            last = cuts[slot] if slot < len(cuts) else total
+            intervals = [(start, end) for start, end in ((0.0, first), (last, total)) if start < end]
+            removed = (first, last)
+    kept = [_trim_piece(target, parts, start, end) for start, end in intervals]
     shapes[index:index + 1] = kept
-    if lineage is not None and len(kept) != 1:
+    if lineage is not None and (len(kept) != 1 or kept[0]['type'] != target['type']):
         lineage[index:index + 1] = [None] * len(kept)
-    if len(kept) == 1 and target.get('construction'):
-        kept[0]['construction'] = True
+    if target.get('construction'):
+        for piece in kept:
+            piece['construction'] = True
+    if preview is not None:
+        mark = _trim_piece(target, parts, *removed) if removed is not None else target
+        preview.append(dict(mark, construction=bool(target.get('construction'))))
     return shapes
 
 
 # ---------------------------------------------------------------------------
-# 草图圆角
+# 直线与圆的无限延伸支撑曲线（等距接角、圆角求圆心）
 # ---------------------------------------------------------------------------
-def corner_near(shapes, point, tolerance):
-    """point 附近的线头 / 顶点 (圆角要找的那个尖角) → 点或 None。"""
-    best = None
-    for shape in shapes:
-        if shape['type'] in ('line', 'rect', 'polygon', 'ngon'):
-            for prim in prims(shape):
-                for end in (prim[1], prim[2]):
-                    if dist(end, point) <= tolerance and (best is None or dist(end, point) < dist(best, point)):
-                        best = end
-    return best
+def _delta(first, last):
+    return last[0] - first[0], last[1] - first[1]
 
 
-def fillet(shapes, point, radius, tolerance, *, lineage=None):
-    """把 point 附近两条直线相交的尖角倒成半径 radius 的圆弧 → 新的图形列表。"""
-    if radius <= 0:
-        raise ValueError('圆角半径必须是正数')
-    corner = corner_near(shapes, point, tolerance)
-    if corner is None:
-        raise ValueError('点在两条直线相交的尖角上')
-    result, origins = [], []
-    for index, shape in enumerate(copy.deepcopy(list(shapes))):
-        if shape['type'] in ('rect', 'polygon', 'ngon') and any(dist(v, corner) <= JOIN for v in vertices(shape)):
-            pieces = explode(shape)
-            result += pieces
-            origins.extend([None] * len(pieces))
-        else:
-            result.append(shape)
-            origins.append(index)
-    meeting = []                                    # (线的序号, 它在角上的是哪一头)
-    for index, shape in enumerate(result):
-        if shape['type'] == 'line':
-            for which, end in enumerate(prims(shape)[0][1:]):
-                if dist(end, corner) <= JOIN:
-                    meeting.append((index, which))
-    if len(meeting) != 2 or meeting[0][0] == meeting[1][0]:
-        raise ValueError('圆角要正好两条直线交在这个角上' if len(meeting) != 2 else '这条线的两头重合了')
-    away, spans = [], []
-    for index, which in meeting:
-        line = prims(result[index])[0]
-        far = line[2 - which]
-        away.append(_unit(far[0] - corner[0], far[1] - corner[1]))
-        spans.append(dist(far, corner))
-    cosine = max(-1.0, min(1.0, away[0][0] * away[1][0] + away[0][1] * away[1][1]))
-    if abs(cosine) > 1 - 1e-9:
-        raise ValueError('这两条线在一条直线上，做不了圆角')
-    half = math.acos(cosine) / 2
-    setback = radius / math.tan(half)
-    if setback > min(spans) - JOIN:
-        raise ValueError(f'圆角半径 {radius:g} 太大：线不够长（这个角最大约 {min(spans) * math.tan(half):.4g}）')
-    tangents = [(corner[0] + ux * setback, corner[1] + uy * setback) for ux, uy in away]
-    bx, by = _unit(away[0][0] + away[1][0], away[0][1] + away[1][1])
-    centre = (corner[0] + bx * radius / math.sin(half), corner[1] + by * radius / math.sin(half))
-    for (index, which), tangent in zip(meeting, tangents):
-        result[index]['x2' if which else 'x1'], result[index]['y2' if which else 'y1'] = tangent
-    first, second = _angle(centre, tangents[0]), _angle(centre, tangents[1])
-    if (second - first) % TAU > math.pi:
-        first, second = second, first
-    result.append({'type': 'arc', 'cx': centre[0], 'cy': centre[1], 'r': radius,
-                   'a0': math.degrees(first), 'a1': math.degrees(second)})
-    if lineage is not None:
-        lineage[:] = origins + [None]
-    return result
+def _cross(first, last):
+    return first[0] * last[1] - first[1] * last[0]
+
+
+def _dot(first, last):
+    return first[0] * last[0] + first[1] * last[1]
+
+
+def _at(point, heading, length):
+    return point[0] + heading[0] * length, point[1] + heading[1] * length
+
+
+def _tangent(prim, spot, backwards=False):
+    if prim[0] == 'line':
+        heading = _unit(*_delta(prim[1], prim[2]))
+    else:
+        dx, dy = _unit(*_delta(prim[1], spot))
+        heading = (-dy, dx)
+    return (-heading[0], -heading[1]) if backwards else heading
+
+
+def _supports(first, last):
+    if first[0] != 'line' and last[0] != 'line':
+        return _circle_circle(first[1], first[2], last[1], last[2])
+    if last[0] == 'line' and first[0] != 'line':
+        first, last = last, first
+    start, heading = first[1], _tangent(first, first[1])
+    if last[0] == 'line':
+        other = _tangent(last, last[1])
+        sine = _cross(heading, other)
+        return [_at(start, heading, _cross(_delta(start, last[1]), other) / sine)] if abs(sine) > 1e-12 else []
+    relative = _delta(start, last[1])
+    foot = _at(start, heading, _dot(heading, relative))
+    height = abs(_cross(heading, relative))
+    radius = last[2]
+    if height > radius + 1e-9:
+        return []
+    step = math.sqrt(max(0.0, (radius - height) * (radius + height)))
+    return [_at(foot, heading, -step), _at(foot, heading, step)] if step else [foot]
 
 
 # ---------------------------------------------------------------------------

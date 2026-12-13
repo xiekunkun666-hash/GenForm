@@ -13,8 +13,9 @@ from ...sketchgeo.projection import geometry_linked
 from .base import ANGULAR_DEFLECTION, FeatureError, display_deflection
 from .bodies import combine_selected, resolve_scope, tool_references, track_bodies
 from .sketches import build_sketch, Context, plane_frame
-from .faces import _advance_rounds, _advance_sides, _copy_origins, _inherit_owners, _resolve_support
-from .solids import apply_blend, combine, extrude_solid, _is_empty
+from .faces import _advance_curved_faces, _advance_profile_tips, _advance_sides, _copy_origins, _inherit_owners, _resolve_support
+from .extrusion import extrude_solid
+from .solids import apply_blend, combine, _is_empty
 
 
 # ---------------------------------------------------------------------------
@@ -43,8 +44,9 @@ def _usable(steps, keys, limit):
     return 0 if count and steps[count - 1][1] is _MISSING else count    # 只有钥匙、没有样子的一步 (磁盘上读回来的中间步) 接不了
 
 
-_KEPT = ('sketches', 'curves', 'tools', 'display', 'info', 'helix_axis', 'owners', 'sources', 'origins',
-         'extrusion_caps', 'extrusion_sides', 'round_faces', 'linked_planes', 'linked_sketch_shapes', 'body_refs', 'tool_refs')
+_KEPT = ('sketches', 'curves', 'surface_paths', 'tools', 'display', 'info', 'helix_axis', 'owners', 'sources', 'origins',
+         'extrusion_caps', 'extrusion_sides', 'round_faces', 'curve_faces', 'profile_tips', 'linked_planes',
+         'linked_sketch_shapes', 'body_refs', 'tool_refs')
 
 
 _MISSING = object()         # _STEPS 里只有钥匙、没有当时样子的一步 (从磁盘读回来的只有最后一步的样子)
@@ -136,9 +138,9 @@ def _rebuild(features, upto=None):
         kind, params = feature.get('type'), feature.get('params') or {}
         ctx.current = identifier
         side_faces, created, body_sources, solid_history = {}, {}, {}, {}
-        rounds = {}
+        rounds, tips = {}, {}
         tracks_sources = kind in ('extrude', 'hole', 'import_step', 'combine_bodies') or kind in BODY_PATTERNS
-        history = [] if ctx.extrusion_sides or ctx.round_faces or ctx.body_refs or tracks_sources else None
+        history = [] if (ctx.extrusion_sides or ctx.round_faces or ctx.curve_faces or ctx.profile_tips or ctx.body_refs or tracks_sources) else None
         pattern = None
         try:
             if identifier in problems:
@@ -170,7 +172,8 @@ def _rebuild(features, upto=None):
                 operation = params.get('op', more.DEFAULT_OP.get(kind, 'add'))
                 scope = resolve_scope(operation, params.get('body_scope'), ctx.body_refs) if kind == 'extrude' else None
                 if kind == 'extrude':
-                    solid = extrude_solid(params, ctx, body, cap_frames=caps, side_faces=side_faces, region_solids=body_sources)
+                    solid = extrude_solid(params, ctx, body, cap_frames=caps, side_faces=side_faces, profile_tips=tips,
+                                          region_solids=body_sources)
                     if body_sources:
                         body_sources = {(params['sketch'], token): part for token, part in body_sources.items()}
                 elif kind == 'import_step':
@@ -239,7 +242,10 @@ def _rebuild(features, upto=None):
                 ctx.owners = {index: owner for index, (owner, _) in paired.items()}
                 ctx.origins = {index: origin for index, (_, origin) in paired.items() if origin}
                 ctx.extrusion_sides = _advance_sides(before, body, ctx.extrusion_sides, created, history)
-                ctx.round_faces = _advance_rounds(before, body, ctx.round_faces, rounds, history)
+                ctx.round_faces, ctx.curve_faces = _advance_curved_faces(
+                    before, body, {**ctx.round_faces, **ctx.curve_faces}, rounds, history)
+                ctx.profile_tips = _advance_profile_tips(before, body, ctx.profile_tips,
+                                                         {(identifier, *key): vertex for key, vertex in tips.items()}, history)
                 ctx.body_refs = track_bodies(before, body, ctx.body_refs, identifier, body_sources, history, solid_history)
             _STEPS.append((keys[index], body, {name: dict(getattr(ctx, name)) for name in _KEPT}, dict(status)))
             _COST[keys[index]] = time.perf_counter() - step_began

@@ -418,7 +418,15 @@ def spec_form(kind, session, feature=None, cut=False):
                     else (free[-1] if free else (sketches[-1]['value'] if sketches else ''))
             fields.append(choice(key, label, value, sketches))
         elif sort == 'path':
-            fields.append(choice(key, label, value or '', sketches + _named(session, table.CURVE_KINDS)))
+            kinds = field.get('kinds')
+            options = _named(session, kinds or ('sketch', *table.CURVE_KINDS))
+            if kinds:
+                limit = document.index(editing) if editing else document.upto
+                available = {item['id'] for item in document.features[:limit] if not item.get('suppressed')}
+                options = [option for option in options if option['value'] in available]
+            if not feature and not value and any(option['value'] == selected for option in options) and (not kinds or selected not in {s['value'] for s in sketches}):
+                value = selected
+            fields.append(dict(choice(key, label, value or '', options), pickable=True))
         elif sort == 'plane':
             options = [{'value': name, 'label': planes.NAMES[name]} for name in ('XZ', 'XY', 'YZ')]
             fields.append(dict(choice(key, label, value, options + [o for o in _named(session, ('plane',)) if o['value'] != editing]),

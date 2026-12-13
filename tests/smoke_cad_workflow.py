@@ -1,5 +1,6 @@
 """Run the modeling and navigation workflow in the offscreen QML window."""
 import json
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -17,6 +18,7 @@ from genform import assembly_mates as mating, forms, planes
 from genform.app import AppController
 from genform.session import Session
 from genform.settings import Settings
+from genform.sketch.spatial import SELECTED_PLANE
 from genform.view.camera import cube_angles
 from genform.view.sheet import SheetView
 from genform.view.viewer.common import VIEW_GLIDE
@@ -234,6 +236,54 @@ def sketch_projection_workflow(window, app, view, folder):
     app.cancelSketch()
 
 
+def sketch_curved_projection_workflow(window, app, view, folder):
+    app.newOf('part')
+
+    def command(name, **params):
+        replies = []
+        app.session.execute(name, params, replies.append)
+        assert replies[-1]['ok'], replies[-1]
+        return replies[-1]['id']
+
+    source = command('sketch', shapes=[dict(type='ellipse', rx=20, ry=8, a0=180, a1=360),
+                                       dict(type='spline', points=[[20, 0], [0, 16], [-20, 0]], style=True)])
+    command('extrude', sketch=source, distance=10)
+    app._sketch_at('XY', 10)
+    app.viewAction('normal')
+    wait_for_view()
+    editor = app._sketch
+    view.forceActiveFocus()
+    QTest.keyClick(window, Qt.Key_P)
+    assert editor.tool == 'convert'
+    QTest.mouseClick(window, Qt.LeftButton, Qt.ControlModifier, model_point(view, (0, 0, 10)))
+    projected = {shape['type']: shape for shape in editor.shapes}
+    assert set(projected) == {'ellipse', 'spline'} and all(shape.get('projection_ref') for shape in projected.values())
+    assert projected['spline']['bezier_degrees'] == [2]
+    assert editor.definition().freedom == 0
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert not editor.shapes
+    QTest.keyClick(window, Qt.Key_Y, Qt.ControlModifier)
+    assert {shape['type']: shape for shape in editor.shapes} == projected
+    assert set(view._data['drawing'][1]) == {6.0}
+    app.finishSketch()
+    child = app.session.document.last('sketch')
+    solid = command('extrude', sketch=child, distance=2)
+    raw = app.session.document.find(source)['params']['shapes']
+    target = str(Path(folder) / 'curved-projection.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert app.session.model['status'][solid] == 'ok'
+    np.testing.assert_allclose(app.session.model['props']['volume'], 12 * (80 * np.pi + 40 * 16 / 3))
+    command('edit_feature', id=source, params={'shapes': [dict(raw[0], ry=12), dict(raw[1], points=[[20, 0], [0, 24], [-20, 0]])]})
+    np.testing.assert_allclose(app.session.model['props']['volume'], 12 * (120 * np.pi + 320))
+    app.editFeature(child)
+    updated = {shape['type']: shape for shape in app._sketch.shapes}
+    assert updated['ellipse']['ry'] == 12 and updated['spline']['points'][1] == [0, 24]
+    assert [shape['projection_ref'] for shape in updated.values()] == [shape['projection_ref'] for shape in projected.values()]
+    app.cancelSketch()
+
+
 def sketch_derived_workflow(window, app, view):
     app.newOf('part')
     replies = []
@@ -399,6 +449,777 @@ def sketch_chain_offset_workflow(window, app, view, folder):
     assert app.session.model['status'][solid] == 'ok' and np.isclose(app.session.model['props']['volume'], expected)
     app.editFeature(sketch)
     assert app._sketch.shapes[4:] == edited and not app.sketchDefinition['broken_derived']
+    app.cancelSketch()
+
+
+def sketch_arc_workflow(window, app, view, folder):
+    app.newOf('part')
+    app.session.selection['plane'] = 'XY'
+    app.startSketch()
+    wait_for_view()
+    editor = app._sketch
+    editor.snaps = editor.snaps | {'grid'}
+
+    def at(xpos, ypos):
+        return model_point(view, planes.to_world([(xpos, ypos)], editor.plane, editor.offset)[0])
+
+    def click(xpos, ypos):
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at(xpos, ypos))
+
+    def press(key, modifier=Qt.NoModifier):
+        QTest.keyClick(window, key, modifier)
+
+    view.forceActiveFocus()
+    press(Qt.Key_A)
+    assert editor.tool == 'arc'
+    menu = visual_item(window, 'sketchArcMenu')
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, scene_point(menu, menu.width() / 2, menu.height() / 2))
+    QTest.qWait(40)
+    item = visual_item(window, 'menuItem_arc3')
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, scene_point(item, item.width() / 2, item.height() / 2))
+    assert editor.tool == 'arc3'
+    click(-10, 0)
+    click(10, 0)
+    hover_view(window, view, at(0, 10))
+    assert editor.preview()['type'] == 'arc'
+    click(0, 10)
+    assert np.isclose(editor.shapes[0]['r'], 10)
+    press(Qt.Key_Z, Qt.ControlModifier)
+    assert not editor.shapes
+
+    press(Qt.Key_L)
+    click(-15, -10)
+    click(15, -10)
+    press(Qt.Key_A)
+    assert editor.tool == 'tangent_arc' and editor.draft['source'] == 0
+    hover_view(window, view, at(15, 10))
+    assert editor.preview()['type'] == 'arc'
+    click(15, 10)
+    assert editor.tool == 'line' and editor.draft['tail_ref'] == (1, ('end', 1))
+    click(-15, 10)
+    press(Qt.Key_A)
+    assert editor.tool == 'tangent_arc'
+    click(-15, -10)
+    assert editor.tool == 'line' and editor.draft is None
+    tangents = [relation for relation in editor.constraints if relation['kind'] == 'tangent']
+    assert len(tangents) == 2 and [relation['shapes'] for relation in tangents] == [[0, 1], [2, 3]]
+    app.finishSketch()
+    sketch = app.session.document.last('sketch')
+    replies = []
+    app.session.execute('extrude', {'sketch': sketch, 'distance': 3}, replies.append)
+    assert replies[0]['ok'], replies[0]
+    expected = (30 * 20 + np.pi * 10 ** 2) * 3
+    assert np.isclose(app.session.model['props']['volume'], expected)
+    target = str(Path(folder) / 'tangent-arcs.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert np.isclose(app.session.model['props']['volume'], expected)
+    app.editFeature(sketch)
+    assert [relation for relation in app._sketch.constraints if relation['kind'] == 'tangent'] == tangents
+    app.cancelSketch()
+
+
+def sketch_fillet_workflow(window, app, view, folder):
+    app.newOf('part')
+    source = [{'type': 'line', 'x1': -28, 'y1': 0, 'x2': 20, 'y2': 0, 'entity_id': 'diameter'},
+              {'type': 'arc', 'cx': 0, 'cy': 0, 'r': 20, 'a0': 0, 'a1': 220, 'entity_id': 'rim'}]
+    replies = []
+    app.session.execute('sketch', {'shapes': source}, replies.append)
+    assert replies[0]['ok'], replies[0]
+    sketch = replies[-1]['id']
+    app.editFeature(sketch)
+    wait_for_view()
+    editor = app._sketch
+
+    def at(xpos, ypos):
+        return model_point(view, planes.to_world([(xpos, ypos)], editor.plane, editor.offset)[0])
+
+    def click(xpos, ypos):
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at(xpos, ypos))
+
+    def click_item(name):
+        item = visual_item(window, name)
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, scene_point(item, item.width() / 2, item.height() / 2))
+
+    def radius(*keys):
+        QTest.qWait(30)
+        click_item('formNumber_opt_radius')
+        assert visual_item(window, 'formNumber_opt_radius').hasActiveFocus()
+        QTest.mouseMove(window, at(20, 0))
+        hover_view(window, view, at(20, 0))
+        QTest.keyClick(window, Qt.Key_A, Qt.ControlModifier)
+        for key in keys:
+            QTest.keyClick(window, key)
+
+    view.forceActiveFocus()
+    click_item('sketchFillet')
+    assert editor.tool == 'fillet'
+    hover_view(window, view, at(20, 0))
+    assert editor.preview()['r'] == 5 and any(row['text'].startswith('R 5') for row in view.labels)
+    original = editor.snapshot()
+    notices = []
+    app.notice.connect(notices.append)
+    radius(Qt.Key_4, Qt.Key_0)
+    assert editor.options['radius'] == 40 and editor.preview() is None
+    click(20, 0)
+    assert editor.snapshot() == original and any('太大' in notice for notice in notices)
+    app.notice.disconnect(notices.append)
+    radius(Qt.Key_4)
+    preview = editor.preview()
+    assert preview is not None and preview['r'] == 4, (editor.options, editor.cursor, editor._fillet_preview()[1])
+    click(20, 0)
+    first = editor.snapshot()
+    assert len(first[0]) == 3 and first[0][2]['r'] == 4
+
+    click(-7, 0)
+    assert editor._fillet_first == (0, 0)
+    QTest.keyClick(window, Qt.Key_Escape)
+    assert editor._fillet_first is None and editor.tool == 'fillet'
+    click(-7, 0)
+    arc_pick = (-10 * np.sqrt(3), 10)
+    hover_view(window, view, at(*arc_pick))
+    preview = editor.preview()
+    np.testing.assert_allclose([preview['cx'], preview['cy'], preview['r']], [-np.sqrt(240), 4, 4])
+    assert editor.snapshot() == first
+    click(*arc_pick)
+    both = editor.snapshot()
+    assert len(both[0]) == 4 and both[0][-1] == preview
+    assert sum(relation['kind'] == 'tangent' for relation in both[2]) == 4
+    view.forceActiveFocus()
+    for key, snapshot in ((Qt.Key_Z, first), (Qt.Key_Z, original), (Qt.Key_Y, first), (Qt.Key_Y, both)):
+        QTest.keyClick(window, key, Qt.ControlModifier)
+        assert editor.snapshot() == snapshot
+    app.finishSketch()
+    stored = app.session.document.find(sketch)['params']
+    assert stored['constraints'] == both[2]
+    assert stored['shapes'][:2] == both[0][:2]
+    new_ids = [shape['entity_id'] for shape in stored['shapes'][2:]]
+    assert len(set(new_ids)) == 2 and all(new_ids)
+    assert [dict(arc, entity_id=identifier) for arc, identifier in zip(both[0][2:], new_ids)] == stored['shapes'][2:]
+
+    app.session.execute('extrude', {'sketch': sketch, 'distance': 3}, replies.append)
+    assert replies[-1]['ok'], replies[-1]
+    solid = replies[-1]['id']
+    centre = np.sqrt(240)
+    angle = np.arctan2(4, centre)
+    expected = 3 * (20 ** 2 * (np.pi - 2 * angle) / 2 + 4 * centre + 4 ** 2 * (np.pi / 2 + angle))
+    np.testing.assert_allclose(app.session.model['props']['volume'], expected, rtol=1e-10)
+    target = str(Path(folder) / 'sketch-fillets.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert app.session.model['status'][solid] == 'ok'
+    np.testing.assert_allclose(app.session.model['props']['volume'], expected, rtol=1e-10)
+    app.editFeature(sketch)
+    assert app._sketch.snapshot() == (stored['shapes'], both[1], stored['constraints'], both[3])
+    app.cancelSketch()
+
+
+def sketch_curve_edit_workflow(window, app, view, folder):
+    app.newOf('part')
+    source = [dict(type='ellipse', cx=-26, cy=0, rx=13, ry=8, entity_id='ellipse'),
+              dict(type='line', x1=-39, y1=0, x2=-13, y2=0, entity_id='chord'),
+              dict(type='spline', points=[[14, 0], [22, 16], [30, 0]], style=True, entity_id='spline'),
+              dict(type='line', x1=34, y1=-8, x2=14, y2=-8, entity_id='base'),
+              dict(type='line', x1=14, y1=-8, x2=14, y2=0, entity_id='side')]
+    replies = []
+    app.session.execute('sketch', {'shapes': source}, replies.append)
+    assert replies[-1]['ok'], replies[-1]
+    sketch = replies[-1]['id']
+    app.editFeature(sketch)
+    wait_for_view()
+    editor = app._sketch
+
+    def at(xpos, ypos):
+        world = planes.to_world([(xpos, ypos)], editor.plane, editor.offset)[0]
+        return model_point(view, world)
+
+    def click(xpos, ypos):
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at(xpos, ypos))
+
+    def click_item(name):
+        item = visual_item(window, name)
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, scene_point(item, item.width() / 2, item.height() / 2))
+
+    original = editor.snapshot()
+    view.forceActiveFocus()
+    QTest.keyClick(window, Qt.Key_T)
+    assert editor.tool == 'trim'
+    hover_view(window, view, at(-26, 8))
+    mark = editor.preview()
+    assert mark['type'] == 'ellipse' and editor.snapshot() == original
+    np.testing.assert_allclose([mark['a0'], mark['a1']], [0, 180], atol=1e-9)
+    orange = [(start, end) for start, end, state in editor.drawing()[0] if state == 1]
+    assert orange and all(min(start[1], end[1]) >= -1e-9 for start, end in orange)
+    click(-26, 8)
+    trimmed = editor.snapshot()
+    assert trimmed != original and trimmed[0][0]['entity_id'] == 'ellipse'
+    np.testing.assert_allclose([trimmed[0][0]['a0'], trimmed[0][0]['a1']], [180, 360], atol=1e-9)
+    click_item('sketchTrimMenu')
+    QTest.qWait(40)
+    click_item('menuItem_extend')
+    assert editor.tool == 'extend'
+    hover_view(window, view, at(29, 1.875))
+    mark = editor.preview()
+    assert mark['type'] == 'line' and editor.snapshot() == trimmed
+    np.testing.assert_allclose([mark['x1'], mark['y1'], mark['x2'], mark['y2']], [30, 0, 34, -8], atol=1e-9)
+    click(29, 1.875)
+    extended = editor.snapshot()
+    assert extended[0][2]['entity_id'] == 'spline' and extended[0][2]['bezier_degrees'] == [2, 1], editor.shapes[2]
+    np.testing.assert_allclose(extended[0][2]['points'][-1], [34, -8])
+    view.forceActiveFocus()
+    for key, expected in ((Qt.Key_Z, trimmed), (Qt.Key_Z, original), (Qt.Key_Y, trimmed), (Qt.Key_Y, extended)):
+        QTest.keyClick(window, key, Qt.ControlModifier)
+        assert editor.snapshot() == expected
+    app.finishSketch()
+    app.session.execute('extrude', {'sketch': sketch, 'distance': 3}, replies.append)
+    assert replies[-1]['ok'], replies[-1]
+    expected = (np.pi * 13 * 8 / 2 + 16 * 16 / 3 + 16 * 8 + 4 * 8 / 2) * 3
+    np.testing.assert_allclose(app.session.model['props']['volume'], expected, rtol=1e-9)
+    target = str(Path(folder) / 'curve-edits.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    np.testing.assert_allclose(app.session.model['props']['volume'], expected, rtol=1e-9)
+    app.editFeature(sketch)
+    assert app._sketch.snapshot() == extended
+    app.cancelSketch()
+
+
+def spatial_sketch_workflow(window, app, view, folder):
+    session = app.session
+    app.newOf('part')
+    app.setTab('sketch')
+    view.snap_view('iso')
+    wait_for_view()
+
+    def click_item(name, double=False):
+        QTest.qWait(35)
+        item = visual_item(window, name)
+        assert item.isVisible(), name
+        click = QTest.mouseDClick if double else QTest.mouseClick
+        click(window, Qt.LeftButton, Qt.NoModifier, scene_point(item, item.width() / 2, item.height() / 2))
+
+    def point(world, modifiers=Qt.NoModifier):
+        QTest.mouseClick(window, Qt.LeftButton, modifiers, model_point(view, world))
+
+    def key(code, modifiers=Qt.NoModifier):
+        QTest.keyClick(window, code, modifiers)
+
+    before = session.document.revision
+    click_item('spatialSketchMenu')
+    click_item('menuItem_sketch3d')
+    editor = app._spatial
+    assert editor is not None and not editor.path.points and not app.canUndo
+    assert visual_item(window, 'spatialCoordinates').isVisible()
+    key(Qt.Key_Return)
+    assert app._spatial is editor and session.document.revision == before
+    hover_view(window, view, model_point(view, (0, 0, 0)))
+    assert '原点' in app.hoverText and view._spatial_cursor == (0, 0, 0)
+    point((0, 0, 0))
+    for plane, target in (('YZ', (0, 0, 24)), ('XZ', (24, 0, 24)), ('XY', (24, 24, 24))):
+        key(Qt.Key_Tab)
+        assert editor.plane == plane, (editor.plane, view.hasActiveFocus())
+        hover_view(window, view, model_point(view, target))
+        assert any(view._data['drawing'][1] == 3) and 'Z ' in app.hoverText
+        point(target, Qt.ShiftModifier)
+    path = editor.path
+    first, second, third, last = path.points
+    assert first == (0, 0, 0) and second[:2] == (0, 0) and second[2] == third[2] == last[2] and third[0] == last[0]
+    np.testing.assert_allclose(path.points, [[0, 0, 0], [0, 0, 24], [24, 0, 24], [24, 24, 24]], atol=0.6)
+    assert abs(np.linalg.det(path.points[1:])) > 10000
+
+    start, end = model_point(view, last), model_point(view, (last[0], 32, last[2]))
+    QTest.mousePress(window, Qt.LeftButton, Qt.NoModifier, start)
+    QTest.mouseMove(window, end)
+    assert editor.path == path and view._spatial_grab is not None
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, end)
+    moved = editor.path
+    assert moved.points[:3] == path.points[:3] and moved.points[-1][2] == last[2] and moved.points[-1][1] > 30
+    key(Qt.Key_Z, Qt.ControlModifier)
+    assert editor.path == path and app.canRedo
+    key(Qt.Key_Y, Qt.ControlModifier)
+    assert editor.path == moved
+    key(Qt.Key_Z, Qt.ControlModifier)
+    point(last)
+    key(Qt.Key_Delete)
+    assert editor.path.points == path.points[:3]
+    key(Qt.Key_Z, Qt.ControlModifier)
+    assert editor.path == path and session.document.revision == before
+    app.startCommand('extrude')
+    app.newDocument()
+    assert app._spatial is editor and editor.path == path and not session.document.features
+    key(Qt.Key_Return)
+    assert not app.spatialSketch['active'] and app.canUndo and not app.canRedo
+    identifier = session.selection['feature']
+    feature = session.document.find(identifier)
+    assert feature['type'] == 'sketch3d' and feature['params'] == path.params()
+    assert session.document.revision == before + 1 and session.model['status'][identifier] == 'ok'
+    np.testing.assert_allclose(session.model['sketches'][identifier], np.stack([path.points[:-1], path.points[1:]], axis=1))
+
+    click_item('featureRow_' + identifier, double=True)
+    editor = app._spatial
+    assert editor is not None and editor.path == path and identifier not in view._sketch_owner
+    item = visual_item(window, 'spatialCoordinates')
+    click_item('spatialCoordinates')
+    key(Qt.Key_A, Qt.ControlModifier)
+    key(Qt.Key_1)
+    assert item.property('text') == '1'
+    click_item('spatialFormAccept')
+    assert app._spatial is editor and app.spatialSketch['error'] and session.document.revision == before + 1
+    key(Qt.Key_Escape)
+    assert app._spatial is None and identifier in view._sketch_owner and session.document.find(identifier)['params'] == path.params()
+
+    replies = []
+    session.execute('sketch', {'plane': 'XY', 'shapes': [dict(type='circle', cx=0, cy=0, r=1.5)]}, replies.append)
+    assert replies[-1]['ok'], replies[-1]
+    profile = replies[-1]['id']
+    app.selectFeature(identifier)
+    app.startCommand('sweep')
+    assert forms.values_of(app._form)['path'] == identifier and forms.values_of(app._form)['sketch'] == profile
+    click_item('featureFormAccept')
+    sweep = session.document.features[-1]
+    assert sweep['type'] == 'sweep' and session.model['status'][sweep['id']] == 'ok', session.model['status']
+    expected = np.pi * 1.5 ** 2 * np.linalg.norm(np.diff(path.points, axis=0), axis=1).sum()
+    np.testing.assert_allclose(session.model['props']['volume'], expected, rtol=0.02)
+    target = str(Path(folder) / 'spatial-sweep.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert session.document.find(identifier)['params'] == path.params() and session.model['status'][sweep['id']] == 'ok'
+    np.testing.assert_allclose(session.model['props']['volume'], expected, rtol=0.02)
+    click_item('featureRow_' + identifier, double=True)
+    revised = list(path.points)
+    revised[-1] = (last[0], last[1] + 12, last[2])
+    app.setField('points', '; '.join(','.join(map(str, coords)) for coords in revised))
+    click_item('spatialFormAccept')
+    assert session.document.find(identifier)['params']['points'] == [list(coords) for coords in revised]
+    assert session.model['status'][sweep['id']] == 'ok' and session.model['props']['volume'] > expected
+    key(Qt.Key_Z, Qt.ControlModifier)
+    np.testing.assert_allclose(session.model['props']['volume'], expected, rtol=0.02)
+
+    app.newOf('part')
+    app.startCommand('sketch3d')
+    app.setField('points', '0, 0, 0; 0, 0, 24; 24, 0, 24; 24, 24, 24')
+    click_item('formOption_kind_spline')
+    click_item('formCheck_closed')
+    QTest.qWait(210)
+    samples = app._spatial.samples
+    assert samples is not None and len(samples) > 10 and not session.document.features
+    click_item('spatialFormAccept')
+    stored = session.document.features[-1]
+    assert stored['params']['closed'] and stored['params']['kind'] == 'spline' and app._spatial is None
+    np.testing.assert_array_equal(session.model['sketches'][stored['id']], samples)
+
+
+def spatial_face_workflow(window, app, view):
+    session = app.session
+    app.newOf('part')
+
+    def execute(command, **params):
+        replies = []
+        session.execute(command, params, replies.append)
+        assert replies[-1]['ok'], replies[-1]
+        return replies[-1].get('id')
+
+    def click(name):
+        item = visual_item(window, name)
+        assert item.isVisible(), name
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, scene_point(item, item.width() / 2, item.height() / 2))
+
+    identifier = execute('plane', base='XY', offset=15, angle=34)
+    execute('sketch', plane=identifier, shapes=[dict(type='rect', cx=30, cy=8, w=42, h=24)])
+    execute('extrude', distance=11)
+    frame = session.model['work_planes'][identifier]
+    base, _, _, normal = planes.frame(frame)
+    view.snap_view('iso')
+    app.selectFeature(identifier)
+    before = session.document.revision
+    app.startCommand('sketch3d')
+    assert app._spatial.plane == SELECTED_PLANE and app._spatial.reference == frame
+    np.testing.assert_allclose(app._spatial.anchor(), base)
+    QTest.keyClick(window, Qt.Key_Escape)
+    app.startCommand('sketch3d')
+    editor = app._spatial
+    assert editor.plane == 'XY'
+
+    preset_before = app.navigationPreset
+    start, end = scene_point(view, view.width() / 2, view.height() / 2), scene_point(view, view.width() / 2 + 43, view.height() / 2 + 20)
+    for preset, modifier, rotates in (('solidworks', Qt.NoModifier, True), ('solidworks', Qt.ShiftModifier, False),
+                                     ('fusion', Qt.NoModifier, False), ('fusion', Qt.ShiftModifier, True)):
+        app.setNavigationPreset(preset)
+        heading = view.view_state()[:2]
+        target = view.view_state()[2]
+        QTest.mousePress(window, Qt.MiddleButton, modifier, start)
+        QTest.mouseMove(window, end)
+        QTest.mouseRelease(window, Qt.MiddleButton, modifier, end)
+        assert (view.view_state()[:2] != heading) == rotates and not editor.path.points
+        if not rotates:
+            assert not np.array_equal(view.view_state()[2], target)
+    app.setNavigationPreset(preset_before)
+    view.snap_view('iso')
+
+    vertices = session.model['vertices']
+    screen, depths = view._camera.project(vertices, view.width(), view.height())
+    near, far = int(depths.argmin()), int(depths.argmax())
+    assert view._spatial_snap(*screen[far]) is None
+    corner = tuple(vertices[near])
+    local = model_point(view, corner)
+    body_id = session.model['bodies'][0]['id']
+    app._body_action(body_id, 'toggle')
+    assert view._spatial_snap(*screen[near]) is None
+    app._body_action(body_id, 'toggle')
+    hover_view(window, view, local)
+    assert view._spatial_cursor == corner and '实体顶点' in app.hoverText
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, local)
+    assert editor.path.points == (corner,)
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert not editor.path.points
+
+    click('spatialPickPlane')
+    assert app.spatialSketch['pickingPlane']
+    QTest.keyClick(window, Qt.Key_Escape)
+    assert not app.spatialSketch['pickingPlane'] and app._spatial is editor
+    click('spatialPickPlane')
+    cap = next(face for face in session.model['faces'] if face.get('normal') is not None and face['normal'] @ normal > 0.999)
+    centre = cap['center']
+    local = model_point(view, centre)
+    hover_view(window, view, local)
+    assert view._hover == ('face', cap['id'])
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, local)
+    assert editor.plane == SELECTED_PLANE and not editor.picking_plane and not editor.path.points
+    offset = float(np.asarray(centre) @ normal)
+    _, across, up, _ = planes.frame(editor.support)
+    for target in (np.asarray(centre) - across * 6, np.asarray(centre) + across * 7 + up * 3):
+        QTest.mouseClick(window, Qt.LeftButton, Qt.ControlModifier, model_point(view, target))
+        assert np.isclose(np.asarray(editor.path.points[-1]) @ normal, offset, atol=1e-7)
+        np.testing.assert_allclose(editor.path.points[-1], target, atol=0.4)
+    QTest.keyClick(window, Qt.Key_Tab)
+    assert editor.plane == 'XY'
+    click('formOption_work_plane_' + SELECTED_PLANE)
+    assert editor.plane == SELECTED_PLANE
+    app.viewAction('normal')
+    wait_for_view()
+    np.testing.assert_allclose(view._camera.basis()[0], -normal, atol=1e-7)
+    QTest.keyClick(window, Qt.Key_Escape)
+    assert app._spatial is None and session.document.revision == before
+
+
+def surface_curve_workflow(window, app, view, folder):
+    session = app.session
+    app.newOf('part')
+
+    def execute(command, **params):
+        replies = []
+        session.execute(command, params, replies.append)
+        assert replies[-1]['ok'], replies[-1]
+        return replies[-1].get('id')
+
+    def click(name, *, double=False):
+        QTest.qWait(35)
+        item = visual_item(window, name)
+        assert item.isVisible() and item.isEnabled(), name
+        (QTest.mouseDClick if double else QTest.mouseClick)(window, Qt.LeftButton, Qt.NoModifier,
+                                                           scene_point(item, item.width() / 2, item.height() / 2))
+        QTest.qWait(25)
+
+    def cylinder(angle, height):
+        return 20 * math.cos(angle), 20 * math.sin(angle), height
+
+    def point(world):
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, model_point(view, world))
+
+    base = execute('sketch', shapes=[dict(type='circle', cx=0, cy=0, r=20)])
+    source_body = execute('extrude', sketch=base, distance=44)
+    view.snap_view('right')
+    app.setTab('sketch')
+    wait_for_view()
+    before = session.document.revision
+    click('spatialSketchMenu')
+    click('menuItem_curve_surface')
+    editor = app._surface_sketch
+    assert editor is not None and editor.picking_face and not editor.path.points
+    assert visual_item(window, 'surfaceCoordinates').isVisible()
+    side = next(face['id'] for face in session.model['faces'] if face['type'] == 'cylinder')
+    spot = model_point(view, cylinder(0.1, 22))
+    hover_view(window, view, spot)
+    assert view._hover == ('face', side)
+    point(cylinder(0.1, 22))
+    assert editor.face == side and not editor.picking_face and not editor.path.points
+    assert editor.path.faces[0]['owner'] == source_body
+    QTest.keyClick(window, Qt.Key_Return)
+    assert app._surface_sketch is editor and session.document.revision == before
+
+    targets = [cylinder(-0.42, 11), cylinder(-0.05, 23), cylinder(0.38, 34)]
+    for target in targets:
+        point(target)
+    QTest.qWait(195)
+    assert len(editor.path.points) == 3 and editor.preview is not None and not editor.error, (editor.path, editor.error)
+    assert editor.path.wrap and abs(editor.path.points[1][0] - editor.path.points[2][0]) > 0.8
+    np.testing.assert_allclose(editor.world, targets, atol=0.35)
+    path = editor.path
+    start, end = model_point(view, editor.world[1]), model_point(view, cylinder(0.06, 29))
+    QTest.mousePress(window, Qt.LeftButton, Qt.NoModifier, start)
+    QTest.mouseMove(window, end)
+    assert view._surface_grab is not None and editor.path == path
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, end)
+    changed = editor.path
+    assert changed.points[1] != path.points[1] and changed.points[::2] == path.points[::2]
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert editor.path == path and app.canRedo
+    QTest.keyClick(window, Qt.Key_Y, Qt.ControlModifier)
+    assert editor.path == changed
+    QTest.keyClick(window, Qt.Key_Delete)
+    assert editor.path == changed
+    QTest.qWait(195)
+    point(editor.world[1])
+    QTest.keyClick(window, Qt.Key_Delete)
+    assert editor.path.points == changed.points[::2]
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert editor.path == changed and session.document.revision == before
+    click('surfacePickFace')
+    assert editor.picking_face
+    QTest.keyClick(window, Qt.Key_Escape)
+    assert app._surface_sketch is editor and not editor.picking_face
+    QTest.qWait(195)
+    samples = editor.preview['lines']
+    assert samples is not None and len(samples) > 10
+    points = samples.reshape(-1, 3)
+    np.testing.assert_allclose(np.linalg.norm(points[:, :2], axis=1), 20, atol=1e-5)
+    assert np.min(points[:, 0]) > 17 and 0 < np.min(points[:, 2]) and np.max(points[:, 2]) < 44
+    click('surfaceFormAccept')
+    identifier = session.document.features[-1]['id']
+    assert app._surface_sketch is None and session.document.find(identifier)['params'] == changed.params(), (
+        app.surfaceSketch, session.document.find(identifier), changed.params(), session.model['status'])
+    np.testing.assert_array_equal(session.model['sketches'][identifier], samples)
+
+    extra = execute('sketch', shapes=[dict(type='rect', cx=68, cy=0, w=18, h=12)])
+    execute('extrude', sketch=extra, distance=22, op='new')
+    assert len(view._full['bodies']) == 2
+    click('featureRow_' + identifier, double=True)
+    editor = app._surface_sketch
+    assert editor is not None and editor.path == changed and len(view._full['bodies']) == 1
+    click('surfaceCoordinates')
+    QTest.keyClick(window, Qt.Key_A, Qt.ControlModifier)
+    QTest.keyClick(window, Qt.Key_2)
+    click('surfaceFormAccept')
+    assert app._surface_sketch is editor and app.surfaceSketch['error']
+    app.setField('points', '0.92, 0.22; 0.99, 0.44; 0.06, 0.72')
+    QTest.qWait(195)
+    assert editor.preview['lines'] is not None and not app.surfaceSketch['error']
+    params = editor.path.params()
+    click('surfaceFormAccept')
+    assert app._surface_sketch is None and len(view._full['bodies']) == 2
+    assert session.document.find(identifier)['params'] == params and session.model['status'][identifier] == 'ok'
+    target = str(Path(folder) / 'surface-curve.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert session.document.find(identifier)['params'] == params and session.model['status'][identifier] == 'ok'
+
+    app.startCommand('curve_surface_offset')
+    assert app._form['kind'] == 'curve_surface_offset'
+    if next(field for field in app._form['fields'] if field['key'] == 'path')['value'] != identifier:
+        app.setField('path', identifier)
+    app.setField('distance', 25.0)
+    QTest.qWait(250)
+    assert app.previewNote and not len(view._curve_preview), app.previewNote
+    app.setField('distance', 2.0)
+    QTest.qWait(250)
+    preview = view._curve_preview.copy()
+    assert len(preview) > 10 and not app.previewNote, (len(preview), app.previewNote)
+    source = session.model['sketches'][identifier].reshape(-1, 2, 3)
+
+    def distances_to_curve(points, segments):
+        starts, directions = segments[:, 0], segments[:, 1] - segments[:, 0]
+        squared = np.einsum('ij,ij->i', directions, directions)
+        projection = np.einsum('ijk,ijk->ij', points[:, None] - starts[None], directions[None]) / squared[None]
+        nearest = starts[None] + np.clip(projection, 0.0, 1.0)[:, :, None] * directions[None]
+        return np.linalg.norm(points[:, None] - nearest, axis=2).min(axis=1)
+
+    gaps = distances_to_curve(preview.reshape(-1, 3), source)
+    np.testing.assert_allclose(gaps, 2.0, atol=1e-3)
+
+    app.setField('reverse', True)
+    QTest.qWait(250)
+    reversed_preview = view._curve_preview.copy()
+    reversed_points = reversed_preview.reshape(-1, 3)
+    np.testing.assert_allclose(distances_to_curve(reversed_points, source), 2.0, atol=1e-3)
+    np.testing.assert_allclose(distances_to_curve(reversed_points, preview.reshape(-1, 2, 3)), 4.0, atol=5e-3)
+    app.acceptForm()
+    offset = session.document.features[-1]['id']
+    assert session.model['status'][offset] == 'ok'
+    saved_lines = session.model['sketches'][offset]
+    np.testing.assert_array_equal(saved_lines, reversed_preview)
+    target = str(Path(folder) / 'surface-offset.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert session.model['status'][offset] == 'ok'
+    np.testing.assert_array_equal(session.model['sketches'][offset], saved_lines)
+
+    click('featureRow_' + offset, double=True)
+    assert app._form['kind'] == 'curve_surface_offset' and app._form['editing'] == offset
+    QTest.qWait(250)
+    assert len(view._curve_preview) > 10 and not app.previewNote
+    app.setField('distance', 3.0)
+    QTest.qWait(250)
+    edited_preview = view._curve_preview.copy()
+    np.testing.assert_allclose(distances_to_curve(edited_preview.reshape(-1, 3), source), 3.0, atol=2e-3)
+    app.acceptForm()
+    assert session.document.find(offset)['params']['distance'] == 3.0
+    assert session.model['status'][offset] == 'ok'
+    edited_lines = session.model['sketches'][offset]
+    np.testing.assert_array_equal(edited_lines, edited_preview)
+    target = str(Path(folder) / 'surface-offset-edited.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert session.document.find(offset)['params']['distance'] == 3.0
+    assert session.model['status'][offset] == 'ok'
+    np.testing.assert_array_equal(session.model['sketches'][offset], edited_lines)
+
+    app.newOf('part')
+    profile = execute('sketch', plane='XZ', shapes=[
+        dict(type='line', x1=0, y1=0, x2=10, y2=0),
+        dict(type='line', x1=10, y1=0, x2=0, y2=30),
+        dict(type='line', x1=0, y1=30, x2=0, y2=0),
+    ])
+    execute('revolve', sketch=profile, axis='SY', angle=360)
+    face = next(face for face in session.model['faces'] if face['type'] == 'cone')
+    reference = {'point': face['center'], 'area': face['area'], 'type': face['type'],
+                 'owner': face.get('feature'), 'index': face['id']}
+    cone_path = execute('curve_surface', faces=[reference], points=[[0.05, 0.15], [0.20, 0.32], [0.4, 0.48]])
+    app.selectFeature(cone_path)
+    app.startCommand('curve_surface_offset')
+    if next(field for field in app._form['fields'] if field['key'] == 'path')['value'] != cone_path:
+        app.setField('path', cone_path)
+    QTest.qWait(250)
+    cone_preview = view._curve_preview.copy()
+    assert len(cone_preview) > 10 and not app.previewNote, app.previewNote
+    app.acceptForm()
+    cone_offset = session.document.features[-1]['id']
+    assert session.model['status'][cone_offset] == 'ok'
+    np.testing.assert_array_equal(session.model['sketches'][cone_offset], cone_preview)
+
+    app.newOf('part')
+    profile = execute('sketch', plane='XZ', shapes=[
+        dict(type='arc', cx=0, cy=0, r=10, a0=-90, a1=90),
+        dict(type='line', x1=0, y1=10, x2=0, y2=-10),
+    ])
+    execute('revolve', sketch=profile, axis='SY', angle=360)
+    face = next(face for face in session.model['faces'] if face['type'] == 'sphere')
+    reference = {'point': face['center'], 'area': face['area'], 'type': face['type'],
+                 'owner': face.get('feature'), 'index': face['id']}
+    sphere_path = execute('curve_surface', faces=[reference],
+                          points=[[0.05, 0.54], [0.20, 0.58], [0.40, 0.62]])
+    app.selectFeature(sphere_path)
+    app.startCommand('curve_surface_offset')
+    if next(field for field in app._form['fields'] if field['key'] == 'path')['value'] != sphere_path:
+        app.setField('path', sphere_path)
+    QTest.qWait(250)
+    sphere_preview = view._curve_preview.copy()
+    assert len(sphere_preview) > 10 and not app.previewNote, app.previewNote
+    app.setField('reverse', True)
+    QTest.qWait(250)
+    sphere_preview = view._curve_preview.copy()
+    assert len(sphere_preview) > 10 and not app.previewNote, app.previewNote
+    app.acceptForm()
+    sphere_offset = session.document.features[-1]['id']
+    assert session.model['status'][sphere_offset] == 'ok'
+    np.testing.assert_array_equal(session.model['sketches'][sphere_offset], sphere_preview)
+    target = str(Path(folder) / 'surface-sphere-offset.gform')
+    app.saveDocument(target)
+    app.newDocument()
+    app.openDocument(target)
+    assert session.model['status'][sphere_offset] == 'ok'
+    np.testing.assert_array_equal(session.model['sketches'][sphere_offset], sphere_preview)
+
+    from tests.smoke_surface_torus import torus_offset_workflow
+    torus_offset_workflow(app, view, folder)
+
+
+def sketch_trim_stroke_workflow(window, app, view):
+    app.newOf('part')
+    heights = (-12, -4, 4, 12)
+    bars = [dict(type='line', x1=-20, y1=height, x2=20, y2=height) for height in heights]
+    divider = dict(type='line', x1=5, y1=-20, x2=5, y2=20, fixed=True)
+    replies = []
+    app.session.execute('sketch', {'shapes': [*bars, divider]}, replies.append)
+    assert replies[-1]['ok'], replies[-1]
+    app.editFeature(replies[-1]['id'])
+    wait_for_view()
+    editor = app._sketch
+
+    def at(xpos, ypos):
+        return model_point(view, planes.to_world([(xpos, ypos)], editor.plane, editor.offset)[0])
+
+    start, finish = at(15, -17), at(15, 17)
+    original = editor.snapshot()
+    view.forceActiveFocus()
+    QTest.keyClick(window, Qt.Key_T)
+    assert editor.tool == 'trim'
+
+    def drag():
+        QTest.mousePress(window, Qt.LeftButton, Qt.NoModifier, start)
+        QTest.mouseMove(window, finish)
+        assert editor.snapshot() == original
+        ends, states, _ = view._data['drawing']
+        orange = ends[states == 1]
+        expected = planes.to_world([(xpos, height) for height in heights for xpos in (5, 20)], editor.plane, editor.offset)
+        np.testing.assert_allclose(orange, expected)
+
+    drag()
+    QTest.keyClick(window, Qt.Key_Escape)
+    assert not any(view._data['drawing'][1] == 1) and editor.tool == 'trim'
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, finish)
+    assert editor.snapshot() == original
+    drag()
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, finish)
+    trimmed = editor.snapshot()
+    assert trimmed[0] == [*(dict(shape, x2=5) for shape in original[0][:-1]), original[0][-1]]
+    assert not any(view._data['drawing'][1] == 1)
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert editor.snapshot() == original
+    QTest.keyClick(window, Qt.Key_Y, Qt.ControlModifier)
+    assert editor.snapshot() == trimmed
+    app.cancelSketch()
+
+
+def sketch_box_workflow(window, app, view):
+    app.newOf('part')
+    shapes = [{'type': 'line', 'x1': -32, 'y1': -3, 'x2': 32, 'y2': -3},
+              {'type': 'line', 'x1': -5, 'y1': 2, 'x2': 5, 'y2': 6},
+              {'type': 'circle', 'cx': 22, 'cy': 14, 'r': 3}]
+    replies = []
+    app.session.execute('sketch', {'shapes': shapes}, replies.append)
+    assert replies[0]['ok'], replies[0]
+    app.editFeature(replies[0]['id'])
+    wait_for_view()
+    editor = app._sketch
+    original = editor.snapshot()
+
+    def drag(low, high, *, crossing=False, modifier=Qt.NoModifier):
+        corners = [model_point(view, spot) for spot in planes.to_world((low, high), editor.plane, editor.offset)]
+        start, end = sorted(corners, key=lambda point: point.x(), reverse=crossing)
+        QTest.mousePress(window, Qt.LeftButton, modifier, start)
+        QTest.mouseMove(window, end)
+        assert len(view.band) == 4 and view.bandCrossing == crossing, (editor.box(), view.band)
+        assert view.band[0][1] == view.band[1][1] and view.band[1][0] == view.band[2][0]
+        QTest.mouseRelease(window, Qt.LeftButton, modifier, end)
+        assert not view.band and not editor.clicked
+
+    drag((-12, -9), (12, 10))
+    assert editor.selection == [1]
+    drag((-12, -9), (12, 10), crossing=True)
+    assert editor.selection == [0, 1]
+    drag((16, 9), (28, 20), modifier=Qt.ControlModifier)
+    assert editor.selection == [0, 1, 2] and editor.snapshot() == original
+    QTest.keyClick(window, Qt.Key_Delete)
+    assert not editor.shapes
+    QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+    assert editor.snapshot() == original
     app.cancelSketch()
 
 
@@ -1727,7 +2548,7 @@ def drawing_ribbon_workflow(window, app, engine):
         window.setWidth(width)
 
 
-def run(*, drawing_only=False):
+def run(*, drawing_only=False, spatial_only=False, surface_only=False):
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
     QQuickStyle.setStyle('Basic')
@@ -1754,13 +2575,27 @@ def run(*, drawing_only=False):
         app.drawing.attach(window.findChild(SheetView, 'sheetView'))
         QTest.qWait(100)
         try:
-            if not drawing_only:
+            if surface_only:
+                surface_curve_workflow(window, app, view, folder)
+            elif spatial_only:
+                spatial_sketch_workflow(window, app, view, folder)
+                spatial_face_workflow(window, app, view)
+            elif not drawing_only:
                 sketch_and_extrude(window, app, view)
                 linked_face_workflow(window, app, view, folder)
                 sketch_angle_workflow(window, app, view)
                 sketch_projection_workflow(window, app, view, folder)
+                sketch_curved_projection_workflow(window, app, view, folder)
                 sketch_derived_workflow(window, app, view)
                 sketch_chain_offset_workflow(window, app, view, folder)
+                sketch_arc_workflow(window, app, view, folder)
+                sketch_fillet_workflow(window, app, view, folder)
+                sketch_curve_edit_workflow(window, app, view, folder)
+                spatial_sketch_workflow(window, app, view, folder)
+                spatial_face_workflow(window, app, view)
+                surface_curve_workflow(window, app, view, folder)
+                sketch_trim_stroke_workflow(window, app, view)
+                sketch_box_workflow(window, app, view)
                 reselect_sketch_plane(window, app, view, folder)
                 reselect_fixed_face(window, app, view, folder)
                 multi_body_workflow(window, app, view)
@@ -1769,20 +2604,25 @@ def run(*, drawing_only=False):
                 switch_navigation(window, app, view)
                 click_cube(window, app, view)
                 assembly_mate_workflow(window, app, view, folder)
-            drawing_dimension_workflow(window, app, folder)
-            drawing_derived_workflow(window, app, folder)
-            assembly_drawing_workflow(window, app, folder)
-            drawing_sheets_workflow(window, app, folder)
-            drawing_ribbon_workflow(window, app, engine)
+            if not (spatial_only or surface_only):
+                drawing_dimension_workflow(window, app, folder)
+                drawing_derived_workflow(window, app, folder)
+                assembly_drawing_workflow(window, app, folder)
+                drawing_sheets_workflow(window, app, folder)
+                drawing_ribbon_workflow(window, app, engine)
         finally:
             window.close()
             analysis.shutdown()
             app.session.close()
             del window, engine
-    if drawing_only:
+    if surface_only:
+        print('Surface curve workflow: cylinder drawing across its seam, cone, sphere, and torus offsets, drag/Delete, undo/redo, bidirectional millimetre offsets, live/edit previews and save/reopen OK')
+    elif spatial_only:
+        print('3D sketch workflow: mouse drawing, point dragging, datum/face/Tab planes, visible vertex snaps, mouse presets, spline preview, undo/redo and swept solid OK')
+    elif drawing_only:
         print('Drawing workflow: dimensions, sections, details, sheet tabs, paged assembly BOM, balloons, undo/redo, save/reopen and exports OK')
     else:
-        print('CAD workflow: commands, angular dimensions, sketch freedom, linked projections/offsets/mirrors, chain offsets, linked sketches, historical picking, multi-body features, mates, assembly dragging, sheet tabs, sections, balloons, paged BOM, drawing exports, undo/redo, save/reopen and navigation OK')
+        print('CAD workflow: commands, angular dimensions, sketch freedom, linked straight/curved projections, offsets/mirrors, chain offsets, tangent arcs, sketch fillets at endpoints and crossings, 3D sketch and sweep, surface drawing, cone, sphere, and torus offsets with bidirectional previews, click/drag trim and extend, sketch box selection, linked sketches, historical picking, multi-body features, mates, assembly dragging, sheet tabs, sections, balloons, paged BOM, drawing exports, undo/redo, save/reopen and navigation OK')
 
 
 if __name__ == '__main__':

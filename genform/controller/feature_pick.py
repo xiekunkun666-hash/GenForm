@@ -5,7 +5,7 @@ from .. import forms
 from ..features import BODY_PATTERNS
 
 
-INPUT_MODES = {'extrude': 'extrusion_input', 'combine_bodies': 'combine_input',
+INPUT_MODES = {'extrude': 'extrusion_input', 'combine_bodies': 'combine_input', 'curve_surface': 'surface_curve_input',
                **dict.fromkeys(BODY_PATTERNS, 'pattern_input')}
 
 
@@ -68,6 +68,9 @@ class FeaturePickMixin:
             self.viewport.set_selection(self.session.selection)
 
     def _refresh_feature_picker(self, *, preview=True):
+        if self._surface_sketch is not None:
+            self._sync_surface_sketch(preview=preview)
+            return
         self._form = dict(forms.arrange(self._form, self.session, model=self._feature_pick_model(),
                                         selection=self._feature_pick_selection()))
         self._form_picks()
@@ -123,6 +126,10 @@ class FeaturePickMixin:
     def _show_feature_pick(self):
         form, view = self._form, self.viewport
         if view is None or not form or form['kind'] not in INPUT_MODES:
+            return
+        if self._surface_sketch is not None:
+            face = self._surface_sketch.face
+            view.set_selection({'faces': [] if face is None else [face]})
             return
         model = self._feature_pick_model()
         refs = forms.selected_body_refs(form)

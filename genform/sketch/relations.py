@@ -12,6 +12,11 @@ from .derived import CHAIN_OFFSET, DERIVED_TITLES
 from .dimension import dimension_caption, dimension_value
 
 
+def endpoint_relation(shapes, index, endpoint, other_index, ref, kind='coincident'):
+    return {'kind': kind, 'shapes': [other_index, index], 'types': [shapes[other_index]['type'], shapes[index]['type']],
+            'points': [list(ref), ['end', endpoint]], 'auto': True}
+
+
 def _line_marks(shape):
     """一条直线是水平 / 竖直的 → [(关系键, '', 中点, 往上 (或往右) 让开的方向)]; 都不是是空的。"""
     x1, y1, x2, y2 = (float(shape[key]) for key in ('x1', 'y1', 'x2', 'y2'))
@@ -86,9 +91,9 @@ class RelationMixin:
         for number, relation in enumerate(self.constraints):
             kind, indices = relation['kind'], relation['shapes']
             ident = f'constraint:{number}'
-            if kind == 'coincident':
+            if kind == 'coincident' or (kind == 'tangent' and relation.get('points')):
                 spot = relation_point(self.shapes[indices[0]], relation['points'][0])
-                add(kind, spot, (-0.8, -0.8), ident)
+                add(kind, spot, (-0.8, -0.8) if kind == 'coincident' else (0.8, 0.8), ident)
                 continue
             for index in indices:
                 shape = self.shapes[index]
@@ -115,14 +120,15 @@ class RelationMixin:
                     return index, ref
         return None
 
+    def _link_endpoint(self, index, endpoint, other, kind='coincident'):
+        if other is not None:
+            other_index, ref = other
+            self.constraints.append(endpoint_relation(self.shapes, index, endpoint, other_index, ref, kind))
+
     def _link_chain_line(self, index, start_ref, end_ref):
         shape = self.shapes[index]
-        for endpoint, other in enumerate((start_ref, end_ref)):
-            if other is not None:
-                other_index, ref = other
-                self.constraints.append({'kind': 'coincident', 'shapes': [other_index, index],
-                                         'types': [self.shapes[other_index]['type'], 'line'],
-                                         'points': [list(ref), ['end', endpoint]], 'auto': True})
+        self._link_endpoint(index, 0, start_ref)
+        self._link_endpoint(index, 1, end_ref)
         if 'hv' in self.snaps:
             kind = 'horizontal' if shape['y1'] == shape['y2'] else 'vertical' if shape['x1'] == shape['x2'] else None
             if kind:

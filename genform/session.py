@@ -183,15 +183,16 @@ class Session:
         self.builder.outline(copy.deepcopy(self.document.features), self.document.upto, mode,
                              [[float(value) for value in vector] for vector in frame], done)
 
-    def query(self, mode, data, done):
-        """让内核算一样不改文档的东西 (mode: measure 测量 …) → done(结果, 错误)。"""
+    def query(self, mode, data, done, *, history=True):
+        """不改文档的内核查询 → done(结果, 错误)。与文档无关的查询可省去特征表。"""
         def finish(result, error):
             if self.query_progress is not None:     # 报过进度的查询算完了: 进度条收起来
                 self.query_progress = None
                 if self.on_progress is not None:
                     self.on_progress()
             done(result, error)
-        self.builder.outline(copy.deepcopy(self.document.features), self.document.upto, mode, copy.deepcopy(data), finish)
+        features, upto = (copy.deepcopy(self.document.features), self.document.upto) if history else ([], None)
+        self.builder.outline(features, upto, mode, copy.deepcopy(data), finish)
 
     def preview(self, name, args, done, *, validate_only=False, at_feature=False):
         """试算一条会改文档的命令: 假如执行了, 实体会是什么样 → done(build.preview 的结果, 错误)。文档本身不动。"""

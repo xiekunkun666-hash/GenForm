@@ -26,12 +26,12 @@ GRID_MIN_PIXELS = 7.0       # 捕捉格子在屏幕上至少这么大, 不然换
 
 
 TOOLS = ('select', 'line', 'centerline', 'midline', 'rect', 'crect', 'rect3', 'crect3', 'pgram', 'circle', 'circle3', 'arc',
-         'slot', 'cslot', 'aslot3', 'caslot', 'ngon', 'ellipse', 'spline', 'sspline', 'equation', 'point', 'text',
+         'arc3', 'tangent_arc', 'slot', 'cslot', 'aslot3', 'caslot', 'ngon', 'ellipse', 'spline', 'sspline', 'equation', 'point', 'text',
          'dimension', 'fillet', 'trim', 'extend', 'offset', 'mirror', 'move', 'convert')
 
 
 STEPS = {'rect': 2, 'crect': 2, 'midline': 2, 'circle': 2, 'ngon': 2, 'arc': 3, 'slot': 3, 'cslot': 3, 'ellipse': 3, 'rect3': 3,
-         'crect3': 3, 'pgram': 3, 'circle3': 3, 'aslot3': 4, 'caslot': 4, 'move': 2}   # 要点几下
+         'crect3': 3, 'pgram': 3, 'circle3': 3, 'arc3': 3, 'aslot3': 4, 'caslot': 4, 'move': 2}   # 要点几下
 
 
 DRAG_TOOLS = ('rect', 'crect', 'midline', 'circle', 'ngon')    # 可以按住拖出来的
@@ -107,6 +107,7 @@ FLAGS = {'fixed': '固定', 'construction': '构造线', 'infinite': '无限长�
 
 TOOL_TITLES = {'line': '直线', 'centerline': '中心线', 'midline': '中点线', 'rect': '边角矩形', 'crect': '中心矩形',
                'rect3': '3 点边角矩形', 'crect3': '3 点中心矩形', 'pgram': '平行四边形', 'circle': '圆', 'circle3': '周边圆',
+               'arc3': '三点圆弧', 'tangent_arc': '切线弧',
                'arc': '圆心/起/终点画弧', 'slot': '直槽口', 'cslot': '中心点直槽口', 'aslot3': '三点圆弧槽口', 'caslot': '中心点圆弧槽口',
                'ngon': '多边形', 'ellipse': '椭圆', 'spline': '样条曲线', 'sspline': '样式样条曲线', 'equation': '方程式驱动的曲线',
                'point': '点', 'text': '文本', 'dimension': '智能尺寸', 'fillet': '绘制圆角', 'trim': '剪裁实体', 'extend': '延伸实体',
@@ -146,9 +147,10 @@ def handles(shape):
         return [('center', centre), ('vertex', geom.vertices(shape)[0])]
     if kind == 'ellipse':
         turn = math.radians(shape.get('angle', 0.0))
-        return [('center', centre),
-                ('major', (centre[0] + shape['rx'] * math.cos(turn), centre[1] + shape['rx'] * math.sin(turn))),
-                ('minor', (centre[0] - shape['ry'] * math.sin(turn), centre[1] + shape['ry'] * math.cos(turn)))]
+        tips = geom.ends(shape)
+        return ([('center', centre)] + (list(zip(('start', 'end'), tips)) if tips else []) +
+                [('major', (centre[0] + shape['rx'] * math.cos(turn), centre[1] + shape['rx'] * math.sin(turn))),
+                 ('minor', (centre[0] - shape['ry'] * math.sin(turn), centre[1] + shape['ry'] * math.cos(turn)))])
     if kind == 'arcslot':
         return [('center', centre)]
     if kind == 'equation':

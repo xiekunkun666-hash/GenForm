@@ -99,13 +99,24 @@ class PreviewMixin:
         self._preview_timer.stop()
         if self.viewport is not None and not self.sim.mode:
             self.viewport.set_extras([])
+        if self.viewport is not None:
+            self.viewport.set_curve_preview(None)
         if note != self._preview_note:
             self._preview_note = note
             self.formChanged.emit()
 
     def _run_preview(self):
+        if self._spatial is not None:
+            self._run_spatial_preview()
+            return
+        if self._surface_sketch is not None:
+            self._run_surface_preview()
+            return
         form = self._form
         if form is None or self._sketch is not None or self.viewport is None:
+            return
+        if form['kind'] == 'curve_surface_offset':
+            self._run_surface_offset_preview()
             return
         spec = table.SPECS.get(form['kind'], {})
         if spec.get('reference') or spec.get('curve'):      # 基准面、曲线这些不改实体: 没有可预览的
@@ -148,6 +159,12 @@ class PreviewMixin:
 
     @Slot()
     def acceptForm(self):
+        if self._spatial is not None:
+            self._accept_spatial()
+            return
+        if self._surface_sketch is not None:
+            self._accept_surface_sketch()
+            return
         form = self._form
         if form is None:
             return
@@ -187,6 +204,8 @@ class PreviewMixin:
         if self._form is not None and self._sketch is None:
             was_picking = self._form['kind'] in INPUT_MODES
             self._form = None
+            self._reset_spatial()
+            self._reset_surface_sketch()
             self._release_feature_input()
             self.session.selection['vertices'] = []
             self._form_picks()

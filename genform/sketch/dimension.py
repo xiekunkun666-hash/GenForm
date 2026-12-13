@@ -11,12 +11,12 @@ from .common import HIT_PIXELS, _rect_from
 
 
 def _dimension_spots(shape):
-    """智能尺寸能点的点 → [(点键, (x, y))...]: 直线 / 圆弧端点 'e0' 'e1', 圆 / 圆弧 / 椭圆圆心 'c', 点图形自己 None。"""
+    """智能尺寸能点的点 → [(点键, (x, y))...]: 曲线端点 'e0' 'e1'、圆心 'c'、点图形自己 None。"""
     kind = shape['type']
     if kind == 'point':
         return [(None, (float(shape['x']), float(shape['y'])))]
     spots = []
-    if kind in ('line', 'arc'):
+    if kind in ('line', 'arc', 'ellipse', 'spline'):
         spots += [('e%d' % number, tuple(map(float, end))) for number, end in enumerate(geom.ends(shape) or ())]
     if kind in ('circle', 'arc', 'ellipse'):
         spots.append(('c', (float(shape.get('cx', 0.0)), float(shape.get('cy', 0.0)))))

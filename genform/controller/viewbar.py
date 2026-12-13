@@ -176,6 +176,8 @@ class ViewBarMixin:
             viewport.previousView()
         elif name == 'normal':
             plane = self._sketch.plane if self._sketch is not None else self.session.selection.get('plane')
+            if self._spatial is not None:
+                plane = self._spatial.support
             if plane:
                 viewport.look_at_plane(plane)
             else:
@@ -195,6 +197,8 @@ class ViewBarMixin:
         if name not in planes.PLANES or self.viewport is None:
             return
         if action == 'sketch':
+            if self._block_path_draft():
+                return
             self._pending_tool = 'select'
             self._close_form()
             self.sketchOn(name)

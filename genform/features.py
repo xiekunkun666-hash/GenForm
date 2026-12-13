@@ -218,15 +218,21 @@ SPECS = {
                                 F('taper', 'number', '每圈半径增量', 0.0, help='螺旋线的锥度: 每转一圈半径变化多少 (负数 = 越来越细)'), F('start', 'number', '起始角', 0.0, unit='°'),
                                 F('clockwise', 'bool', '顺时针', False)]),
     'sketch3d': dict(title='3D 草图', short='3D草图', mark='线', tint='#B388EB', curve=True,
-                     about='不在一个平面上的草图: 按顺序连起这些空间坐标点 (直线段或样条)，可以作扫描路径。',
+                     about='在三维视图里点选或输入 XYZ 坐标，把点连成直线段或样条，可用作扫描路径。',
                      fields=[F('points', 'points', '坐标点', [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 20.0, 0.0], [30.0, 20.0, 25.0]], width=3),
                              F('kind', 'choice', '连法', 'line', options=_options(('line', '直线段'), ('spline', '样条曲线'))),
                              F('closed', 'bool', '闭合', False)]),
     'curve_surface': dict(title='曲面上的样条曲线', short='面上样条', mark='线', tint='#B388EB', curve=True,
-                          about='贴在一张面上的样条曲线: 每个点写成它在这张面上的位置 (U、V 都是 0 到 1)，曲线始终在面上。',
+                          about='先选一张面，再点出样条经过的位置；也可输入 U、V 坐标。',
                           fields=[F('faces', 'faces', '所在的面', [], pick='face', count=1),
-                                  F('points', 'points', '面上的点 U,V', [[0.1, 0.1], [0.5, 0.7], [0.9, 0.9]], width=2,
-                                    help='每个点 = [U, V]，是它在这张面上的位置，0 到 1')]),
+                                  F('points', 'points', '面上的点 U,V', [], width=2,
+                                    help='每个点 = [U, V]，是它在这张面上的位置，0 到 1'),
+                                  F('wrap', 'bool', '跨接缝走近路', False)]),
+    'curve_surface_offset': dict(title='曲面等距曲线', short='面上等距', mark='线', tint='#B388EB', curve=True,
+                                 about='选择曲面样条，输入等距距离。平面、圆柱面、圆锥面、球面和圆环面按毫米等距，曲线留在原来的面上。',
+                                 fields=[F('path', 'path', '原曲面样条', None, kinds=('curve_surface',), help='曲面上的样条曲线特征的 id'),
+                                         F('distance', 'number', '等距距离', 2.0, unit='mm'),
+                                         F('reverse', 'bool', '反向', False)]),
     'curve_xyz': dict(title='通过 XYZ 点的曲线', short='XYZ 曲线', mark='线', tint='#B388EB', curve=True,
                       about='一条光顺地穿过这些坐标点的空间曲线。',
                       fields=[F('points', 'points', '坐标点', [[0.0, 0.0, 0.0], [10.0, 10.0, 5.0], [20.0, 0.0, 10.0]], width=3)]),
@@ -251,7 +257,7 @@ MENUS = [       # 工具栏上的下拉菜单
                          'pattern_fill', 'pattern_variable']),
     ('reference', '参考几何体', ['plane', 'axis', 'csys', 'point', 'com', 'bbox', 'variables']),
     ('curve', '曲线', ['split', 'curve_project', 'curve_composite', 'curve_xyz', 'curve_points', 'curve_helix']),
-    ('sketch3d', '3D 草图', ['sketch3d', 'curve_surface']),
+    ('sketch3d', '3D 草图', ['sketch3d', 'curve_surface', 'curve_surface_offset']),
 ]
 
 
@@ -379,12 +385,16 @@ def plane_frame(ref, features, offset=0.0, _depth=0):
     return {'origin': origin.tolist(), 'x': x_dir.tolist(), 'y': y_dir.tolist()}
 
 
+def plane_at(point, normal):
+    normal = _unit(normal)
+    helper = np.array([0.0, 0.0, 1.0]) if abs(normal[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    x_dir = _unit(np.cross(helper, normal))
+    return {'origin': list(map(float, point)), 'x': x_dir.tolist(), 'y': np.cross(normal, x_dir).tolist()}
+
+
 def _plane_of(params, features, depth):
     if params.get('origin') and params.get('normal'):          # 从选中的平面抓来的: 过一个点、给定法向
-        normal = _unit(params['normal'][0])
-        helper = np.array([0.0, 0.0, 1.0]) if abs(normal[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
-        x_dir = _unit(np.cross(helper, normal))
-        base = {'origin': list(map(float, params['origin'][0])), 'x': x_dir.tolist(), 'y': np.cross(normal, x_dir).tolist()}
+        base = plane_at(params['origin'][0], params['normal'][0])
     else:
         base = plane_frame(params.get('base', 'XY'), features, _depth=depth + 1)
     origin, x_dir, y_dir, normal = planes.frame(base)

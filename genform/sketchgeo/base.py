@@ -16,7 +16,7 @@ GAP = 0.1                   # 检查草图: 端点差这么多以内算 "差一�
 TINY = 1e-3                 # 比这短的线算废线
 
 
-CLOSED = ('rect', 'circle', 'polygon', 'ngon', 'slot', 'arcslot', 'ellipse')
+CLOSED = ('rect', 'circle', 'polygon', 'ngon', 'slot', 'arcslot')
 
 
 NAMES = {'line': '直线', 'arc': '圆弧', 'circle': '圆', 'rect': '矩形', 'polygon': '多边形', 'ngon': '正多边形',
@@ -78,7 +78,9 @@ def _points(shape, least):
 
 
 def is_closed(shape):
-    return shape.get('type') in CLOSED or (shape.get('type') == 'spline' and bool(shape.get('closed')))
+    kind = shape.get('type')
+    return (kind in CLOSED or (kind == 'ellipse' and not any(key in shape for key in ('a0', 'a1')))
+            or (kind == 'spline' and bool(shape.get('closed')) and not shape.get('style') and 'bezier_degrees' not in shape))
 
 
 # ---------------------------------------------------------------------------
@@ -119,6 +121,55 @@ def _spline_beziers(points, closed):
     return curves
 
 
+def _blend(first, last, fraction):
+    if fraction == 0:
+        return first
+    if fraction == 1:
+        return last
+    return (first[0] + (last[0] - first[0]) * fraction, first[1] + (last[1] - first[1]) * fraction)
+
+
+def _bezier_at(poles, fraction):
+    while len(poles) > 1:
+        poles = [_blend(first, last, fraction) for first, last in zip(poles, poles[1:])]
+    return poles[0]
+
+
+def _ellipse_at(prim, angle):
+    _, (cx, cy), rx, ry, turn, *_ = prim
+    along, across = rx * math.cos(angle), ry * math.sin(angle)
+    cos, sin = math.cos(turn), math.sin(turn)
+    return cx + along * cos - across * sin, cy + along * sin + across * cos
+
+
+def _ellipse_local(prim, point):
+    _, (cx, cy), rx, ry, turn, *_ = prim
+    dx, dy = point[0] - cx, point[1] - cy
+    cos, sin = math.cos(turn), math.sin(turn)
+    return (dx * cos + dy * sin) / rx, (-dx * sin + dy * cos) / ry
+
+
+def _arc_bounds(shape):
+    start = math.radians(num(shape, 'a0'))
+    return start, start + ((math.radians(num(shape, 'a1')) - start) % TAU or TAU)
+
+
+def _explicit_beziers(shape):
+    points = _points(shape, 2)
+    curves, index = [], 0
+    degrees = shape['bezier_degrees']
+    if not isinstance(degrees, (list, tuple)):
+        raise ValueError('样条的控制点和曲段不匹配')
+    for degree in degrees:
+        if type(degree) is not int or not 1 <= degree < STYLE_POINTS or index + degree >= len(points):
+            raise ValueError('样条的控制点和曲段不匹配')
+        curves.append(('bezier', *points[index:index + degree + 1]))
+        index += degree
+    if index != len(points) - 1:
+        raise ValueError('样条的控制点和曲段不匹配')
+    return curves
+
+
 def prims(shape):
     kind = shape.get('type')
     if kind == 'line':
@@ -129,12 +180,11 @@ def prims(shape):
     if kind == 'circle':
         return [('circle', (num(shape, 'cx', 0.0), num(shape, 'cy', 0.0)), num(shape, 'r', positive=True))]
     if kind == 'arc':
-        start = math.radians(num(shape, 'a0'))
-        sweep = (math.radians(num(shape, 'a1')) - start) % TAU or TAU
-        return [('arc', (num(shape, 'cx', 0.0), num(shape, 'cy', 0.0)), num(shape, 'r', positive=True), start, start + sweep)]
+        return [('arc', (num(shape, 'cx', 0.0), num(shape, 'cy', 0.0)), num(shape, 'r', positive=True), *_arc_bounds(shape))]
     if kind == 'ellipse':
-        return [('ellipse', (num(shape, 'cx', 0.0), num(shape, 'cy', 0.0)), num(shape, 'rx', positive=True),
-                 num(shape, 'ry', positive=True), math.radians(num(shape, 'angle', 0.0)))]
+        prim = ('ellipse', (num(shape, 'cx', 0.0), num(shape, 'cy', 0.0)), num(shape, 'rx', positive=True),
+                num(shape, 'ry', positive=True), math.radians(num(shape, 'angle', 0.0)))
+        return [prim if is_closed(shape) else (*prim, *_arc_bounds(shape))]
     if kind == 'slot':
         first, second = (num(shape, 'x1'), num(shape, 'y1')), (num(shape, 'x2'), num(shape, 'y2'))
         half = num(shape, 'w', positive=True) / 2
@@ -156,6 +206,8 @@ def prims(shape):
         return [('arc', centre, radius + half, start, end), ('arc', _polar(centre, radius, end), half, end, end + math.pi),
                 ('arc', centre, radius - half, start, end), ('arc', _polar(centre, radius, start), half, start + math.pi, start + TAU)]
     if kind == 'spline':
+        if 'bezier_degrees' in shape:
+            return _explicit_beziers(shape)
         if shape.get('style'):
             poles = _points(shape, 2)
             if len(poles) > STYLE_POINTS:
@@ -183,23 +235,13 @@ def sample(prim, fine=64):
         count = max(2, int(math.ceil(fine * (end - start) / TAU)))
         return [_polar(centre, radius, start + (end - start) * k / count) for k in range(count + 1)]
     if kind == 'ellipse':
-        (cx, cy), rx, ry, turn = prim[1], prim[2], prim[3], prim[4]
-        cos, sin = math.cos(turn), math.sin(turn)
-        ring = []
-        for k in range(fine + 1):
-            x, y = rx * math.cos(TAU * k / fine), ry * math.sin(TAU * k / fine)
-            ring.append((cx + x * cos - y * sin, cy + x * sin + y * cos))
-        return ring
+        start, end = prim[5:] or (0.0, TAU)
+        count = max(2, int(math.ceil(fine * (end - start) / TAU)))
+        return [_ellipse_at(prim, start + (end - start) * index / count) for index in range(count + 1)]
     if kind == 'bezier':
         poles = prim[1:]
         count = max(6, fine // 5) * max(1, (len(poles) - 1) // 3)
-        curve = []
-        for k in range(count + 1):
-            t, level = k / count, list(poles)
-            while len(level) > 1:               # 逐层在相邻控制点之间按比例取点, 最后剩下的就是曲线上的点
-                level = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(level, level[1:])]
-            curve.append(level[0])
-        return curve
+        return [_bezier_at(poles, index / count) for index in range(count + 1)]
     return []
 
 
@@ -217,6 +259,8 @@ def prim_ends(prim):
         return prim[1], prim[2]
     if prim[0] == 'arc':
         return _polar(prim[1], prim[2], prim[3]), _polar(prim[1], prim[2], prim[4])
+    if prim[0] == 'ellipse' and len(prim) == 7:
+        return _ellipse_at(prim, prim[5]), _ellipse_at(prim, prim[6])
     if prim[0] == 'bezier':
         return prim[1], prim[-1]
     return None
@@ -225,9 +269,9 @@ def prim_ends(prim):
 def ends(shape):
     """开口曲线 (直线 / 圆弧 / 不封闭的样条) 的两个端点; 其他返回 None。"""
     kind = shape.get('type')
-    if kind == 'line' or kind == 'arc':
+    if kind in ('line', 'arc', 'ellipse'):
         return prim_ends(prims(shape)[0])
-    if kind == 'spline' and (not shape.get('closed') or shape.get('style')):
+    if kind == 'spline' and not is_closed(shape):
         points = _points(shape, 2)
         return points[0], points[-1]
     if kind == 'equation':
@@ -258,6 +302,8 @@ def key_points(shape):
         return [('end', (shape['x'], shape['y']))]
     if kind == 'spline':
         points = _points(shape, 2)
+        if 'bezier_degrees' in shape:
+            return [('end', points[0]), ('end', points[-1])]
         return [('end', point) for point in ((points[0], points[-1]) if shape.get('style') else points)]
     if kind == 'equation':
         return [('end', point) for point in ends(shape)]
@@ -276,8 +322,12 @@ def key_points(shape):
             found += [('quad', _polar(prim[1], prim[2], TAU * k / 4)) for k in range(4)]
         elif prim[0] == 'ellipse':
             found.append(('center', prim[1]))
-            ring = sample(prim, 4)
-            found += [('quad', point) for point in ring[:4]]
+            if len(prim) == 7:
+                start, end = prim[5:]
+                found += [('end', point) for point in prim_ends(prim)]
+                found.append(('mid', _ellipse_at(prim, (start + end) / 2)))
+            else:
+                found += [('quad', _ellipse_at(prim, TAU * index / 4)) for index in range(4)]
     if kind in ('rect', 'ngon'):
         found.append(('center', (shape.get('cx', 0.0), shape.get('cy', 0.0))))
     return found

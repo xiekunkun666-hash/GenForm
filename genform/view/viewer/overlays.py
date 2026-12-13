@@ -46,18 +46,18 @@ class OverlayMixin:
     @Property(bool, notify=bandChanged)
     def bandCrossing(self):
         """从右往左拖的: 碰到框的都选中 (框画成虚线)。"""
-        return self._band is not None and self._band[2] < self._band[0]
+        return bool(self._band_points and self._band_points[1][0] < self._band_points[0][0])
+
+    def _project_sketch(self, points):
+        return self._camera.project(planes.to_world(points, self._sketch.plane, self._sketch.offset), self.width(), self.height())
 
     def _sync_band(self):
-        points = []
-        if self._band is not None:
-            x0, y0, x1, y1 = self._band
-            points = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
-        elif self._sketch is not None and self._sketch.box() is not None and self.width() > 0:
-            (x0, y0), (x1, y1) = self._sketch.box()
-            world = planes.to_world([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], self._sketch.plane, self._sketch.offset)
-            screen, _ = self._camera.project(world, self.width(), self.height())
-            points = [[float(x), float(y)] for x, y in screen]
+        box = self._band
+        if box is None and self._sketch is not None and self.width() > 0 and (current := self._sketch.box()) is not None:
+            screen, depth = self._project_sketch(current)
+            if (depth > 0).all():
+                box = [float(value) for value in screen.ravel()]
+        points = [] if box is None else [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]
         if points != self._band_points:
             self._band_points = points
             self.bandChanged.emit()
@@ -155,16 +155,30 @@ class OverlayMixin:
         self._set('drawing', self._make_drawing())
         self._redraw()
 
+    def set_curve_preview(self, lines):
+        self._curve_preview = (np.asarray(lines, dtype=np.float32).reshape(-1, 2, 3)
+                               if lines is not None else np.empty((0, 2, 3), dtype=np.float32))
+        self._set('drawing', self._make_drawing())
+        self._redraw()
+
     def _make_drawing(self):
+        if self._spatial is not None:
+            return self._spatial_drawing()
+        if self._surface_sketch is not None:
+            return self._surface_drawing()
         editor = self._sketch
         if editor is None:
             lines, points, _ = self._overlay
             if self._handle is not None and self.width() > 1:
                 lines = list(lines) + self._handle_lines()[0]
             ends = np.array([end for line in lines for end in line], dtype=np.float32).reshape(-1, 3)
+            states = np.full(len(ends), 3.0, dtype=np.float32)
+            if len(self._curve_preview):
+                ends = np.concatenate((ends, self._curve_preview.reshape(-1, 3)))
+                states = np.concatenate((states, np.ones(len(self._curve_preview) * 2, dtype=np.float32)))
             tint = color_of('draw_chosen', self._gl_dark())
             rows = np.array([(*point, *tint, 1.0) for point in points], dtype=np.float32).reshape(-1, 7)
-            return ends, np.full(len(ends), 3.0, dtype=np.float32), rows
+            return ends, states, rows
         lines, points, _ = editor.drawing()
         ends, states = [], []
         for start, end, state in lines:
@@ -229,6 +243,13 @@ class OverlayMixin:
                             rows.append({'text': tag, 'x': float(x), 'y': float(y), 'kind': 'relation',
                                          'icon': 'lock' if kind == 'fixed' else 'rel_' + kind, 'hint': '|' in ident or not ident,
                                          'id': ident, 'chosen': bool(ident) and ident == chosen})
+            elif self._spatial is not None:
+                cursor = self._spatial_cursor
+                if cursor is not None:
+                    screen, depth = self._camera.project([cursor], width, height)
+                    if depth[0] > 0:
+                        rows.append({'text': self._spatial_coordinates(cursor), 'x': float(screen[0, 0]) + 12,
+                                     'y': float(screen[0, 1]) - 24, 'kind': 'size'})
             else:
                 for text, position, *kind in self._overlay[2]:
                     screen, depth = self._camera.project([position], width, height)

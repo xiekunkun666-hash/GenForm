@@ -106,6 +106,8 @@ def _mapped(shape, move, turn=None, flips=False):
         if kind in ('arc', 'arcslot'):
             first, second = turn(shape['a0']), turn(shape['a1'])
             result['a0'], result['a1'] = (second, first) if flips else (first, second)
+        if kind == 'ellipse' and 'a0' in shape and flips:
+            result['a0'], result['a1'] = -shape['a1'], -shape['a0']
     return result
 
 

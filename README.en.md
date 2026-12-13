@@ -129,13 +129,19 @@ Double-click an existing sketch feature to edit it again. Changing feature param
 
 In a sketch, press `D`, pick a line, rectangle edge, circle, or two endpoints, and click empty space to place the dimension and enter its value. Double-click the annotation to edit it again. Driving dimensions are kept while dragging. Reference values appear in parentheses and can be switched to driving in the PropertyManager. Line chains keep shared endpoints together; with horizontal/vertical snapping enabled, new horizontal or vertical lines also keep their direction. Ctrl-click objects or endpoints to add a geometric relation in the PropertyManager. Select a relation badge and press `Delete` to remove it.
 
+Choose **Sketch → Arc → 3 Point Arc** and click the start, the end, then a point on the arc. Choose **Tangent Arc** to continue from the endpoint of an existing line or arc. While drawing a line chain, press `A` to start a tangent arc from the current endpoint. Click to finish the arc and resume drawing lines. Outside an active line chain, `A` starts a centerpoint arc.
+
+Choose **Sketch → Fillet** (or press `S` and search for “Sketch Fillet”). Set the radius, then hover over and click a shared corner, or click the side you want to keep on each of two crossing edges. You can mix lines and arcs. The fillet stays coincident and tangent to both trimmed edges. Press `Esc` to clear the first pick, then again to leave the tool.
+
+Press `T` to trim a sketch. Hover over a line, circle, arc, ellipse, or spline to highlight the segment to remove in orange. Click to trim one segment, or drag across several and release to trim them all. Press `Esc` to cancel the drag, or `Ctrl+Z` after release to undo the entire stroke. With **Sketch → Trim → Extend Entities**, hover near the end to preview the extension to the first intersection. Elliptical arcs continue along the same ellipse, and splines extend along their endpoint tangent without reshaping the original curve.
+
 To dimension an angle, press `D` and pick two nonparallel straight edges, or Ctrl-select two lines and then press `D`. Move the pointer into the desired angle sector, click to place, and enter a value in degrees. Parallel lines still give spacing; an angle already determined by other constraints becomes a reference dimension. The status bar shows the remaining degrees of freedom. Blue geometry can still move or change shape; fully constrained geometry is black (white in dark themes).
 
 A sketch on a supported extrusion face shows "Linked End Face" or "Linked Side Face" in its title. Changing the base thickness moves a sketch on the top face. Changing the width moves a side-face sketch along with the holes or bosses built from it.
 
 To change the support, right-click the sketch and choose **Edit Sketch Plane → Select Face from Model…**. The viewport shows the solid as it was before the sketch, so later bosses cannot hide its faces. Click a flat face and press Enter or click ✓ to apply; press `Esc` to cancel. Use the same menu if the original face is missing, split, or merged. You can also select a datum plane directly, or use an unsupported flat face as a fixed plane.
 
-Press `P` in a sketch, or choose **Sketch → Convert → Convert Entities**. Click a model edge, or Ctrl-click a flat face parallel to the sketch to project its outer loop in one step. Pick hole edges separately. Press Enter or Esc to return to selection. Purple projections follow their source edges and update features that use them. When editing an existing sketch, you can only project edges that existed before it. If projections overlap, rotate the view and click the source edge directly.
+Press `P` in a sketch, or choose **Sketch → Convert → Convert Entities**. Click a model edge, or Ctrl-click a flat face to project its outer loop in one step. Pick hole edges separately. You can project a tilted face: for example, a circle projected at an angle becomes an exact ellipse. Press Enter or Esc to return to selection. Purple projections follow their source edges and update features that use them. When editing an existing sketch, you can only project edges that existed before it. If projections overlap, rotate the view and click the source edge directly.
 
 If a source is deleted, split, or no longer identifiable, edit the sketch and select the orange curve. Choose **Reselect Projection Source** or **Break Link** to keep the saved geometry. Use **Copy Model Edges** for edges without a stable source, such as imported STEP edges, or whenever you want independently editable geometry.
 
@@ -144,6 +150,10 @@ Press `O` for **Offset Entities**. With **Select Chain** on, pick any line or ar
 For **Mirror Entities**, select the shapes first (Ctrl-click to add), start the tool, then pick an existing line or centerline as the axis. Clear **Keep Link** for a static copy, or pick two points in empty space for a static mirror. Select orange geometry to reselect its source, source chain, or mirror axis, or break the link to keep the current shape. Broken links stop dependent features from rebuilding with outdated profiles.
 
 Only **closed profiles** in a sketch participate in extrusion. Inner closed profiles are treated as holes. Open lines and construction lines can remain as references but do not generate extruded solids. "Discard Sketch" does not write the current edits to the document history.
+
+To draw a sweep path in three dimensions, choose **Sketch → 3D Sketch → 3D Sketch**. Click to place points, snapping to the origin or visible solid vertices. Press `Tab` to cycle `XY`, `YZ`, and `XZ`, select a datum plane before starting, or click **Pick a model face** to take the orientation of a flat face. The active work plane goes through the last point. Hold `Shift` to follow a work-plane axis or `Ctrl` to suspend snapping. Drag an existing point to move it on a plane through that point, or select it and press `Delete`. The left panel also accepts exact `X, Y, Z` coordinates and switches between line segments, splines, and closed paths.
+
+Press `Enter` in the viewport or click ✓ to finish. Press `Esc` to discard; if you are picking a face, it first returns to drawing. `Ctrl+Z` / `Ctrl+Y` work within the draft until it is committed as a single feature. Double-click the 3D sketch in the design tree to edit it. Select it before opening **Sweep** to prefill the path.
 
 In a multi-body part, choose **Extruded Boss/Base → Operation → New Body** to keep touching or overlapping solids separate. **Merge Result** joins the extrusion to the bodies it contacts. Select, hide, or isolate individual bodies in the design tree under **Solid Bodies**.
 
@@ -164,7 +174,8 @@ Imported STEP solids can also be selected for scoped cuts, combines, and copies.
 | Left click | Select objects; draw or select geometry while editing a sketch |
 | Ctrl + left click | Add objects to the selection |
 | Ctrl-click a flat face with Convert Entities active | Project its outer loop |
-| Drag in an empty area of a sketch | Box-select geometry |
+| Left-button drag with Trim active | Preview trim segments along the drag path; release to trim them together |
+| Drag in an empty area of a sketch | Left to right selects fully enclosed geometry; right to left also selects geometry touching the dashed box. Hold Ctrl to add to the selection. |
 | Middle-button drag | Rotate the view |
 | Ctrl / Shift + middle-button drag | Pan the view |
 | Scroll wheel | Zoom toward the cursor |
@@ -442,7 +453,7 @@ Tests cover the geometry kernel, features, command sessions, sketch editing, and
 .\.venv\Scripts\python.exe tests\smoke_quit.py
 ```
 
-- `smoke_cad_workflow.py`: exercises command search, linked sketch projections, offsets and mirrors, face sketches, scoped cuts, body editing, drawing, and navigation in an offscreen Qt window.
+- `smoke_cad_workflow.py`: exercises drag trimming, intersection fillets, linked curve projections, offsets and mirrors, face sketches, body editing, assembly mates, drawing, and navigation in an offscreen Qt window.
 - `smoke_gui.py`: verifies modeling, error handling, undo, dimension changes, screenshots, export, and saving through the local interface.
 - `smoke_ui.py`: simulates mouse operations and captures images of the actual window.
 - `smoke_features.py`: checks interactions on the Features page and with reference geometry.
@@ -453,14 +464,14 @@ All scripts except the offscreen `smoke_cad_workflow.py` launch desktop windows.
 
 ## Current Limitations
 
-- **Constraints are solved within each sketch.** Traceable straight edges, circles, and arcs can be projected with a link. Chain offset supports unbranched chains of lines and arcs. Ellipses, splines, and equation curves can be offset individually as spline approximations. Patterns, copied edges, silhouettes, and intersection curves are static copies. Degrees of freedom count the continuous parameters supported by the solver; unfixed text and other unsupported entities are reported separately.
+- **Constraints are solved within each sketch.** Traceable straight edges, circles, circular arcs, ellipses, elliptical arcs, and non-rational splines can be projected with a link. Chain offset supports unbranched chains of lines and arcs. Ellipses, splines, and equation curves can be offset individually as spline approximations. Patterns, copied edges, silhouettes, and intersection curves are static copies. Degrees of freedom count the continuous parameters supported by the solver; unfixed text and other unsupported entities are reported separately.
 - **Multi-body modeling**: Scoped cuts, combines, and body copies require stable references. Some solids produced by splitting and indistinguishable coincident STEP solids can be shown separately but cannot be referenced. You cannot pattern or mirror a scoped cut as a feature, but you can copy the whole body the cut was made on.
 - **Sketching on faces.** A single-profile extrusion's unambiguous flat end faces can be linked. Sketches on other planar faces use a fixed plane and do not move with the face.
 - **Simulation provides estimates.** Static analysis divides the part into small cubes to solve it (stress accuracy is approximately ±20%, with underestimation at sharp corners). Drag is calculated only from frontal area and a drag coefficient, rather than a flow-field simulation. Assembly sequencing tests straight-line insertion only in the six directions ±X, ±Y, and ±Z. Modal, thermal, and fatigue analyses are not yet available.
 - **Topological references use a simplified implementation.** Coordinate-based edge and face references rely on nearby geometry matching. Large upstream dimension changes may require references to be selected again.
 - **Some features have limited scope.** Boundary bosses currently use a loft algorithm; wraps support cylindrical faces only; ribs support extension parallel to the sketch only; draft uses a neutral plane.
 - **Patterns and mirrors have object restrictions.** Copying selected features requires tool bodies generated by those features, such as extrudes, revolves, sweeps, lofts, holes, and studs. Modifying features such as fillets and shells cannot be copied in the same way.
-- **3D sketches currently use coordinate input.** `sketch3d` and surface curves are not drawn directly with the mouse in the 3D view.
+- **Surface splines can be drawn, dragged, undone and redone in the 3D view or edited with U, V coordinates. Plane, cylinder, cone, sphere, and torus offsets use millimetres and preview the boundary-checked result; sphere and torus offsets follow geodesics, and singular offsets are reported for adjustment.** Points snapped in 3D sketches are saved as fixed XYZ coordinates.
 - **Threads generate physical geometry.** Computation may be slow; cosmetic thread lines are not yet available.
 - STL loads as a mesh reference and is not converted to an editable exact solid. There is no installer yet.
 

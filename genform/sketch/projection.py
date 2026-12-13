@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 
 from .. import sketchgeom as geom
-from ..sketchgeo.projection import geometry_key, reverse_line, reverse_reference
+from ..sketchgeo.projection import REVERSIBLE_PROJECTIONS, geometry_key, projection_kind, reverse_projection
 from .common import HIT_PIXELS
 
 
@@ -24,8 +24,8 @@ class ProjectionMixin:
     def offer_projections(self, candidates, face_loops=None):
         self.projection_loading = False
         if self.projection_target is not None:
-            kind = self.shapes[self.projection_target]['type']
-            candidates = [shape for shape in candidates if shape['type'] == kind]
+            kind = projection_kind(self.shapes[self.projection_target])
+            candidates = [shape for shape in candidates if projection_kind(shape) == kind]
         self.references = list(candidates)
         self.reference_edges = {shape['source_edge']: index for index, shape in enumerate(self.references)
                                 if 'source_edge' in shape}
@@ -64,7 +64,7 @@ class ProjectionMixin:
     def _take_face_projection(self, source):
         edges = self.reference_faces.get(source)
         if not edges:
-            self.message = '请选择和草图平行的实体平面'
+            self.message = '请选择与草图不垂直的实体平面'
             return
         seen = {geometry_key(shape) for shape in self.shapes}
         made = []
@@ -123,11 +123,11 @@ class ProjectionMixin:
             self._add(shape)
             return
         original = self.shapes[target]
-        if shape['type'] == 'line':
+        if shape['type'] in REVERSIBLE_PROJECTIONS:
             start, end = geom.ends(original)
             first, last = geom.ends(shape)
             if geom.dist(start, last) + geom.dist(end, first) < geom.dist(start, first) + geom.dist(end, last):
-                shape = dict(reverse_line(shape), projection_ref=reverse_reference(ref))
+                shape = reverse_projection(shape)
         candidate = list(self.shapes)
         candidate[target] = dict(original, **shape)
         if self._constrain_edit(candidate, changed=(target,)):

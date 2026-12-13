@@ -9,8 +9,10 @@ from ..sketchgeo.projection import detached_copy, geometry_linked, geometry_lock
 from .common import ALL_SNAPS, _dashes, describe, DIMENSIONS, FAR, handles, SNAP_NAMES, TEXT_PATHS, TOOLS
 from .building import BuildMixin
 from .constraints import ConstraintError, definition, dimension_is_independent, solve
+from .curve_edit import CurveEditMixin
 from .derived import DERIVED_LOCKED, DerivedMixin
 from .dimension import DimensionMixin
+from .fillet import FilletMixin
 from .mouse import MouseMixin
 from .panels import PanelMixin
 from .projection import PROJECTION_LOCKED, ProjectionMixin
@@ -19,7 +21,8 @@ from .selecting import SelectMixin
 from .snapping import SnapMixin
 
 
-class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixin, PanelMixin, RelationMixin, ProjectionMixin, DerivedMixin):
+class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixin, PanelMixin, RelationMixin,
+                   ProjectionMixin, DerivedMixin, FilletMixin, CurveEditMixin):
 
     def __init__(self, plane='XY', offset=0.0, shapes=(), feature=None, name='', dims=(), *, face_ref=None, constraints=(),
                  broken_projections=()):
@@ -53,6 +56,8 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self._solve_shapes(self.shapes, self.dims, self.constraints, allow_broken=None)
         self.derivation_pick, self.link_copies = None, True
         self.offset_chain, self._chain_hover = True, None
+        self._reset_fillet()
+        self._curve_trial = self._trim_sweep = None
         self.relation_picks = {}
         self.relation = None            # 点中的几何关系小图标的编号 (relation_marks 给的), Delete 删掉它
         self.issues = []                # 检查草图找出来的问题 (见 sketchgeom.diagnose)
@@ -65,7 +70,7 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self._raw = (0.0, 0.0)          # 没捕捉过的光标位置
         self._pixel = 1.0               # 最近一次鼠标事件时一个像素多少毫米
         self._drag = None               # 正在拖的: {'handle'|None, 'origin', 'shapes' 拖之前的副本, 'base'}
-        self._box = None                # 正在拖的选择框: [起点, 现在的角]
+        self._box = None                # 正在拖的选择框: [起点, 现在的角, 是否加选]
         self._press = None
         self._reference_hover = None
         self._definition_cache = None
@@ -113,6 +118,10 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         offset_source = self.selected if tool == 'offset' and self.tool == 'select' else None
         if tool not in ('select', 'mirror', 'move'):        # 拿起画图 / 修改工具: 之前选中的放下, 面板让给工具
             self.selection = []
+        if self.tool == 'fillet':
+            self.cursor, self.snapped, self.snap_kind = None, False, ''
+        self._reset_fillet()
+        self._curve_trial = self._trim_sweep = None
         self.tool, self.draft, self._drag, self._box, self.hover = tool, None, None, None, None
         self.operation, self._reference_hover, self.relation = None, None, None
         self.derivation_pick, self.link_copies = None, True
@@ -172,14 +181,15 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
             self.message = str(error)
             return False
 
-    def _remap_annotations(self, mapping, *, protect=False):
+    def _remap_annotations(self, mapping, *, protect=False, annotations=None):
+        old_dims, old_relations = (self.dims, self.constraints) if annotations is None else annotations
         dims, relations = [], []
-        for dim in self.dims:
+        for dim in old_dims:
             if dim.get('a') in mapping and (dim.get('b') is None or dim['b'] in mapping):
                 dims.append(dict(dim, a=mapping[dim['a']], b=mapping.get(dim.get('b'))))
             elif protect and 'target' in dim:
                 raise ConstraintError('这次修改会拆掉带约束的图形，请先删除该图形上的尺寸和关系')
-        for relation in self.constraints:
+        for relation in old_relations:
             if all(index in mapping for index in relation['shapes']):
                 relations.append(dict(relation, shapes=[mapping[index] for index in relation['shapes']]))
             elif protect and not relation.get('auto'):
@@ -196,41 +206,52 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         self.dims, self.constraints = self._remap_annotations(mapping)
         self.relation_picks.clear()
 
+    def _topology_state(self):
+        return self.shapes, self.dims, self.constraints, self._broken_derivations
+
+    def _topology_edit(self, candidate, lineage, added_relations=(), *, basis=None):
+        originals, old_dims, old_relations, previous_issues = self._topology_state() if basis is None else basis
+        mapping = {old: new for new, old in enumerate(lineage) if old is not None}
+        for index, shape in enumerate(originals):
+            if geometry_locked(shape) and (index not in mapping or candidate[mapping[index]] != shape):
+                raise ConstraintError(self._locked_hint(shape))
+        dims, relations = self._remap_annotations(mapping, protect=True, annotations=(old_dims, old_relations))
+        modified = {new for old, new in mapping.items() if candidate[new] != originals[old]}
+        for new, old in enumerate(lineage):
+            identifier = originals[old].get('entity_id') if old is not None else None
+            if identifier is not None and candidate[new]['type'] == originals[old]['type']:
+                candidate[new]['entity_id'] = identifier
+            else:
+                candidate[new].pop('entity_id', None)
+        filtered = []
+        for relation in relations:
+            if relation.get('auto') and modified.intersection(relation['shapes']):
+                try:
+                    solve(candidate, relations=(relation,), locked=relation['shapes'], broken_projections=self.broken_projections,
+                          allow_broken=previous_issues)
+                except ConstraintError:
+                    continue
+            filtered.append(relation)
+        filtered.extend(added_relations)
+        issues = {}
+        solved = solve(candidate, dims, filtered, locked=range(len(candidate)), broken_projections=self.broken_projections,
+                       allow_broken=previous_issues, derivation_issues=issues)
+        return solved, dims, filtered, issues
+
+    def _apply_topology_edit(self, edit):
+        self.shapes, self.dims, self.constraints, self._broken_derivations = edit
+        self.selection, self.hover = [], None
+        self.relation_picks.clear()
+
     def _try(self, action):
         """Apply a topology edit with explicit old-to-new shape lineage."""
         lineage = list(range(len(self.shapes)))
         try:
-            candidate = action(lineage)
-            mapping = {old: new for new, old in enumerate(lineage) if old is not None}
-            for index, shape in enumerate(self.shapes):
-                if geometry_locked(shape) and (index not in mapping or candidate[mapping[index]] != shape):
-                    raise ConstraintError(self._locked_hint(shape))
-            dims, relations = self._remap_annotations(mapping, protect=True)
-            modified = {new for old, new in mapping.items() if candidate[new] != self.shapes[old]}
-            for new, old in enumerate(lineage):
-                identifier = self.shapes[old].get('entity_id') if old is not None else None
-                if identifier is not None and candidate[new]['type'] == self.shapes[old]['type']:
-                    candidate[new]['entity_id'] = identifier
-                else:
-                    candidate[new].pop('entity_id', None)
-            filtered = []
-            for relation in relations:
-                if relation.get('auto') and modified.intersection(relation['shapes']):
-                    try:
-                        solve(candidate, relations=(relation,), locked=relation['shapes'], broken_projections=self.broken_projections,
-                              allow_broken=self._broken_derivations)
-                    except ConstraintError:
-                        continue
-                filtered.append(relation)
-            relations = filtered
-            if self._constrain_edit(candidate, dims=dims, relations=relations, keep=range(len(candidate)), strict=True):
-                self.dims, self.constraints = dims, relations
-                self.selection, self.hover = [], None
-                self.relation_picks.clear()
-                return True
+            self._apply_topology_edit(self._topology_edit(action(lineage), lineage))
         except ValueError as error:
             self.message = str(error)
-        return False
+            return False
+        return True
 
     def snapshot(self):
         return copy.deepcopy((self.shapes, self.dims, self.constraints, self.offset))
@@ -289,7 +310,12 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         defined = self.definition().defined
         hover_edge = self.hover_edge if self.tool == 'select' else None
         chain_hover = set(self._offset_highlight())
+        fillet = self._fillet_preview()[0] if self.tool == 'fillet' else None
+        curve_edit = self.tool in ('trim', 'extend')
+        marks = self._curve_edit_marks() if curve_edit else ()
         for index, shape in enumerate(self.shapes):
+            if fillet and index in fillet.hidden:
+                continue
             rest = 7 if self.projection_broken(shape) or self.derivation_issue(shape) else 6 if geometry_linked(shape) else 4 if index in defined else 0
             if shape['type'] == 'rect' and ((edge and edge[0] == index) or (hover_edge and hover_edge[0] == index)
                                             or (self.tool == 'select' and index == self.hover and index not in chosen)):
@@ -302,7 +328,7 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
                     if state is not None:
                         lines.append((corners[side], corners[(side + 1) % 4], state))
                 continue
-            whole = 2 if index in chosen else 1 if index == self.hover or index in chain_hover else rest
+            whole = 2 if index in chosen else 1 if (index == self.hover and not curve_edit) or index in chain_hover else rest
             stroke(shape, whole)
         for number, dim in dims:                     # 尺寸: 光标停着的悬停色, 选中的选中色, 别的是尺寸线 (黑 / 白, 细)
             state = 1 if number == self.hover_dim else 2 if self.relation == f'dim:{number}' else 5
@@ -337,9 +363,19 @@ class SketchEditor(SnapMixin, MouseMixin, BuildMixin, DimensionMixin, SelectMixi
         if self.tool == 'convert':
             for shape, state in self._projection_strokes():
                 stroke(shape, state, ends_too=False)
-        made = self._preview_shapes()
+        if self.tool == 'fillet' and fillet is None:
+            for shape, state in self._fillet_highlights():
+                stroke(shape, state, ends_too=False)
+        if self.tool == 'trim' and self._trim_sweep is not None and self._trim_sweep.active:
+            path = list(self._trim_sweep.path)
+            lines.extend((start, end, 3) for start, end in zip(path, path[1:]))
+        for mark in marks:
+            stroke(mark, 1 if self.tool == 'trim' else 3, ends_too=False)
+        made = fillet.strokes if fillet else self._preview_shapes()
         for shape in made:
             stroke(shape, 3)
+        if fillet and self.cursor is not None:
+            labels.append((describe(fillet.strokes[-1]), self.cursor))
         draft = self.draft
         if draft is not None:
             points += [(position, 3) for position in draft['points']]

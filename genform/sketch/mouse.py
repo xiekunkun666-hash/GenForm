@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..sketchgeom import dist as _distance
 from .. import sketchgeom as geom
 from ..sketchgeo.projection import geometry_linked
-from .common import CHAIN_TOOLS, DRAG_PIXELS, DRAG_TOOLS, handles, SNAP_PIXELS, SPLINE_TOOLS, STEPS
+from .common import CHAIN_TOOLS, DRAG_PIXELS, DRAG_TOOLS, handles, SPLINE_TOOLS, STEPS
 
 
 class MouseMixin:
@@ -26,13 +26,11 @@ class MouseMixin:
         if tool == 'select':
             self._press_select(point, pixel, additive)
             return
-        if tool in ('trim', 'extend'):
-            index = self._shape_at(point, pixel)
-            if index is not None:
-                if tool == 'trim':
-                    self._try(lambda lineage: geom.trim(self.shapes, index, point, lineage=lineage))
-                else:
-                    self._try(lambda _: geom.extend(self.shapes, index, point))
+        if tool == 'trim':
+            self._begin_trim_sweep(point, pixel)
+            return
+        if tool == 'extend':
+            self._press_curve_edit(point, pixel)
             return
         if tool == 'dimension':
             operation = self.operation
@@ -45,8 +43,7 @@ class MouseMixin:
             self._press_dimension(pick)
             return
         if tool == 'fillet':
-            self._try(lambda lineage: geom.fillet(self.shapes, point, float(self.options['radius']), SNAP_PIXELS * 2 * pixel,
-                                                 lineage=lineage))
+            self._press_fillet(point, pixel)
             return
         if tool == 'convert':
             if additive and self.projection_mode in ('link', 'copy'):
@@ -57,6 +54,9 @@ class MouseMixin:
             return
         if tool in ('offset', 'mirror'):
             self._press_copy(point, pixel, additive)
+            return
+        if tool == 'tangent_arc':
+            self._press_tangent_arc(point, pixel)
             return
         target = self.snap(point, pixel)
         self.cursor, self.snap_only = target, None
@@ -70,6 +70,8 @@ class MouseMixin:
         elif self.draft is None:
             self.draft = {'points': [target], 'cursor': target, 'start': target, 'count': 0, 'sweep': 0.0}
             if tool in CHAIN_TOOLS:
+                self.draft['tail_ref'] = self._snap_reference(target)
+            elif tool == 'arc3':
                 self.draft['start_ref'] = self._snap_reference(target)
             if tool != 'move':
                 self.selection = []
@@ -79,13 +81,10 @@ class MouseMixin:
             if _distance(target, last) > 1e-9:
                 index = len(self.shapes)
                 close = draft['count'] >= 2 and _distance(target, draft['start']) <= 1e-9
-                start_ref = (index - 1, ('end', 1)) if draft['count'] else draft['start_ref']
-                end_ref = (index - draft['count'], ('end', 0)) if close else self._snap_reference(target)
+                end_ref = draft['first_ref'] if close else self._snap_reference(target)
                 self.shapes.append(self._line(last, target, tool == 'centerline'))
-                self._link_chain_line(index, start_ref, end_ref)
-                draft['points'], draft['count'] = [target], draft['count'] + 1
-                if close:
-                    self.draft = None
+                self._link_chain_line(index, draft['tail_ref'], end_ref)
+                self._advance_chain(draft, index, 0, 1, target, close)
         elif tool in SPLINE_TOOLS:
             points = self.draft['points']
             if len(points) >= 3 and _distance(target, points[0]) <= 1e-9 and tool == 'spline':
@@ -98,6 +97,8 @@ class MouseMixin:
                 self._commit(target)
             elif _distance(target, self.draft['points'][-1]) > 1e-9:
                 self.draft['points'].append(target)
+                if tool == 'arc3':
+                    self.draft['end_ref'] = self._snap_reference(target)
 
     def box(self):
         """正在拖的选择框 → (起点, 现在的角), 没在拖是 None。框由界面画。"""
@@ -118,7 +119,20 @@ class MouseMixin:
         if tool in ('offset', 'mirror'):
             self._move_copy(point, pixel)
             return
-        if tool in ('select', 'trim', 'extend', 'dimension', 'fillet', 'convert'):
+        if tool == 'tangent_arc':
+            self._move_tangent_arc(point, pixel)
+            return
+        if tool == 'fillet':
+            self._move_fillet(point, pixel)
+            return
+        if tool in ('trim', 'extend'):
+            self.cursor, self.snapped, self.snap_kind = None, False, ''
+            if self._trim_sweep is not None:
+                self._move_trim_sweep(point)
+            else:
+                self.hover = self._curve_edit_pick(point, pixel)
+            return
+        if tool in ('select', 'dimension', 'convert'):
             self.cursor, self.snapped, self.snap_kind = None, False, ''
             self.hover = self._shape_at(point, pixel) if tool != 'convert' else None
             self.hover_edge = (self.hover, self._side_at(self.hover, point)) \
@@ -132,9 +146,6 @@ class MouseMixin:
             self._reference_hover = self._reference_at(point, pixel, source_edge) if tool == 'convert' else None
             self._reference_face_hover = tuple(self.reference_edges[edge] for edge in self.reference_faces.get(source_face, ())
                                                if edge in self.reference_edges)
-            if tool == 'fillet':
-                self.cursor = geom.corner_near(self.shapes, point, SNAP_PIXELS * 2 * pixel)
-                self.snapped = self.cursor is not None
             if tool == 'dimension':
                 self._dim_follow(point)
                 pick = self._dim_hover = self._dimension_pick(point, pixel)     # 停在端点 / 圆心上: 亮出那个点, 表示点下去选的是点
@@ -146,12 +157,15 @@ class MouseMixin:
             self.draft['cursor'] = self.cursor
             self._track_sweep()
 
-    def release(self, point, pixel):
+    def release(self, point, pixel, *, box_project=None):
         press, self._press = self._press, None
         self._click = (point, pixel)
         # 选择工具下原地点了一下 (没拖动) 并且有东西选中着: 界面在旁边弹出小工具条
         self.clicked = bool(self.tool == 'select' and self.operation is None and press is not None and self.selection
                             and _distance(point, press) <= DRAG_PIXELS * pixel)
+        if self.tool == 'trim' and self._trim_sweep is not None:
+            self._release_trim_sweep(point)
+            return
         if self._drag is not None:
             drag, self._drag = self._drag, None
             base = drag['base']
@@ -161,15 +175,8 @@ class MouseMixin:
                 self.edge = (base, self._side_at(base, point))
             return
         if self._box is not None:
-            (x0, y0), (x1, y1) = self._box[0], point        # 用松开的位置: 最后一段移动不一定单独送到过
-            self._box = None
-            if max(abs(x1 - x0), abs(y1 - y0)) > DRAG_PIXELS * pixel:
-                low, high = (min(x0, x1), min(y0, y1)), (max(x0, x1), max(y0, y1))
-                def spots(shape):       # 点和文本没有线: 看它自己的位置 (不然 "全都在框里" 对它们永远成立)
-                    return [(shape['x'], shape['y'])] if shape['type'] == 'point' \
-                        else [spot for line in self._lines(shape) for spot in line] or [(shape.get('x', 0.0), shape.get('y', 0.0))]
-                self.selection = [index for index, shape in enumerate(self.shapes)
-                                  if all(low[0] <= x <= high[0] and low[1] <= y <= high[1] for x, y in spots(shape))]
+            self.clicked = False
+            self._finish_box(point, pixel, box_project)
             return
         # 按住拖出矩形 / 圆 / 多边形: 松开时离起点够远就直接完成 (不用再点第二下)
         if self.tool in DRAG_TOOLS and self.draft is not None and press is not None \
@@ -208,10 +215,22 @@ class MouseMixin:
             self.relation = None
             return True
         if name == 'escape':
+            if self._cancel_trim_sweep():
+                return True
+            if self._box is not None:
+                self._box, self._press = None, None
+                return True
+            if self.tool == 'fillet' and self._fillet_first is not None:
+                self._cancel_fillet_pick()
+                return True
             if self.operation is not None:
                 self.cancel_operation()
                 return True
             if self.draft is not None:
+                if self.tool == 'tangent_arc':
+                    self.set_tool('line' if self.draft['line_chain'] is not None else 'tangent_arc')
+                    self.cursor, self.hover_point = None, None
+                    return True
                 self.draft = None
                 if self.tool == 'offset':
                     self.selection, self.hover, self.cursor = [], None, None

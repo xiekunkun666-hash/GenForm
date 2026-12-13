@@ -8,7 +8,7 @@ from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_VERTEX
 
 from ... import planes
 from ..occ_compat import _as_face
@@ -132,29 +132,55 @@ def linked_face_supports(body, ctx):
     return supports
 
 
-def _advance_rounds(before, body, rounds, seeds, history):
-    """沿造型历史保留圆柱、圆锥侧面，不按位置猜，也不把它们当作草图平面。"""
-    if not rounds and not seeds:
-        return {}
+def _advance_curved_faces(before, body, previous, seeds, history):
+    """沿造型历史追踪拉伸曲面和孔壁，为边命名，不把曲面当草图平面。"""
+    if not previous and not seeds:
+        return {}, {}
     current = _indexed(body, TopAbs_FACE)
     sources = {key: [face] for key, face in seeds.items()}
-    if rounds:
+    if previous:
         old = _indexed(before, TopAbs_FACE)
-        sources.update({key: [old.FindKey(index + 1) for index in indices] for key, indices in rounds.items()})
-    kept = {}
+        sources.update({key: [old.FindKey(index + 1) for index in indices] for key, indices in previous.items()})
+    rounds, curves = {}, {}
     for key, faces in sources.items():
         matches = set()
+        groups = None
         for raw in faces:
             face = _as_face(raw)
-            if BRepAdaptor_Surface(face).GetType() not in (GeomAbs_Cylinder, GeomAbs_Cone):
+            kind = BRepAdaptor_Surface(face).GetType()
+            round_face = kind in (GeomAbs_Cylinder, GeomAbs_Cone)
+            if kind == GeomAbs_Plane or (key[0] != 'extrude' and not round_face):
                 continue
-            signature = _face_signature(face)
+            groups = rounds if round_face else curves
+            signature = None
             for child in _follow_edits([face], history):
                 index = current.FindIndex(child)
-                if index and _face_signature(_as_face(current.FindKey(index))) == signature:
+                if not index:
+                    continue
+                if child.IsSame(face):
                     matches.add(index - 1)
+                else:
+                    signature = signature or _face_signature(face)
+                    if _face_signature(_as_face(current.FindKey(index))) == signature:
+                        matches.add(index - 1)
         if matches:
-            kept[key] = tuple(sorted(matches))
+            groups[key] = tuple(sorted(matches))
+    return rounds, curves
+
+
+def _advance_profile_tips(before, body, previous, seeds, history):
+    if not previous and not seeds:
+        return {}
+    current = _indexed(body, TopAbs_VERTEX)
+    sources = dict(seeds)
+    if previous:
+        old = _indexed(before, TopAbs_VERTEX)
+        sources.update({key: old.FindKey(index) for key, index in previous.items()})
+    kept = {}
+    for key, vertex in sources.items():
+        matches = {index for child in _follow_edits([vertex], history) if (index := current.FindIndex(child))}
+        if len(matches) == 1:
+            kept[key] = matches.pop()
     return kept
 
 

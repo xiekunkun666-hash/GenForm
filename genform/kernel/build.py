@@ -16,8 +16,9 @@
 from .model.base import AXES, LINEAR_DEFLECTION, ANGULAR_DEFLECTION, CURVE_SEGMENTS, SELECT_TOLERANCE, FeatureError
 from .model.sketches import (
     plane_frame, Sketch, Context, _prim_edge, _loop_wire, _FONTS, _text_faces, build_sketch, _compound)
+from .model.extrusion import EXTRUDE_ENDS, _prism, extrude_solid
 from .model.solids import (
-    _boolean, _unify, _is_empty, EXTRUDE_ENDS, _prism, extrude_solid, combine, _indexed, _model_size, bounds,
+    _boolean, _unify, _is_empty, combine, _indexed, _model_size, bounds,
     edge_table, resolve_edges, apply_blend)
 from .model.rebuild import (
     rebuild, on_step, _STEPS, _SPARE, _usable, _KEPT, _MISSING, STORE_AFTER, _step_keys, _rebuild, keep, _restore)

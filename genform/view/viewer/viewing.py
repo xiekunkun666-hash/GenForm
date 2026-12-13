@@ -32,10 +32,13 @@ class ViewingMixin:
                                      self._sketch.plane, self._sketch.offset)
             return corner.min(axis=0), corner.max(axis=0)
         extras = [part for part in self._data['extras'] if part.get('low') is not None]
-        if self._model.get('has_body') or extras:
+        draft = self._spatial.path.points if self._spatial is not None else ()
+        if self._model.get('has_body') or extras or draft:
             boxes = [(np.array(part['low'], float), np.array(part['high'], float)) for part in extras]     # 装配体: 别的零件也取进画面
             if self._model.get('has_body'):
                 boxes.append((np.array(self._model['props']['bbox_min']), np.array(self._model['props']['bbox_max'])))
+            if draft:
+                boxes.append((np.min(draft, axis=0), np.max(draft, axis=0)))
             return np.min([low for low, _ in boxes], axis=0), np.max([high for _, high in boxes], axis=0)
         points = self._data['geometry']['sketch_points']
         if len(points):
@@ -201,14 +204,14 @@ class ViewingMixin:
     def zoomBox(self):
         """局部放大: 接下来用左键拖一个框, 框里的内容放满画面。再点一次 / Esc = 不放大了。"""
         self._zoom = None if self._zoom is not None else 'armed'
-        self.setCursor(Qt.CrossCursor if self._zoom else Qt.ArrowCursor)
+        self.setCursor(Qt.CrossCursor if self._zoom or self._spatial is not None else Qt.ArrowCursor)
         self.zoomChanged.emit()
 
     def cancel_zoom(self):
         if self._zoom is None:
             return False
         self._zoom = None
-        self.setCursor(Qt.ArrowCursor if self._sketch is None or self._sketch.tool == 'select' else Qt.CrossCursor)
+        self.setCursor(Qt.CrossCursor if self._spatial is not None or (self._sketch is not None and self._sketch.tool != 'select') else Qt.ArrowCursor)
         self.zoomChanged.emit()
         return True
 

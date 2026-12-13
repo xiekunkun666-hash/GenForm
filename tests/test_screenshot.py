@@ -41,6 +41,7 @@ class FakeViewport(QObject, ViewingMixin):
         self._shot_path = None
         self._camera = Camera()
         self._sketch = None
+        self._spatial = None
         self._analysis_bounds = None
         self._model = {}
         self._data = {'geometry': {'sketch_points': np.zeros((0, 3))}, 'states': {},

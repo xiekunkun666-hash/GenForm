@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..boxpick import in_rect, segments_touch_rect
+
 EDGE_REACH = 7.0            # 光标离边的屏幕距离在这么多像素内算指着这条边
 EDGE_DEPTH_SLACK = 0.004    # 边比面略远一点点也算可见 (边就贴在面上), 相对于到相机的距离
 NEAR_PIXELS = 24.0          # 找 "离光标最近的线段" 时只看屏幕上离光标这么近的: 再远的反正够不着
@@ -29,6 +31,10 @@ def _screen(name, camera, width, height, arrays, make):
 def _token(camera, width, height, arrays):
     return (tuple(float(value) for value in camera.target), camera.yaw, camera.pitch, camera.distance, camera.perspective,
             width, height) + tuple(id(array) for array in arrays)
+
+
+def project_vertices(camera, width, height, vertices):
+    return _screen('spatial_vertices', camera, width, height, (vertices,), lambda: camera.project(vertices, width, height))
 
 
 def _space(name, arrays, make):
@@ -259,26 +265,6 @@ def faces_along(origin, direction, model):
         if face not in found:
             found.append(face)
     return found
-
-
-def in_rect(screen, depth, low, high):
-    """屏幕上的点 (N,2) 哪些在方框里 (在相机后面的不算)。"""
-    return (depth > 0) & (screen[:, 0] >= low[0]) & (screen[:, 0] <= high[0]) & (screen[:, 1] >= low[1]) & (screen[:, 1] <= high[1])
-
-
-def segments_touch_rect(start, end, low, high):
-    """屏幕上的线段 (N,2)+(N,2) 哪些碰到了方框 (穿过去也算, 两头都在框外也可能碰到)。"""
-    delta = end - start
-    enter, leave = np.zeros(len(start)), np.ones(len(start))
-    ok = np.ones(len(start), dtype=bool)
-    for p, q in ((-delta[:, 0], start[:, 0] - low[0]), (delta[:, 0], high[0] - start[:, 0]),
-                 (-delta[:, 1], start[:, 1] - low[1]), (delta[:, 1], high[1] - start[:, 1])):
-        level = p == 0
-        ok &= ~(level & (q < 0))
-        ratio = q / np.where(level, 1.0, p)
-        enter = np.where(~level & (p < 0), np.maximum(enter, ratio), enter)
-        leave = np.where(~level & (p > 0), np.minimum(leave, ratio), leave)
-    return ok & (enter <= leave)
 
 
 def triangles_touch_rect(screen, depth, tris, low, high):

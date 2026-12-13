@@ -58,7 +58,14 @@ def topology(shape, record):
             members = _indexed(face, kind)
             for number in range(1, members.Extent() + 1):
                 groups[mapping.FindIndex(members.FindKey(number))].append(ref)
-    return edges, vertices, _unique_names(vertex_groups, 3, 'vertex'), _unique_names(edge_groups, 2, 'rim')
+    vertex_names = _unique_names(vertex_groups, 3, 'vertex')
+    profile_vertices = defaultdict(list)
+    for source, index in (record.get('profile_tips') or {}).items():
+        refs = vertex_groups.get(index, ())
+        if index not in vertex_names and len(refs) >= 3 and all(refs):
+            profile_vertices[index].append(source)
+    vertex_names.update(_unique_names(profile_vertices, 1, 'profile_vertex'))
+    return edges, vertices, vertex_names, _unique_names(edge_groups, 2, 'rim')
 
 
 def visible_anchors(algo, topology, frame, ends, circles):

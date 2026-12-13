@@ -137,8 +137,7 @@ class ModifyToolTests(unittest.TestCase):
         circle = [{'type': 'circle', 'cx': 0, 'cy': 0, 'r': 10}] + box((-20, 0, 20, 0))
         arc = geom.trim(circle, 0, (0, 10))[0]                    # 剪掉上半圆
         self.assertEqual((arc['type'], round(arc['a0'] % 360, 6), round(arc['a1'] % 360, 6)), ('arc', 180.0, 0.0))
-        with self.assertRaises(ValueError):
-            geom.trim([{'type': 'ellipse', 'cx': 0, 'cy': 0, 'rx': 9, 'ry': 4}], 0, (9, 0))
+        self.assertEqual(geom.trim([{'type': 'ellipse', 'cx': 0, 'cy': 0, 'rx': 9, 'ry': 4}], 0, (9, 0)), [])
 
     def test_offset_by_two_clicks(self):
         editor = SketchEditor(shapes=[{'type': 'rect', 'cx': 0, 'cy': 0, 'w': 40, 'h': 30}, {'type': 'circle', 'cx': 100, 'cy': 0, 'r': 10}])
