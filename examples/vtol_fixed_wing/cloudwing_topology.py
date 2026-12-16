@@ -4,7 +4,7 @@ from itertools import product
 
 import numpy as np
 from scipy import ndimage, sparse
-from shapely import box, constrained_delaunay_triangles, contains_xy, get_parts, union_all
+from shapely import Polygon, box, constrained_delaunay_triangles, contains_xy, get_parts, union_all
 import trimesh
 
 from carrera_case import LIFT_SEAT_Z_MM
@@ -204,25 +204,38 @@ def cutter(polygon, center, inward):
     return mesh
 
 
-def optimize_arms(geo, body, centers, reaches):
+def optimize_arms(geo, body, centers, reaches, *, reference=None):
     baseline = geo.mesh(body, 'uncut lift arm design space')
     records, cuts = [], []
+    referenced = {row['arm_pair']: row for row in reference['arms']} if reference is not None else None
+    if referenced is not None and (len(reference['arms']) != 2 or referenced.keys() != {'front', 'rear'}):
+        raise ValueError('Expected two verified Cloudwing lift-arm pocket records.')
     for label, indices, inward, reach in zip(('front', 'rear'), ((0, 1), (2, 3)), (1., -1.), reaches, strict=True):
-        arm = ArmGrid(baseline, centers[indices[0]], inward, reach, SPACING)
-        pockets, xy, density, full, result, threshold, history = solve_pocket(arm)
+        if referenced is None:
+            arm = ArmGrid(baseline, centers[indices[0]], inward, reach, SPACING)
+            pockets, xy, density, full, result, threshold, history = solve_pocket(arm)
+            record = {'arm_pair': label, 'load_cases_local_Fx_Fy_Fz_N_Mz_Nmm': CASES,
+                      'local_axis': 'X from motor toward wing, Y model span, Z up',
+                      'grid_mm': SPACING, 'threshold': threshold, 'uncut_compliance_Nmm': full.tolist(),
+                      'rounded_mask_compliance_Nmm': result.tolist(), 'density_iterations': history,
+                      'pocket_outlines_local_xy_mm': [list(pocket.exterior.coords) for pocket in pockets],
+                      'design_columns_xy_mm': xy.tolist(), 'filtered_density': density.tolist()}
+            detail = f'worst local compliance +{max(result / full) - 1:.1%}'
+        else:
+            record = dict(referenced[label])
+            pockets = [Polygon(outline) for outline in record['pocket_outlines_local_xy_mm']]
+            domain = box(8.7 - SPACING / 2., -4.25 - SPACING / 2., reach - 4.2 + SPACING / 2., 4.25 + SPACING / 2.)
+            if not pockets or any(not pocket.is_valid or pocket.area < 6. or not domain.covers(pocket) for pocket in pockets):
+                raise ValueError(f'{label}: reference pockets exceed the lift-arm design space.')
+            detail = 'retained reference pocket outlines'
         tools = [geo.solid(cutter(pocket, centers[index], inward)) for index in indices for pocket in pockets]
         cut_volumes = [float((body ^ tool).volume()) for tool in tools]
         if min(cut_volumes) < 6.:
             raise RuntimeError(f'{label}: the cut does not intersect the designed arm pocket.')
         cuts.extend(tools)
-        records.append({'arm_pair': label, 'load_cases_local_Fx_Fy_Fz_N_Mz_Nmm': CASES,
-                        'local_axis': 'X from motor toward wing, Y model span, Z up',
-                        'grid_mm': SPACING, 'threshold': threshold, 'removed_mm3_by_pocket': cut_volumes,
-                        'uncut_compliance_Nmm': full.tolist(), 'rounded_mask_compliance_Nmm': result.tolist(),
-                        'density_iterations': history,
-                        'pocket_outlines_local_xy_mm': [list(pocket.exterior.coords) for pocket in pockets],
-                        'design_columns_xy_mm': xy.tolist(), 'filtered_density': density.tolist()})
-        print(f'{label} arm pair: {sum(cut_volumes):.1f} mm³ removed; worst local compliance +{max(result / full) - 1:.1%}', flush=True)
+        record['removed_mm3_by_pocket'] = cut_volumes
+        records.append(record)
+        print(f'{label} arm pair: {sum(cut_volumes):.1f} mm³ removed; {detail}', flush=True)
     optimized = geo.cut(body, cuts)
     checked = geo.mesh(optimized, 'topology-optimized frame')
     for record, center, reach, inward in zip(records, centers[::2], reaches, (1., -1.), strict=True):
@@ -236,7 +249,11 @@ def optimize_arms(geo, body, centers, reaches):
             audited.append({'grid_mm': spacing, 'uncut_Nmm': uncut.tolist(), 'cut_Nmm': cut.tolist(),
                             'compliance_change_fraction': (cut / uncut - 1.).tolist()})
         record['actual_cad_rechecks'] = audited
-    return optimized, {'status': 'completed', 'method': '3D hexahedral multi-load density-filtered SIMP; projected open-bottom tool paths',
+    method = ('3D hexahedral multi-load density-filtered SIMP; projected open-bottom tool paths' if reference is None else
+              'Source SIMP contours retained; actual revised CAD checked at both local grid spacings')
+    return optimized, {'status': 'completed', 'method': method,
+                        'density_reference_assembly': ((reference.get('density_reference_assembly') or reference['result_assembly'])
+                                                       if reference is not None else None),
                        'fixture': 'Local wing section clamped; forces and axial torque distributed over the actual motor seat.',
                        'design_domain': 'Columns below a sloping cap, inboard of each motor seat and outboard of the wing joint.',
                        'filter_radius_mm': FILTER_MM, 'design_volume_fraction_target': TARGET,

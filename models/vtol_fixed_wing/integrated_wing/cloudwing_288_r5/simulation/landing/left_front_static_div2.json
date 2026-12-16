@@ -1,0 +1,2116 @@
+{
+  "source_stl": "frame_pa12.stl",
+  "source_stl_sha256": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+  "verified_input_sha256": {
+    "cloudwing_288_r5.gasm": "9a86de2e2707c46d0a0d6b08f32984125a620e5de62af642e0b388f6ef0cc71c",
+    "control_check.json": "50d0777b2968caff32a17b692567c13ad1dbdfbbe52ca8359c9495a7e3f66f32",
+    "frame_pa12.stl": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+    "aileron_left_pa12.stl": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+    "aileron_right_pa12.stl": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+    "elevator_left_pa12.stl": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+    "elevator_right_pa12.stl": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+    "rudder_pa12.stl": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6"
+  },
+  "assembly_parts": [
+    "frame"
+  ],
+  "parts": {
+    "frame": {
+      "stl": "frame_pa12.stl",
+      "sha256": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+      "triangle_count": 132808
+    },
+    "aileron_left": {
+      "stl": "aileron_left_pa12.stl",
+      "sha256": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+      "triangle_count": 3082
+    },
+    "aileron_right": {
+      "stl": "aileron_right_pa12.stl",
+      "sha256": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+      "triangle_count": 3144
+    },
+    "elevator_left": {
+      "stl": "elevator_left_pa12.stl",
+      "sha256": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+      "triangle_count": 2428
+    },
+    "elevator_right": {
+      "stl": "elevator_right_pa12.stl",
+      "sha256": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+      "triangle_count": 2450
+    },
+    "rudder": {
+      "stl": "rudder_pa12.stl",
+      "sha256": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6",
+      "triangle_count": 2474
+    }
+  },
+  "elevator_deg_trailing_edge_up": 0.0,
+  "stl_volume_mm3": 113253.6916740912,
+  "stl_bounds_mm": [
+    [
+      -53.4,
+      -144.0,
+      -26.0
+    ],
+    [
+      165.99999389648437,
+      144.0,
+      47.19999694824219
+    ]
+  ],
+  "stl_to_model_mm": [
+    -53.4,
+    -144.0,
+    -26.0
+  ],
+  "bare_frame_center_of_mass_mm": [
+    45.856767834451425,
+    -0.001026234534703923,
+    5.45909246121999
+  ],
+  "lift_rotor_centers_xyz_mm": [
+    [
+      -14.5,
+      -65.0,
+      15.5
+    ],
+    [
+      -14.5,
+      65.0,
+      15.5
+    ],
+    [
+      101.7,
+      -65.0,
+      15.5
+    ],
+    [
+      101.7,
+      65.0,
+      15.5
+    ]
+  ],
+  "powder_ports": [
+    {
+      "passage": "inner_wing_-1",
+      "xy_mm": [
+        34.84315546060516,
+        -36.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 25.307516192090308
+    },
+    {
+      "passage": "inner_wing_-1",
+      "xy_mm": [
+        37.43540480012014,
+        -48.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 21.2487153023849
+    },
+    {
+      "passage": "outer_wing_-1",
+      "xy_mm": [
+        40.816557811307845,
+        -77.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 17.527664493869473
+    },
+    {
+      "passage": "outer_wing_-1",
+      "xy_mm": [
+        43.030806443315356,
+        -113.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 11.719915472892763
+    },
+    {
+      "passage": "tail_-1",
+      "xy_mm": [
+        131.40495771239534,
+        -20.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 14.434447188665171
+    },
+    {
+      "passage": "tail_-1",
+      "xy_mm": [
+        134.8631412701931,
+        -37.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 9.27283605480093
+    },
+    {
+      "passage": "inner_wing_+1",
+      "xy_mm": [
+        34.84315546060516,
+        36.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 25.307516192090308
+    },
+    {
+      "passage": "inner_wing_+1",
+      "xy_mm": [
+        37.43540480012014,
+        48.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 21.248715302384902
+    },
+    {
+      "passage": "outer_wing_+1",
+      "xy_mm": [
+        40.816557811307845,
+        77.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 17.527664493869477
+    },
+    {
+      "passage": "outer_wing_+1",
+      "xy_mm": [
+        43.030806443315356,
+        113.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 11.719915472892763
+    },
+    {
+      "passage": "tail_+1",
+      "xy_mm": [
+        131.40495771239534,
+        20.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 14.434447188665166
+    },
+    {
+      "passage": "tail_+1",
+      "xy_mm": [
+        134.8631412701931,
+        37.0
+      ],
+      "diameter_mm": 4.44,
+      "opening_overlap_mm3": 9.272836054800928
+    },
+    {
+      "passage": "spine",
+      "xy_mm": [
+        61.0,
+        0.0
+      ],
+      "diameter_mm": 4.96,
+      "opening_overlap_mm3": 113.52937068114262
+    },
+    {
+      "passage": "spine",
+      "xy_mm": [
+        110.0,
+        0.0
+      ],
+      "diameter_mm": 4.96,
+      "opening_overlap_mm3": 81.44569889700438
+    },
+    {
+      "passage": "spine",
+      "xy_mm": [
+        142.0,
+        0.0
+      ],
+      "diameter_mm": 4.96,
+      "opening_overlap_mm3": 77.32616605330806
+    },
+    {
+      "passage": "upper_chamber",
+      "xy_mm": [
+        15.63,
+        -0.42
+      ],
+      "diameter_mm": 5.2,
+      "opening_overlap_mm3": 55.55755908232653
+    },
+    {
+      "passage": "upper_chamber",
+      "xy_mm": [
+        31.58,
+        0.38
+      ],
+      "diameter_mm": 5.2,
+      "opening_overlap_mm3": 79.87885909992129
+    }
+  ],
+  "loaded_components": [
+    {
+      "name": "frame",
+      "mass_g": 114.3862231222273,
+      "center_mm": [
+        45.85677312068349,
+        -0.00102607028942783,
+        5.459092768250579
+      ]
+    },
+    {
+      "name": "aileron_left",
+      "mass_g": 1.5273338476910208,
+      "center_mm": [
+        57.48805729940962,
+        -110.09036171084729,
+        6.961455485142887
+      ]
+    },
+    {
+      "name": "aileron_right",
+      "mass_g": 1.5273338476910197,
+      "center_mm": [
+        57.48805729940966,
+        110.09036171084736,
+        6.961455485142895
+      ]
+    },
+    {
+      "name": "elevator_left",
+      "mass_g": 1.1192281762790255,
+      "center_mm": [
+        150.88334221400115,
+        -29.2209105678678,
+        11.798318566359747
+      ]
+    },
+    {
+      "name": "elevator_right",
+      "mass_g": 1.1192281762790317,
+      "center_mm": [
+        150.88334221400032,
+        29.22091056786763,
+        11.79831856635968
+      ]
+    },
+    {
+      "name": "rudder",
+      "mass_g": 0.5875990200991082,
+      "center_mm": [
+        151.98230957711553,
+        -0.19302691120844448,
+        28.665235385175063
+      ]
+    },
+    {
+      "name": "front_left",
+      "mass_g": 3.4,
+      "center_mm": [
+        -14.5,
+        -65.0,
+        15.5
+      ]
+    },
+    {
+      "name": "front_right",
+      "mass_g": 3.4,
+      "center_mm": [
+        -14.5,
+        65.0,
+        15.5
+      ]
+    },
+    {
+      "name": "rear_left",
+      "mass_g": 3.4,
+      "center_mm": [
+        101.7,
+        -65.0,
+        15.5
+      ]
+    },
+    {
+      "name": "rear_right",
+      "mass_g": 3.4,
+      "center_mm": [
+        101.7,
+        65.0,
+        15.5
+      ]
+    },
+    {
+      "name": "tail_motor",
+      "mass_g": 4.5,
+      "center_mm": [
+        171.0,
+        0.0,
+        12.6
+      ]
+    },
+    {
+      "name": "battery",
+      "mass_g": 40.0,
+      "center_mm": [
+        -20.1,
+        0.0,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "name": "flight_electronics",
+      "mass_g": 6.0,
+      "center_mm": [
+        22.75,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "pins_and_links",
+      "mass_g": 2.0,
+      "center_mm": [
+        76.0,
+        0.0,
+        4.0
+      ]
+    },
+    {
+      "name": "aileron_left_servo",
+      "mass_g": 2.1,
+      "center_mm": [
+        37.95,
+        -88.0,
+        -3.4
+      ]
+    },
+    {
+      "name": "aileron_right_servo",
+      "mass_g": 2.1,
+      "center_mm": [
+        37.95,
+        88.0,
+        -3.4
+      ]
+    },
+    {
+      "name": "elevator_left_servo",
+      "mass_g": 2.1,
+      "center_mm": [
+        30.0,
+        -15.25,
+        -13.85
+      ]
+    },
+    {
+      "name": "elevator_right_servo",
+      "mass_g": 2.1,
+      "center_mm": [
+        30.0,
+        15.25,
+        -13.85
+      ]
+    },
+    {
+      "name": "rudder_servo",
+      "mass_g": 2.1,
+      "center_mm": [
+        48.5,
+        0.0,
+        -12.9
+      ]
+    }
+  ],
+  "landing_assembly": "cloudwing_288_r5.gasm",
+  "mass_g": 196.8669461902665,
+  "PA12_E_MPa": 1500.0,
+  "PA12_nu": 0.39,
+  "PA12_density_g_cm3": 1.01,
+  "total_applied_force_N": [
+    0.0,
+    0.0,
+    -5.791815713572242
+  ],
+  "fixture_reactions_N": {
+    "front_left": [
+      7.990386130529714e-11,
+      -1.7206239988354355e-08,
+      5.7918157281694675
+    ]
+  },
+  "relative_force_balance_error": 3.896181070995471e-09,
+  "relative_moment_balance_error": 2.2185733468095912e-09,
+  "relative_free_residual": 1.8443361160382414e-08,
+  "cg_iterations": null,
+  "max_displacement_mm": 18.087828147775724,
+  "observed_patch": "electronics_bay_roof",
+  "observed_patch_displacement_xyz_mm": [
+    0.09723303661056668,
+    1.7642236580869715,
+    -3.6052185392265352
+  ],
+  "whole_frame_peak_von_mises_MPa": 17.610849236683055,
+  "peak_centroid_xyz_mm": [
+    24.405375,
+    -42.96875,
+    -19.8125
+  ],
+  "target_zone_p95_von_mises_MPa": 2.46736994097211,
+  "target_zone_peak_von_mises_MPa": 6.723997947263645,
+  "target_zone_peak_centroid_xyz_mm": [
+    26.296,
+    -35.234375,
+    -6.40625
+  ],
+  "case": "front_left_first_3g",
+  "solver": "CHOLMOD sparse Cholesky with spatial nested dissection",
+  "mesh": {
+    "method": "Center-sampled STL; conforming local block refinement",
+    "voxel_count": 43658,
+    "detached_voxels_discarded": 0,
+    "detached_volume_mm3": 0.0,
+    "grid_volume_mm3": 113488.87182617188,
+    "refine_divisions": 2,
+    "local_spacing_mm": 0.6875,
+    "grid_origin_mm": [
+      -57.063375,
+      -147.125,
+      -30.125
+    ],
+    "regional_column_volume_l1_error": 0.02980291961142881,
+    "grid_centroid_mm": [
+      45.19504279427289,
+      0.011536450354899239,
+      5.486847045373984
+    ],
+    "fine_voxels": 7897,
+    "transition_voxels": 413,
+    "refinement_box_mm": [
+      [
+        17.186625,
+        -38.5,
+        -9.5
+      ],
+      [
+        39.186625,
+        -22.0,
+        7.0
+      ]
+    ],
+    "source_stl": "frame_pa12.stl",
+    "source_stl_sha256": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+    "verified_input_sha256": {
+      "cloudwing_288_r5.gasm": "9a86de2e2707c46d0a0d6b08f32984125a620e5de62af642e0b388f6ef0cc71c",
+      "control_check.json": "50d0777b2968caff32a17b692567c13ad1dbdfbbe52ca8359c9495a7e3f66f32",
+      "frame_pa12.stl": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+      "aileron_left_pa12.stl": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+      "aileron_right_pa12.stl": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+      "elevator_left_pa12.stl": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+      "elevator_right_pa12.stl": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+      "rudder_pa12.stl": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6"
+    },
+    "assembly_parts": [
+      "frame"
+    ],
+    "parts": {
+      "frame": {
+        "stl": "frame_pa12.stl",
+        "sha256": "ed411ebff29fd5ce681779d1c09db50806d20d8834393bce798d04deb1522b30",
+        "triangle_count": 132808
+      },
+      "aileron_left": {
+        "stl": "aileron_left_pa12.stl",
+        "sha256": "54dc3d9b3e8eb509b5d325bc0b256d2b67b3d8deed22cde88258bf5e70ab497b",
+        "triangle_count": 3082
+      },
+      "aileron_right": {
+        "stl": "aileron_right_pa12.stl",
+        "sha256": "66c2a242964108a30db82c9c951f2078780025169c25691ce27cc8b7c70ebdf0",
+        "triangle_count": 3144
+      },
+      "elevator_left": {
+        "stl": "elevator_left_pa12.stl",
+        "sha256": "d1be1e7ea656bbf7418a95f151dd8e57995dea3585fef6a5bf3e4688123b08e7",
+        "triangle_count": 2428
+      },
+      "elevator_right": {
+        "stl": "elevator_right_pa12.stl",
+        "sha256": "59a6f5bcf75ba2f7a6795969909d7e317e4c7d36c915417f4b976b0bf491b6aa",
+        "triangle_count": 2450
+      },
+      "rudder": {
+        "stl": "rudder_pa12.stl",
+        "sha256": "64f2a1985f45c52366b53d7b7ebdf43711be64eab4134effb637f290af382ed6",
+        "triangle_count": 2474
+      }
+    },
+    "elevator_deg_trailing_edge_up": 0.0,
+    "stl_volume_mm3": 113253.6916740912,
+    "stl_bounds_mm": [
+      [
+        -53.4,
+        -144.0,
+        -26.0
+      ],
+      [
+        165.99999389648437,
+        144.0,
+        47.19999694824219
+      ]
+    ],
+    "stl_to_model_mm": [
+      -53.4,
+      -144.0,
+      -26.0
+    ],
+    "bare_frame_center_of_mass_mm": [
+      45.856767834451425,
+      -0.001026234534703923,
+      5.45909246121999
+    ],
+    "lift_rotor_centers_xyz_mm": [
+      [
+        -14.5,
+        -65.0,
+        15.5
+      ],
+      [
+        -14.5,
+        65.0,
+        15.5
+      ],
+      [
+        101.7,
+        -65.0,
+        15.5
+      ],
+      [
+        101.7,
+        65.0,
+        15.5
+      ]
+    ],
+    "powder_ports": [
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          34.84315546060516,
+          -36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.307516192090308
+      },
+      {
+        "passage": "inner_wing_-1",
+        "xy_mm": [
+          37.43540480012014,
+          -48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 21.2487153023849
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          40.816557811307845,
+          -77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 17.527664493869473
+      },
+      {
+        "passage": "outer_wing_-1",
+        "xy_mm": [
+          43.030806443315356,
+          -113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 11.719915472892763
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          131.40495771239534,
+          -20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 14.434447188665171
+      },
+      {
+        "passage": "tail_-1",
+        "xy_mm": [
+          134.8631412701931,
+          -37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 9.27283605480093
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          34.84315546060516,
+          36.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 25.307516192090308
+      },
+      {
+        "passage": "inner_wing_+1",
+        "xy_mm": [
+          37.43540480012014,
+          48.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 21.248715302384902
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          40.816557811307845,
+          77.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 17.527664493869477
+      },
+      {
+        "passage": "outer_wing_+1",
+        "xy_mm": [
+          43.030806443315356,
+          113.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 11.719915472892763
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          131.40495771239534,
+          20.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 14.434447188665166
+      },
+      {
+        "passage": "tail_+1",
+        "xy_mm": [
+          134.8631412701931,
+          37.0
+        ],
+        "diameter_mm": 4.44,
+        "opening_overlap_mm3": 9.272836054800928
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          61.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 113.52937068114262
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          110.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 81.44569889700438
+      },
+      {
+        "passage": "spine",
+        "xy_mm": [
+          142.0,
+          0.0
+        ],
+        "diameter_mm": 4.96,
+        "opening_overlap_mm3": 77.32616605330806
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          15.63,
+          -0.42
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 55.55755908232653
+      },
+      {
+        "passage": "upper_chamber",
+        "xy_mm": [
+          31.58,
+          0.38
+        ],
+        "diameter_mm": 5.2,
+        "opening_overlap_mm3": 79.87885909992129
+      }
+    ],
+    "loaded_components": [
+      {
+        "name": "frame",
+        "mass_g": 114.3862231222273,
+        "center_mm": [
+          45.85677312068349,
+          -0.00102607028942783,
+          5.459092768250579
+        ]
+      },
+      {
+        "name": "aileron_left",
+        "mass_g": 1.5273338476910208,
+        "center_mm": [
+          57.48805729940962,
+          -110.09036171084729,
+          6.961455485142887
+        ]
+      },
+      {
+        "name": "aileron_right",
+        "mass_g": 1.5273338476910197,
+        "center_mm": [
+          57.48805729940966,
+          110.09036171084736,
+          6.961455485142895
+        ]
+      },
+      {
+        "name": "elevator_left",
+        "mass_g": 1.1192281762790255,
+        "center_mm": [
+          150.88334221400115,
+          -29.2209105678678,
+          11.798318566359747
+        ]
+      },
+      {
+        "name": "elevator_right",
+        "mass_g": 1.1192281762790317,
+        "center_mm": [
+          150.88334221400032,
+          29.22091056786763,
+          11.79831856635968
+        ]
+      },
+      {
+        "name": "rudder",
+        "mass_g": 0.5875990200991082,
+        "center_mm": [
+          151.98230957711553,
+          -0.19302691120844448,
+          28.665235385175063
+        ]
+      },
+      {
+        "name": "front_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "front_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          -14.5,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_left",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          -65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "rear_right",
+        "mass_g": 3.4,
+        "center_mm": [
+          101.7,
+          65.0,
+          15.5
+        ]
+      },
+      {
+        "name": "tail_motor",
+        "mass_g": 4.5,
+        "center_mm": [
+          171.0,
+          0.0,
+          12.6
+        ]
+      },
+      {
+        "name": "battery",
+        "mass_g": 40.0,
+        "center_mm": [
+          -20.1,
+          0.0,
+          -1.2000000000000002
+        ]
+      },
+      {
+        "name": "flight_electronics",
+        "mass_g": 6.0,
+        "center_mm": [
+          22.75,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "pins_and_links",
+        "mass_g": 2.0,
+        "center_mm": [
+          76.0,
+          0.0,
+          4.0
+        ]
+      },
+      {
+        "name": "aileron_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          -88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "aileron_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          37.95,
+          88.0,
+          -3.4
+        ]
+      },
+      {
+        "name": "elevator_left_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          -15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "elevator_right_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          30.0,
+          15.25,
+          -13.85
+        ]
+      },
+      {
+        "name": "rudder_servo",
+        "mass_g": 2.1,
+        "center_mm": [
+          48.5,
+          0.0,
+          -12.9
+        ]
+      }
+    ],
+    "landing_assembly": "cloudwing_288_r5.gasm",
+    "mass_g": 196.8669461902665,
+    "PA12_E_MPa": 1500.0,
+    "PA12_nu": 0.39,
+    "PA12_density_g_cm3": 1.01,
+    "nodes": 75961,
+    "tets": 312780,
+    "base_spacing_mm": 1.375,
+    "relative_volume_error": 0.002076578243095595,
+    "integrated_tet_volume_mm3": 113488.8718261719,
+    "minimum_mean_ratio": 0.6872296635790218,
+    "junction_tets": 24814,
+    "junction_volume_mm3": 1343.8897298177085,
+    "root_zone_mm": [
+      [
+        19.5,
+        -35.3125,
+        -7.0
+      ],
+      [
+        37.5,
+        -24.3125,
+        5.0
+      ]
+    ],
+    "front_left_support_area_mm2": 47.765879407354866,
+    "patches": {
+      "front_left_lift_motor": {
+        "area_mm2": 155.03124999999997,
+        "reference_stl_area_mm2": 150.8881066323811,
+        "relative_area_error": 0.02745838263921696,
+        "facets": 164,
+        "nodes": 109,
+        "centroid_model_mm": [
+          -14.471911585365847,
+          -65.02743902439026,
+          11.125
+        ],
+        "centroid_shift_mm": 0.32736425752310927,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 10.8,
+        "mesh_plane_coordinate_mm": 11.125,
+        "area_definition": "planar interface area"
+      },
+      "front_right_lift_motor": {
+        "area_mm2": 155.03125,
+        "reference_stl_area_mm2": 150.888170514605,
+        "relative_area_error": 0.027457947639400793,
+        "facets": 164,
+        "nodes": 109,
+        "centroid_model_mm": [
+          -14.471911585365842,
+          65.02743902439025,
+          11.124999999999998
+        ],
+        "centroid_shift_mm": 0.32736425752324244,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 10.8,
+        "mesh_plane_coordinate_mm": 11.125,
+        "area_definition": "planar interface area"
+      },
+      "rear_left_lift_motor": {
+        "area_mm2": 158.81249999999997,
+        "reference_stl_area_mm2": 150.8881088809576,
+        "relative_area_error": 0.05251832750647223,
+        "facets": 168,
+        "nodes": 112,
+        "centroid_model_mm": [
+          101.79823214285717,
+          -64.98511904761905,
+          11.125
+        ],
+        "centroid_shift_mm": 0.3398476013558986,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 10.8,
+        "mesh_plane_coordinate_mm": 11.125,
+        "area_definition": "planar interface area"
+      },
+      "rear_right_lift_motor": {
+        "area_mm2": 158.8125,
+        "reference_stl_area_mm2": 150.88817276293412,
+        "relative_area_error": 0.05251788189864337,
+        "facets": 168,
+        "nodes": 112,
+        "centroid_model_mm": [
+          101.79823214285715,
+          64.98511904761907,
+          11.124999999999998
+        ],
+        "centroid_shift_mm": 0.3398476013564253,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 10.8,
+        "mesh_plane_coordinate_mm": 11.125,
+        "area_definition": "planar interface area"
+      },
+      "pusher_motor": {
+        "area_mm2": 164.0834107609592,
+        "reference_stl_area_mm2": 150.87722838600163,
+        "relative_area_error": 0.08752932776025757,
+        "facets": 176,
+        "nodes": 116,
+        "centroid_model_mm": [
+          165.68662500000025,
+          5.954265925721463e-17,
+          12.522546977237694
+        ],
+        "centroid_shift_mm": 0.3227899824789021,
+        "normal_axis": "x",
+        "nominal_plane_coordinate_mm": 166.0,
+        "mesh_plane_coordinate_mm": 165.686625,
+        "area_definition": "planar interface area"
+      },
+      "strap_-33_-1": {
+        "area_mm2": 17.015624999999996,
+        "reference_stl_area_mm2": 21.9597409422061,
+        "relative_area_error": 0.2251445477074654,
+        "facets": 18,
+        "nodes": 16,
+        "centroid_model_mm": [
+          -33.000875,
+          -15.8125,
+          -6.750000000000001
+        ],
+        "centroid_shift_mm": 0.4535487498272181,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -6.33,
+        "mesh_plane_coordinate_mm": -6.75,
+        "area_definition": "planar interface area"
+      },
+      "strap_-33_+1": {
+        "area_mm2": 17.015624999999996,
+        "reference_stl_area_mm2": 21.959763827442657,
+        "relative_area_error": 0.2251453552184416,
+        "facets": 18,
+        "nodes": 16,
+        "centroid_model_mm": [
+          -33.000875,
+          15.8125,
+          -6.750000000000001
+        ],
+        "centroid_shift_mm": 0.45354786504821887,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -6.33,
+        "mesh_plane_coordinate_mm": -6.75,
+        "area_definition": "planar interface area"
+      },
+      "strap_-4.5_-1": {
+        "area_mm2": 20.157328124999996,
+        "reference_stl_area_mm2": 21.959740701872356,
+        "relative_area_error": 0.08207804460635915,
+        "facets": 24,
+        "nodes": 20,
+        "centroid_model_mm": [
+          -4.506687499999999,
+          -15.8125,
+          -6.749999999999999
+        ],
+        "centroid_shift_mm": 0.4535972150875523,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -6.33,
+        "mesh_plane_coordinate_mm": -6.75,
+        "area_definition": "planar interface area"
+      },
+      "strap_-4.5_+1": {
+        "area_mm2": 20.157328124999996,
+        "reference_stl_area_mm2": 21.959763587096468,
+        "relative_area_error": 0.08207900121272627,
+        "facets": 24,
+        "nodes": 20,
+        "centroid_model_mm": [
+          -4.506687499999999,
+          15.8125,
+          -6.749999999999999
+        ],
+        "centroid_shift_mm": 0.4535963304034587,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -6.33,
+        "mesh_plane_coordinate_mm": -6.75,
+        "area_definition": "planar interface area"
+      },
+      "electronics_bay_roof": {
+        "area_mm2": 136.504203125,
+        "reference_stl_area_mm2": 133.86395651075924,
+        "relative_area_error": 0.019723357078785808,
+        "facets": 186,
+        "nodes": 129,
+        "centroid_model_mm": [
+          21.482709041876173,
+          0.04283120603314776,
+          2.875
+        ],
+        "centroid_shift_mm": 0.5864104986062425,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 3.45,
+        "mesh_plane_coordinate_mm": 2.875,
+        "area_definition": "Selected underside of the electronics bay roof, assumed bonded"
+      },
+      "aileron_left_servo_seat_1": {
+        "area_mm2": 20.696613727147728,
+        "reference_stl_area_mm2": 17.254707840445917,
+        "relative_area_error": 0.19947633530101316,
+        "facets": 24,
+        "nodes": 21,
+        "centroid_model_mm": [
+          29.4834354022259,
+          -88.00000000000001,
+          0.12500000000000003
+        ],
+        "centroid_shift_mm": 0.4761755848923039,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 0.6,
+        "mesh_plane_coordinate_mm": 0.125,
+        "area_definition": "planar interface area"
+      },
+      "aileron_left_servo_seat_2": {
+        "area_mm2": 17.756046118626546,
+        "reference_stl_area_mm2": 17.253415420287638,
+        "relative_area_error": 0.029132243448325212,
+        "facets": 20,
+        "nodes": 18,
+        "centroid_model_mm": [
+          46.531563253227176,
+          -88.0,
+          0.125
+        ],
+        "centroid_shift_mm": 0.4819499436724413,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 0.6,
+        "mesh_plane_coordinate_mm": 0.125,
+        "area_definition": "planar interface area"
+      },
+      "aileron_left_hinge_bearing_1": {
+        "area_mm2": 84.13281250000001,
+        "reference_stl_area_mm2": 128.6438230243644,
+        "relative_area_error": 0.34600192592173085,
+        "facets": 89,
+        "nodes": 59,
+        "centroid_model_mm": [
+          54.18287968164793,
+          -85.12640449438203,
+          5.5838014981273405
+        ],
+        "centroid_shift_mm": 0.25014594447346816,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          54.51027662196021,
+          -85.64269940529195,
+          5.744610038803548
+        ]
+      },
+      "aileron_left_hinge_bearing_2": {
+        "area_mm2": 82.2421875,
+        "reference_stl_area_mm2": 128.05701032968022,
+        "relative_area_error": 0.3577689554967032,
+        "facets": 87,
+        "nodes": 57,
+        "centroid_model_mm": [
+          51.314019636015324,
+          -137.31561302681993,
+          9.718390804597702
+        ],
+        "centroid_shift_mm": 0.31734087314183707,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          51.61970437593372,
+          -136.85730059470805,
+          9.618942126178707
+        ]
+      },
+      "aileron_right_servo_seat_1": {
+        "area_mm2": 20.696613727147778,
+        "reference_stl_area_mm2": 17.254698642180298,
+        "relative_area_error": 0.19947697472695824,
+        "facets": 24,
+        "nodes": 21,
+        "centroid_model_mm": [
+          29.483435402225904,
+          88.0,
+          0.12500000000000003
+        ],
+        "centroid_shift_mm": 0.47617558525594433,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 0.6,
+        "mesh_plane_coordinate_mm": 0.125,
+        "area_definition": "planar interface area"
+      },
+      "aileron_right_servo_seat_2": {
+        "area_mm2": 17.756046118626543,
+        "reference_stl_area_mm2": 17.25340116926236,
+        "relative_area_error": 0.029133093494612794,
+        "facets": 20,
+        "nodes": 18,
+        "centroid_model_mm": [
+          46.531563253227205,
+          88.0,
+          0.125
+        ],
+        "centroid_shift_mm": 0.4819499444029869,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": 0.6,
+        "mesh_plane_coordinate_mm": 0.125,
+        "area_definition": "planar interface area"
+      },
+      "aileron_right_hinge_bearing_1": {
+        "area_mm2": 84.13281250000001,
+        "reference_stl_area_mm2": 111.9337614712078,
+        "relative_area_error": 0.24836964831525743,
+        "facets": 89,
+        "nodes": 59,
+        "centroid_model_mm": [
+          54.151980805243404,
+          85.1058052434457,
+          5.5735018726591745
+        ],
+        "centroid_shift_mm": 0.15198187774788843,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          54.51027662196021,
+          85.64269940529195,
+          5.744610038803548
+        ]
+      },
+      "aileron_right_hinge_bearing_2": {
+        "area_mm2": 85.078125,
+        "reference_stl_area_mm2": 130.95956149083233,
+        "relative_area_error": 0.35034812249309655,
+        "facets": 90,
+        "nodes": 59,
+        "centroid_model_mm": [
+          51.337550925925925,
+          137.31666666666663,
+          9.699074074074076
+        ],
+        "centroid_shift_mm": 0.32799044992120713,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          51.61970437593372,
+          136.85730059470805,
+          9.618942126178707
+        ]
+      },
+      "elevator_left_servo_seat_1": {
+        "area_mm2": 20.482842882066233,
+        "reference_stl_area_mm2": 17.25583698780974,
+        "relative_area_error": 0.18700952590918574,
+        "facets": 24,
+        "nodes": 21,
+        "centroid_model_mm": [
+          21.433320655074322,
+          -15.210875031051481,
+          -9.500000000000002
+        ],
+        "centroid_shift_mm": 0.35843735657006426,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -9.85,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "elevator_left_servo_seat_2": {
+        "area_mm2": 15.75547087819153,
+        "reference_stl_area_mm2": 17.254542030103035,
+        "relative_area_error": 0.08687979949257185,
+        "facets": 18,
+        "nodes": 18,
+        "centroid_model_mm": [
+          38.499279264618075,
+          -15.431965215177197,
+          -9.5
+        ],
+        "centroid_shift_mm": 0.3944772542307358,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -9.85,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "elevator_left_hinge_bearing_1": {
+        "area_mm2": 129.50781250000003,
+        "reference_stl_area_mm2": 118.96011954762669,
+        "relative_area_error": 0.08866578978302453,
+        "facets": 137,
+        "nodes": 79,
+        "centroid_model_mm": [
+          145.37275638686128,
+          -11.749391727493913,
+          11.74391727493917
+        ],
+        "centroid_shift_mm": 0.24778123295057666,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          145.50225424300066,
+          -12.149122219841246,
+          11.690558074116721
+        ]
+      },
+      "elevator_left_hinge_bearing_2": {
+        "area_mm2": 71.84375000000001,
+        "reference_stl_area_mm2": 108.98233095611718,
+        "relative_area_error": 0.34077616646932785,
+        "facets": 76,
+        "nodes": 54,
+        "centroid_model_mm": [
+          146.20142763157895,
+          -49.91611842105264,
+          12.499999999999996
+        ],
+        "centroid_shift_mm": 0.24018562615833225,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          146.54089872711035,
+          -49.55087778015876,
+          12.33148935318217
+        ]
+      },
+      "elevator_right_servo_seat_1": {
+        "area_mm2": 20.482842882066244,
+        "reference_stl_area_mm2": 17.255831344577015,
+        "relative_area_error": 0.1870099141009154,
+        "facets": 24,
+        "nodes": 21,
+        "centroid_model_mm": [
+          21.433320655074308,
+          15.21087503105148,
+          -9.499999999999996
+        ],
+        "centroid_shift_mm": 0.3584367829266184,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -9.85,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "elevator_right_servo_seat_2": {
+        "area_mm2": 15.75547087819153,
+        "reference_stl_area_mm2": 17.254536386870313,
+        "relative_area_error": 0.08687950084938156,
+        "facets": 18,
+        "nodes": 18,
+        "centroid_model_mm": [
+          38.49927926461809,
+          15.431965215177195,
+          -9.5
+        ],
+        "centroid_shift_mm": 0.39447647246550993,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -9.85,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "elevator_right_hinge_bearing_1": {
+        "area_mm2": 130.453125,
+        "reference_stl_area_mm2": 123.74512828644293,
+        "relative_area_error": 0.05420816808262163,
+        "facets": 138,
+        "nodes": 80,
+        "centroid_model_mm": [
+          145.3671805555556,
+          11.767210144927539,
+          11.72614734299517
+        ],
+        "centroid_shift_mm": 0.342994695782118,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          145.50225424300066,
+          12.149122219841246,
+          11.690558074116721
+        ]
+      },
+      "elevator_right_hinge_bearing_2": {
+        "area_mm2": 71.84375,
+        "reference_stl_area_mm2": 109.6252985153369,
+        "relative_area_error": 0.3446426055574311,
+        "facets": 76,
+        "nodes": 54,
+        "centroid_model_mm": [
+          146.22555043859646,
+          49.91611842105263,
+          12.475877192982457
+        ],
+        "centroid_shift_mm": 0.1922128377901267,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          146.54089872711035,
+          49.55087778015876,
+          12.33148935318217
+        ]
+      },
+      "rudder_servo_seat_1": {
+        "area_mm2": 13.776801065488932,
+        "reference_stl_area_mm2": 17.25388596241828,
+        "relative_area_error": 0.20152474083247074,
+        "facets": 16,
+        "nodes": 18,
+        "centroid_model_mm": [
+          40.12515132994867,
+          -5.56046271808579e-16,
+          -9.5
+        ],
+        "centroid_shift_mm": 0.6129120102752255,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -8.9,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "rudder_servo_seat_2": {
+        "area_mm2": 17.619223225107987,
+        "reference_stl_area_mm2": 15.449817230983168,
+        "relative_area_error": 0.140416288535393,
+        "facets": 20,
+        "nodes": 18,
+        "centroid_model_mm": [
+          56.66143143152321,
+          -4.78891428943768e-16,
+          -9.499999999999998
+        ],
+        "centroid_shift_mm": 0.6095066027543758,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -8.9,
+        "mesh_plane_coordinate_mm": -9.5,
+        "area_definition": "planar interface area"
+      },
+      "rudder_hinge_bearing_1": {
+        "area_mm2": 104.92968749999999,
+        "reference_stl_area_mm2": 120.35588220715154,
+        "relative_area_error": 0.12817150623847884,
+        "facets": 111,
+        "nodes": 68,
+        "centroid_model_mm": [
+          145.8833216966967,
+          -0.012387387387387393,
+          18.317942942942945
+        ],
+        "centroid_shift_mm": 0.14615038384669596,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          146.23781890479412,
+          0.0,
+          18.83177182183127
+        ]
+      },
+      "rudder_hinge_bearing_2": {
+        "area_mm2": 85.07812499999999,
+        "reference_stl_area_mm2": 115.80047609956662,
+        "relative_area_error": 0.26530418642796594,
+        "facets": 90,
+        "nodes": 57,
+        "centroid_model_mm": [
+          149.56347685185185,
+          0.02037037037037036,
+          41.95555555555557
+        ],
+        "centroid_shift_mm": 0.22987857122038757,
+        "normal_axis": null,
+        "nominal_plane_coordinate_mm": null,
+        "mesh_plane_coordinate_mm": null,
+        "area_definition": "Exterior face weighting within a 3.75 mm bearing neighborhood; not pin contact area",
+        "target_center_model_mm": [
+          149.61575961415656,
+          0.0,
+          41.36822817816873
+        ]
+      },
+      "front_left": {
+        "area_mm2": 47.765879407354866,
+        "reference_stl_area_mm2": 48.063607084157404,
+        "relative_area_error": 0.006194451371101417,
+        "facets": 62,
+        "nodes": 44,
+        "centroid_model_mm": [
+          23.488446182357016,
+          -44.62921420489467,
+          -26.0
+        ],
+        "centroid_shift_mm": 0.012298007217813049,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -26.0,
+        "mesh_plane_coordinate_mm": -26.0,
+        "area_definition": "Sole exterior projected and clipped to the verified STL sole outline"
+      },
+      "front_right": {
+        "area_mm2": 47.7659006613114,
+        "reference_stl_area_mm2": 48.063628852600225,
+        "relative_area_error": 0.006194459269854291,
+        "facets": 62,
+        "nodes": 44,
+        "centroid_model_mm": [
+          23.488446151305595,
+          44.629214203019494,
+          -26.000000000000004
+        ],
+        "centroid_shift_mm": 0.012298035756729173,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -26.0,
+        "mesh_plane_coordinate_mm": -26.0,
+        "area_definition": "Sole exterior projected and clipped to the verified STL sole outline"
+      },
+      "rear_left": {
+        "area_mm2": 45.61203627345663,
+        "reference_stl_area_mm2": 48.063607084157404,
+        "relative_area_error": 0.05100680035121319,
+        "facets": 56,
+        "nodes": 41,
+        "centroid_model_mm": [
+          53.09818682155757,
+          -44.606308130451914,
+          -26.000000000000007
+        ],
+        "centroid_shift_mm": 0.03268502827927216,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -26.0,
+        "mesh_plane_coordinate_mm": -26.0,
+        "area_definition": "Sole exterior projected and clipped to the verified STL sole outline"
+      },
+      "rear_right": {
+        "area_mm2": 45.612046168762596,
+        "reference_stl_area_mm2": 48.06362885260023,
+        "relative_area_error": 0.05100702427933723,
+        "facets": 55,
+        "nodes": 40,
+        "centroid_model_mm": [
+          53.09818668728165,
+          44.60630798418414,
+          -26.000000000000007
+        ],
+        "centroid_shift_mm": 0.03268522208721364,
+        "normal_axis": "z",
+        "nominal_plane_coordinate_mm": -26.0,
+        "mesh_plane_coordinate_mm": -26.0,
+        "area_definition": "Sole exterior projected and clipped to the verified STL sole outline"
+      }
+    },
+    "mass_distribution": {
+      "printed_structure_mass_g": 114.3862231222273,
+      "printed_control_mass_g": 5.880723068039206,
+      "motor_mass_g": 18.1,
+      "equipment_mass_g": 58.5,
+      "fixed_mass_g": 150.8669461902665,
+      "adjustable_battery_electronics_scale": 1.0,
+      "unscaled_FEA_volume_mass_g": 114.62376054443362,
+      "FEA_mass_scale": 0.997927677288914,
+      "total_nodal_mass_g": 196.8669461902664,
+      "aircraft_cg_model_mm": [
+        35.25882135690128,
+        0.008027047031622403,
+        3.0402983469812823
+      ],
+      "component_reference_cg_model_mm": [
+        35.974756364432444,
+        -0.0011723183267211199,
+        4.1496230717950535
+      ],
+      "mount_transfer_cg_shift_mm": [
+        -0.715935007531165,
+        0.009199365358343523,
+        -1.1093247248137712
+      ],
+      "method": "STL frame mass distributed by tet volume. Verified component masses transferred to lift and pusher seats, two servo pilots per servo, paired hinge-bearing neighborhoods with axial moment matched, lower strap-slot bearing faces, and the electronics-bay roof. Pins and links are split between the five servo/hinge pairs. Requested mass adjusts only battery and electronics in their recorded ratio; transfers do not preserve component offsets and inertia.",
+      "components": {
+        "frame": {
+          "mass_g": 114.3862231222273,
+          "design_reference_mass_g": 114.3862231222273,
+          "design_reference_center_model_mm": [
+            45.85677312068349,
+            -0.00102607028942783,
+            5.459092768250579
+          ],
+          "centroid_model_mm": [
+            45.19504279432712,
+            0.01153645035489975,
+            5.486847045374757
+          ],
+          "mount_mass_g": {},
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -3.365236964944771
+          ]
+        },
+        "aileron_left": {
+          "mass_g": 1.5273338476910208,
+          "design_reference_mass_g": 1.5273338476910208,
+          "design_reference_center_model_mm": [
+            57.48805729940962,
+            -110.09036171084729,
+            6.961455485142887
+          ],
+          "centroid_model_mm": [
+            52.82745583213354,
+            -109.78375856776566,
+            7.537232779122916
+          ],
+          "mount_mass_g": {
+            "aileron_left_hinge_bearing_1": 0.8057285095419755,
+            "aileron_left_hinge_bearing_2": 0.7216053381490453
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.044934085432377445
+          ]
+        },
+        "aileron_right": {
+          "mass_g": 1.5273338476910197,
+          "design_reference_mass_g": 1.5273338476910197,
+          "design_reference_center_model_mm": [
+            57.48805729940966,
+            110.09036171084736,
+            6.961455485142895
+          ],
+          "centroid_model_mm": [
+            52.82167590844926,
+            109.78446756421218,
+            7.52354828950258
+          ],
+          "mount_mass_g": {
+            "aileron_right_hinge_bearing_1": 0.8054044396947024,
+            "aileron_right_hinge_bearing_2": 0.7219294079963173
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.04493408543237741
+          ]
+        },
+        "elevator_left": {
+          "mass_g": 1.1192281762790255,
+          "design_reference_mass_g": 1.1192281762790255,
+          "design_reference_center_model_mm": [
+            150.88334221400115,
+            -29.2209105678678,
+            11.798318566359747
+          ],
+          "centroid_model_mm": [
+            145.75507831654897,
+            -29.35827666511083,
+            12.09274922523484
+          ],
+          "mount_mass_g": {
+            "elevator_left_hinge_bearing_1": 0.6028527392845215,
+            "elevator_left_hinge_bearing_2": 0.516375436994504
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.032927636984720114
+          ]
+        },
+        "elevator_right": {
+          "mass_g": 1.1192281762790317,
+          "design_reference_mass_g": 1.1192281762790317,
+          "design_reference_center_model_mm": [
+            150.88334221400032,
+            29.22091056786763,
+            11.79831856635968
+          ],
+          "centroid_model_mm": [
+            145.76299162846436,
+            29.358414838152434,
+            12.071862380507818
+          ],
+          "mount_mass_g": {
+            "elevator_right_hinge_bearing_1": 0.6031302632053034,
+            "elevator_right_hinge_bearing_2": 0.5160979130737283
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.032927636984720295
+          ]
+        },
+        "rudder": {
+          "mass_g": 0.5875990200991082,
+          "design_reference_mass_g": 0.5875990200991082,
+          "design_reference_center_model_mm": [
+            151.98230957711553,
+            -0.19302691120844448,
+            28.665235385175063
+          ],
+          "centroid_model_mm": [
+            147.59664283875935,
+            0.0028632084616256404,
+            29.32259348881606
+          ],
+          "mount_mass_g": {
+            "rudder_hinge_bearing_1": 0.31403831905615087,
+            "rudder_hinge_bearing_2": 0.2735607010429574
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.017287133791364758
+          ]
+        },
+        "front_left": {
+          "mass_g": 3.4,
+          "design_reference_mass_g": 3.4,
+          "design_reference_center_model_mm": [
+            -14.5,
+            -65.0,
+            15.5
+          ],
+          "centroid_model_mm": [
+            -14.471911585365847,
+            -65.02743902439026,
+            11.125
+          ],
+          "mount_mass_g": {
+            "front_left_lift_motor": 3.4
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.10002782999999998
+          ]
+        },
+        "front_right": {
+          "mass_g": 3.4,
+          "design_reference_mass_g": 3.4,
+          "design_reference_center_model_mm": [
+            -14.5,
+            65.0,
+            15.5
+          ],
+          "centroid_model_mm": [
+            -14.471911585365842,
+            65.02743902439025,
+            11.124999999999998
+          ],
+          "mount_mass_g": {
+            "front_right_lift_motor": 3.4
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.10002782999999998
+          ]
+        },
+        "rear_left": {
+          "mass_g": 3.4,
+          "design_reference_mass_g": 3.4,
+          "design_reference_center_model_mm": [
+            101.7,
+            -65.0,
+            15.5
+          ],
+          "centroid_model_mm": [
+            101.79823214285717,
+            -64.98511904761905,
+            11.125
+          ],
+          "mount_mass_g": {
+            "rear_left_lift_motor": 3.4
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.10002782999999998
+          ]
+        },
+        "rear_right": {
+          "mass_g": 3.4,
+          "design_reference_mass_g": 3.4,
+          "design_reference_center_model_mm": [
+            101.7,
+            65.0,
+            15.5
+          ],
+          "centroid_model_mm": [
+            101.79823214285715,
+            64.98511904761907,
+            11.124999999999998
+          ],
+          "mount_mass_g": {
+            "rear_right_lift_motor": 3.4
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.10002782999999998
+          ]
+        },
+        "tail_motor": {
+          "mass_g": 4.5,
+          "design_reference_mass_g": 4.5,
+          "design_reference_center_model_mm": [
+            171.0,
+            0.0,
+            12.6
+          ],
+          "centroid_model_mm": [
+            165.68662500000025,
+            5.954265925721463e-17,
+            12.522546977237694
+          ],
+          "mount_mass_g": {
+            "pusher_motor": 4.5
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.132389775
+          ]
+        },
+        "battery": {
+          "mass_g": 40.0,
+          "design_reference_mass_g": 40.0,
+          "design_reference_center_model_mm": [
+            -20.1,
+            0.0,
+            -1.2000000000000002
+          ],
+          "centroid_model_mm": [
+            -20.099999999999998,
+            0.0,
+            -6.75
+          ],
+          "mount_mass_g": {
+            "strap_-33_-1": 10.944907623703958,
+            "strap_-33_+1": 10.944907623703958,
+            "strap_-4.5_-1": 9.055092376296042,
+            "strap_-4.5_+1": 9.055092376296042
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -1.1767979999999998
+          ]
+        },
+        "flight_electronics": {
+          "mass_g": 6.0,
+          "design_reference_mass_g": 6.0,
+          "design_reference_center_model_mm": [
+            22.75,
+            0.0,
+            0.0
+          ],
+          "centroid_model_mm": [
+            21.482709041876173,
+            0.04283120603314776,
+            2.875
+          ],
+          "mount_mass_g": {
+            "electronics_bay_roof": 6.0
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.1765197
+          ]
+        },
+        "pins_and_links": {
+          "mass_g": 2.0,
+          "design_reference_mass_g": 2.0,
+          "design_reference_center_model_mm": [
+            76.0,
+            0.0,
+            4.0
+          ],
+          "centroid_model_mm": [
+            72.9104734480237,
+            0.00037103779497502565,
+            4.029798616318422
+          ],
+          "mount_mass_g": {
+            "aileron_left_servo_seat_1": 0.1,
+            "aileron_left_servo_seat_2": 0.1,
+            "aileron_left_hinge_bearing_1": 0.10550784437338996,
+            "aileron_left_hinge_bearing_2": 0.09449215562661004,
+            "aileron_right_servo_seat_1": 0.1,
+            "aileron_right_servo_seat_2": 0.1,
+            "aileron_right_hinge_bearing_1": 0.10546540835355547,
+            "aileron_right_hinge_bearing_2": 0.09453459164644454,
+            "elevator_left_servo_seat_1": 0.1,
+            "elevator_left_servo_seat_2": 0.1,
+            "elevator_left_hinge_bearing_1": 0.1077265122628988,
+            "elevator_left_hinge_bearing_2": 0.09227348773710119,
+            "elevator_right_servo_seat_1": 0.1,
+            "elevator_right_servo_seat_2": 0.1,
+            "elevator_right_hinge_bearing_1": 0.10777610428115932,
+            "elevator_right_hinge_bearing_2": 0.0922238957188407,
+            "rudder_servo_seat_1": 0.1,
+            "rudder_servo_seat_2": 0.1,
+            "rudder_hinge_bearing_1": 0.10688864627554455,
+            "rudder_hinge_bearing_2": 0.09311135372445545
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.0588399
+          ]
+        },
+        "aileron_left_servo": {
+          "mass_g": 2.1,
+          "design_reference_mass_g": 2.1,
+          "design_reference_center_model_mm": [
+            37.95,
+            -88.0,
+            -3.4
+          ],
+          "centroid_model_mm": [
+            38.007499327726535,
+            -88.0,
+            0.125
+          ],
+          "mount_mass_g": {
+            "aileron_left_servo_seat_1": 1.05,
+            "aileron_left_servo_seat_2": 1.05
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.061781895
+          ]
+        },
+        "aileron_right_servo": {
+          "mass_g": 2.1,
+          "design_reference_mass_g": 2.1,
+          "design_reference_center_model_mm": [
+            37.95,
+            88.0,
+            -3.4
+          ],
+          "centroid_model_mm": [
+            38.007499327726556,
+            88.0,
+            0.125
+          ],
+          "mount_mass_g": {
+            "aileron_right_servo_seat_1": 1.05,
+            "aileron_right_servo_seat_2": 1.05
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.061781895
+          ]
+        },
+        "elevator_left_servo": {
+          "mass_g": 2.1,
+          "design_reference_mass_g": 2.1,
+          "design_reference_center_model_mm": [
+            30.0,
+            -15.25,
+            -13.85
+          ],
+          "centroid_model_mm": [
+            29.966299959846197,
+            -15.32142012311434,
+            -9.5
+          ],
+          "mount_mass_g": {
+            "elevator_left_servo_seat_1": 1.05,
+            "elevator_left_servo_seat_2": 1.05
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.061781895
+          ]
+        },
+        "elevator_right_servo": {
+          "mass_g": 2.1,
+          "design_reference_mass_g": 2.1,
+          "design_reference_center_model_mm": [
+            30.0,
+            15.25,
+            -13.85
+          ],
+          "centroid_model_mm": [
+            29.966299959846197,
+            15.321420123114336,
+            -9.499999999999998
+          ],
+          "mount_mass_g": {
+            "elevator_right_servo_seat_1": 1.05,
+            "elevator_right_servo_seat_2": 1.05
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.061781895
+          ]
+        },
+        "rudder_servo": {
+          "mass_g": 2.1,
+          "design_reference_mass_g": 2.1,
+          "design_reference_center_model_mm": [
+            48.5,
+            0.0,
+            -12.9
+          ],
+          "centroid_model_mm": [
+            48.393291380735945,
+            -5.174688503761736e-16,
+            -9.5
+          ],
+          "mount_mass_g": {
+            "rudder_servo_seat_1": 1.05,
+            "rudder_servo_seat_2": 1.05
+          },
+          "static_3g_force_model_N": [
+            0.0,
+            0.0,
+            -0.061781895
+          ]
+        }
+      }
+    },
+    "mesh_and_assembly_seconds": 120.39871710003354
+  },
+  "max_displacement_xyz_mm": [
+    52.936625,
+    144.375,
+    11.125
+  ],
+  "crossbar_displacements_xyz_mm": {
+    "electronics_bay_roof": [
+      0.09723303661056668,
+      1.7642236580869715,
+      -3.6052185392265352
+    ],
+    "strap_-33_-1": [
+      0.03078691717514549,
+      0.6225470288187955,
+      -1.3458258321758645
+    ],
+    "strap_-33_+1": [
+      -0.10181790982589509,
+      0.6221884527658065,
+      -4.348887684941851
+    ],
+    "strap_-4.5_-1": [
+      0.03043813707441962,
+      0.7427482720487316,
+      -1.7399340534985421
+    ],
+    "strap_-4.5_+1": [
+      -0.10229278485179703,
+      0.7409225384118672,
+      -4.743406031736454
+    ]
+  },
+  "solve_seconds": 100.27633429993875,
+  "equipment_mount_displacements_xyz_mm": {
+    "electronics_bay_roof": [
+      0.09723303661056668,
+      1.7642236580869715,
+      -3.6052185392265352
+    ],
+    "strap_-33_-1": [
+      0.03078691717514549,
+      0.6225470288187955,
+      -1.3458258321758645
+    ],
+    "strap_-33_+1": [
+      -0.10181790982589509,
+      0.6221884527658065,
+      -4.348887684941851
+    ],
+    "strap_-4.5_-1": [
+      0.03043813707441962,
+      0.7427482720487316,
+      -1.7399340534985421
+    ],
+    "strap_-4.5_+1": [
+      -0.10229278485179703,
+      0.7409225384118672,
+      -4.743406031736454
+    ]
+  },
+  "fields": "left_front_static_div2_fields.npz"
+}

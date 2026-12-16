@@ -320,7 +320,7 @@ def main(argv=None):
     parser.add_argument('--design', type=Path, default=DEFAULT_DESIGN)
     parser.add_argument('--mass-g', type=float)
     grid = parser.add_mutually_exclusive_group()
-    grid.add_argument('--mesh-mm', type=float, nargs=2, help='Cloudwing R2/R3: 4.8 4; otherwise 4 3.2')
+    grid.add_argument('--mesh-mm', type=float, nargs=2, help='Cloudwing R2 and later: 4.8 4; otherwise 4 3.2')
     grid.add_argument('--preview', action='store_true', help='only solve with the frame on the coarser grid')
     parser.add_argument('--frame-only', action='store_true', help='two grids with the frame; skip the rotor-only reference')
     parser.add_argument('--warmup', type=float, help='warmup seconds (Cloudwing: 0.100; otherwise 0.078)')

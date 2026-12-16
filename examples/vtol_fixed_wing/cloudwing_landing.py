@@ -9,6 +9,7 @@ from time import perf_counter
 import numpy as np
 from scipy.spatial import ConvexHull
 
+from analysis_job import CLOUDWING_REINFORCED_ASSEMBLY, CLOUDWING_WIDE_STANCE_ASSEMBLY
 from carrera_case import CONTROL_PARTS, LIFT_SEAT_Z_MM
 from carrera_landing import FOOT_NAMES, STATIC_G, Model, nested_dof_order, patch_summary
 from landing_fea import mesh_patch
@@ -19,8 +20,9 @@ from one_piece_fea import (DENSITY, GRAVITY, Footprint, Mesh, circle, exterior_f
 
 BASE_MM = 1.375
 MAX_TETS = 410_000
+TET_LIMITS = dict.fromkeys((CLOUDWING_REINFORCED_ASSEMBLY, CLOUDWING_WIDE_STANCE_ASSEMBLY), 450_000)
 SOLE_Z_MM = -26.
-SOLE_SPANS_MM = (-35., 35.)
+SOLE_HALF_TRACK_MM = 35.
 SOLE_X_GRID_OFFSET_MM = .561625
 REFINEMENT_OFFSETS_MM = np.array(((-5., -31., -8.5), (14.5, -19., 6.1)))
 ROOT_ZONE_OFFSETS_MM = np.array(((-4., -30.5, -7.), (14., -19.5, 5.)))
@@ -73,11 +75,11 @@ def split_at_center(points, patches, center, direction):
     return 1. - last, last
 
 
-def sole_patches(part, mesh, surface, stations):
+def sole_patches(part, mesh, surface, stations, half_track):
     exact_mesh = Mesh(part.vertices, None)
     exact = part.faces, part.triangles, part.face_normals
     feet = []
-    for name, (station, span) in zip(FOOT_NAMES, product(stations, SOLE_SPANS_MM), strict=True):
+    for name, (station, span) in zip(FOOT_NAMES, product(stations, (-half_track, half_track)), strict=True):
         spec = Footprint(name, rectangle(station, span, 8., 7.), SOLE_Z_MM, .016, -1, 30., .04)
         reference = locate_patch(exact_mesh, exact, spec)
         polygon = exact_mesh.points[reference.nodes, :2]
@@ -244,20 +246,28 @@ def distribute_mass(mesh, volumes, components, transfers, mass_kg, budget):
 
 def prepare(part, source, divisions, mass_kg, *, control, components):
     started = perf_counter()
-    stations = np.asarray(control['flight_geometry']['foot_centers_x_mm'], dtype=float)
+    flight_geometry = control['flight_geometry']
+    stations = np.asarray(flight_geometry['foot_centers_x_mm'], dtype=float)
     if stations.shape != (2,) or not np.isfinite(stations).all() or stations[1] - stations[0] < 20.:
         raise ValueError('Expected distinct Cloudwing front and rear sole stations.')
+    half_track = float(flight_geometry.get('foot_half_track_mm', SOLE_HALF_TRACK_MM))
+    if not SOLE_HALF_TRACK_MM <= half_track <= 50.:
+        raise ValueError('Invalid Cloudwing sole track.')
     budget = mass_budget(components, mass_kg)
-    anchor = np.array((stations[0], 0., 0.))
+    spread = (half_track - SOLE_HALF_TRACK_MM) / 2.
+    anchor = np.array((stations[0], -spread, 0.))
+    refinement_box = REFINEMENT_OFFSETS_MM + anchor
+    refinement_box[:, 1] += (-.4 * spread, .3 * spread)
+    limit = TET_LIMITS.get(source.get('landing_assembly'), MAX_TETS)
     log(f'Cloudwing 288: {BASE_MM:g} mm background; {BASE_MM / divisions:.3f} mm left-front junction')
-    mesh, info = voxel_mesh(part, BASE_MM, MAX_TETS, refine_divisions=divisions,
+    mesh, info = voxel_mesh(part, BASE_MM, limit, refine_divisions=divisions,
                            align_x_mm=stations[0] + SOLE_X_GRID_OFFSET_MM,
-                            refinement_box=REFINEMENT_OFFSETS_MM + anchor, align_z_mm=SOLE_Z_MM)
+                            refinement_box=refinement_box, align_z_mm=SOLE_Z_MM)
     volume_error = abs(info['grid_volume_mm3'] / source['stl_volume_mm3'] - 1.)
     if volume_error > .03:
         raise ValueError(f'Cloudwing mesh differs from the verified STL volume by {volume_error:.2%}.')
     surface = exterior_faces(mesh)
-    feet = sole_patches(part, mesh, surface, stations)
+    feet = sole_patches(part, mesh, surface, stations, half_track)
     transfers, equipment, patches = load_patches(part, mesh, surface, control, components)
     del surface
     patches.update({foot.name: patch_summary(foot, 'z') for foot in feet})

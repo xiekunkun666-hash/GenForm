@@ -9,7 +9,8 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from shapely import Point, Polygon
 
-from analysis_job import CLOUDWING_ASSEMBLY, CLOUDWING_OPTIMIZED_ASSEMBLY, CLOUDWING_REFINED_ASSEMBLY, trim_files
+from analysis_job import (CLOUDWING_ASSEMBLY, CLOUDWING_OPTIMIZED_ASSEMBLY, CLOUDWING_REFINED_ASSEMBLY,
+                          CLOUDWING_REINFORCED_ASSEMBLY, CLOUDWING_WIDE_STANCE_ASSEMBLY, read, trim_files)
 from build import save_json
 from carrera_911 import LANDING_Z, profiles, signed_power, vertical_bore, z_sections
 from carrera_case import DESIGN, LIFT_DIAMETER_MM, LIFT_NAMES, LIFT_PLANE_Z_MM, LIFT_SEAT_Z_MM, load_print_mesh, trim_mass_properties
@@ -23,6 +24,8 @@ from studio_911_mesh import skin, x_cylinder
 OUTPUT = DESIGN.with_name('cloudwing_288')
 REFINED_OUTPUT = DESIGN.with_name('cloudwing_288_r2')
 OPTIMIZED_OUTPUT = DESIGN.with_name('cloudwing_288_r3')
+REINFORCED_OUTPUT = DESIGN.with_name('cloudwing_288_r4')
+WIDE_STANCE_OUTPUT = DESIGN.with_name('cloudwing_288_r5')
 WING = np.array(((0., -27., 62., 4.12, .155, .080), (12., -25.5, 62.3, 4.16, .150, .080),
                  (18., -18.5, 61., 4.22, .130, .080), (23., -8., 59., 4.36, .114, .080),
                  (32., -2., 57., 4.52, .114, .080), (44., .3, 55., 4.67, .113, .080),
@@ -61,8 +64,22 @@ BATTERY = (50., 24., 14.)
 BATTERY_X, BATTERY_ROOF = -20.1, 5.8
 ELECTRONICS_X = (9.5, 36.)
 FOOT_X = (7., 49.)
+RECESSED_FOOT_X = (20.75, FOOT_X[1])
+WIDE_FOOT_X = (23.5, 53.125)
+FOOT_HALF_TRACK_MM = 35.
+WIDE_HALF_TRACK_MM = 44.625
+REINFORCED_SKIN_MM = 1.65
 DISK_SPAN = 65.
 DISK_X = (-14.5, 101.7)
+
+
+def wing_passages(reinforced):
+    return (
+        ('inner_wing', WING, (.378, .229, 32., 54., 8., REINFORCED_SKIN_MM if reinforced else 1.13, 0.), (36., 48.)),
+        ('outer_wing', WING, (.378, .176 if reinforced else .230, 69., 133., 17.,
+                              REINFORCED_SKIN_MM if reinforced else 1.13, 0.), (77., 113.)),
+        ('tail', TAIL, (.365, .184, 13., 48., 14., REINFORCED_SKIN_MM if reinforced else 1.05, 0.), (20., 37.)),
+    )
 
 
 def rotor_layout(spine_profile=SPINE):
@@ -147,8 +164,8 @@ def lift_arm(station, span, front, refined=False, optimized=False):
                             for offset, width, height, depth in profiles(sections, .88)]))
 
 
-def landing_blade(station, side, refined=False, optimized=False):
-    sweep = 1. if station == FOOT_X[0] else -.65
+def landing_blade(station, side, *, front, refined=False, optimized=False, half_track=FOOT_HALF_TRACK_MM):
+    sweep = 1. if front else -.65
     rows = ((LANDING_Z, 0., 35., 4.55, 3.12), (-25.65, 0., 35., 4.8, 3.34),
             (-24.35, .26, 34.65, 4.68, 3.12), (-21.1, 1.15, 33., 3.62, 2.31),
             (-15.2, 2.6, 30.7, 3.42, 2.30), (-8.2, 4.25, 27.75, 4.12, 2.74),
@@ -161,7 +178,11 @@ def landing_blade(station, side, refined=False, optimized=False):
         rows = (*rows[:4], (-15.2, 2.6, 30.7, 3.76, 2.55), (-8.2, 4.25, 27.75, 4.66, 3.25),
                 (-2.15, 5.0, 25., 6.67, 4.18), (2.4, 5.18, 24.15, 7.50, 5.09),
                 (6.45, 5.22, 24.05, 6.56, 4.60))
-    return z_sections([(height, station + sweep * offset, side * span, chord, width)
+    def spread(height):
+        return (half_track - FOOT_HALF_TRACK_MM) * np.interp(height, (-26., -24.35, -15.2, -2.15, 6.45),
+                                                           (1., 1., .78, .43, .38))
+
+    return z_sections([(height, station + sweep * offset, side * (span + spread(height)), chord, width)
                        for height, offset, span, chord, width in rows], exponent=.79)
 
 
@@ -181,13 +202,11 @@ def compartments(geo):
     return anchors, [battery, electronics, wire], windows
 
 
-def drain_passages(geo, wing, tail, spine, electronics, refined=False):
+def drain_passages(geo, wing, tail, spine, electronics, refined=False, reinforced=False):
     passages, ports, gauges = [], [], {}
     for side in (-1, 1):
-        for name, host, table, shape, spans in (
-                ('inner_wing', wing, WING, (.378, .229, 32., 54., 8., 1.13, 0.), (36., 48.)),
-                ('outer_wing', wing, WING, (.378, .230, 69., 133., 17., 1.13, 0.), (77., 113.)),
-                ('tail', tail, TAIL, (.365, .184, 13., 48., 14., 1.05, 0.), (20., 37.))):
+        for name, table, shape, spans in wing_passages(reinforced):
+            host = tail if name == 'tail' else wing
             mesh, curve = foil_passage(table, side, *shape)
             passage = geo.solid(mesh)
             if passage.volume() - (host ^ passage).volume() > .05:
@@ -203,7 +222,10 @@ def drain_passages(geo, wing, tail, spine, electronics, refined=False):
         raise RuntimeError('The spine passage must be inside the frame and open to the electronics bay')
     passages.append(('spine', tube, [(station, 0., top, 2.48) for station, top in ((61., 2.9), (110., 8.9), (142., 11.1))]))
     if refined:
-        chamber = geo.solid(spine_mesh(UPPER_CHAMBER))
+        chamber_profile = UPPER_CHAMBER.copy()
+        if reinforced:
+            chamber_profile[:, 2] += np.interp(chamber_profile[:, 0], (-43., 7., 18.), (.40, .40, 0.))
+        chamber = geo.solid(spine_mesh(chamber_profile))
         if chamber.volume() - (chamber ^ spine).volume() > .08 or (chamber ^ tube).volume() < 50.:
             raise RuntimeError('The upper chamber must stay inside the fuselage and connect to its powder passage')
         passages.append(('upper_chamber', chamber, [(15.63, -.42, 9.15, 2.6), (31.58, .38, 7.65, 2.6)]))
@@ -260,9 +282,14 @@ def finish(mesh, moving=False, refined=False, optimized=False):
     return np.rint(paint).astype(np.uint8)
 
 
-def build(refined=False, optimized=False):
+def build(refined=False, optimized=False, reinforced=False, *, wide_stance=False, pocket_reference=None):
+    reinforced = reinforced or wide_stance
+    optimized = optimized or reinforced
+    refined = refined or optimized
     geo = Geometry()
     spine_profile = OPTIMIZED_SPINE if optimized else SPINE
+    foot_stations = WIDE_FOOT_X if wide_stance else RECESSED_FOOT_X if reinforced else FOOT_X
+    half_track = WIDE_HALF_TRACK_MM if wide_stance else FOOT_HALF_TRACK_MM
     centers, gaps = rotor_layout(spine_profile)
     print('Lofting the fuselage and wings; fusing the four motor mounts and landing feet', flush=True)
     wing, tail, fin = (geo.solid(foil(table, symmetric=not vertical, fin=vertical))
@@ -273,7 +300,8 @@ def build(refined=False, optimized=False):
     seats = [geo.solid(z_sections([(height, station, span, radius, radius) for height, radius in
                                   ((5.02, 6.05), (6.45, 7.20), (7.55, 7.45), (9.9, 7.38), (LIFT_SEAT_Z_MM, 7.16))]))
              for station, span, _ in centers]
-    feet = [geo.solid(landing_blade(station, side, refined, optimized)) for station, side in itertools.product(FOOT_X, (-1, 1))]
+    feet = [geo.solid(landing_blade(station, side, front=index == 0, refined=refined, optimized=optimized, half_track=half_track))
+            for index, station in enumerate(foot_stations) for side in (-1, 1)]
     joins = {name: (left ^ right).volume() for name, left, right in
              (('wing_to_spine', wing, spine), ('tail_to_spine', tail, spine),
               ('fin_to_tail', fin, tail), ('pusher_to_spine', pusher, spine))}
@@ -294,7 +322,7 @@ def build(refined=False, optimized=False):
         base = geo.merge((base, *fairings))
     if min((anchor ^ base).volume() for anchor in anchors) < 40.:
         raise RuntimeError('A strap bridge does not tie into the fuselage')
-    channels, cleanouts, ports = drain_passages(geo, wing, tail, spine, bays[1], refined)
+    channels, cleanouts, ports = drain_passages(geo, wing, tail, spine, bays[1], refined, reinforced)
     holes, motor_gauges = motor_mount_holes(geo, centers)
     opening_gauges = {**windows, **cleanouts, **motor_gauges}
     surfaces = [Surface(f'{key}_{suffix}', f'{label}{name}', table, side, span, fraction)
@@ -323,12 +351,13 @@ def build(refined=False, optimized=False):
         from cloudwing_topology import optimize_arms
 
         reaches = [arm_reach(centers[index, 0], centers[index, 1], index == 0)[0] for index in (0, 2)]
-        body, topology = optimize_arms(geo, body, centers, reaches)
+        body, topology = optimize_arms(geo, body, centers, reaches, reference=pocket_reference)
     items = {name: geo.mesh(product, name) for name, product in [('frame', body), *moving.items()]}
     battery_low = (BATTERY_X - BATTERY[0] / 2., -BATTERY[1] / 2.)
     battery_high = (BATTERY_X + BATTERY[0] / 2., BATTERY[1] / 2.)
     pack = geo.box((*battery_low, -19.), (*battery_high, BATTERY_ROOF - .04))
-    roof = geo.box((*battery_low, BATTERY_ROOF + .04), (*battery_high, BATTERY_ROOF + 1.24))
+    roof_top = BATTERY_ROOF + (1.64 if reinforced else 1.24)
+    roof = geo.box((*battery_low, BATTERY_ROOF + .04), (*battery_high, roof_top))
     coverage = (roof ^ body).volume() / roof.volume()
     if coverage < .997:
         raise RuntimeError(f'Battery roof coverage is {coverage:.2%}')
@@ -347,7 +376,7 @@ def build(refined=False, optimized=False):
     equipment = [('tail_motor', 4.5, (171., 0., AXIS_Z)), ('battery', 40., battery_center),
                  ('flight_electronics', 6., (float(np.mean(ELECTRONICS_X)), 0., .0)), ('pins_and_links', 2., (76., 0., 4.))]
     balance = preliminary_balance(items, centers, servo_seats, WING, TAIL, equipment)
-    ground = ground_report(items['frame'], centers, balance['example_cg_mm'], FOOT_X)
+    ground = ground_report(items['frame'], centers, balance['example_cg_mm'], foot_stations)
     report = {'one_piece_fixed_structure': True, 'fixed_frame_envelope_mm': items['frame'].extents.tolist(),
               'nose': {'fuselage_tip_x_mm': float(spine_profile[0, 0]), 'battery_center_mm': battery_center,
                        'battery_case_xyz_mm': BATTERY, 'insertion_direction': 'bottom', 'battery_roof_coverage': coverage},
@@ -357,13 +386,20 @@ def build(refined=False, optimized=False):
               'keepout_intersection_mm3': fixed, 'ground': ground, 'servo_seats': servo_seats,
               'surface_hinges': details, 'hinge_positions_step_deg': 5., 'max_intersection_at_sampled_hinge_positions_mm3': swept,
               'balance_screen': balance, 'flight_geometry': {'wing_stations': WING.tolist(), 'tail_stations': TAIL.tolist(),
-                                                            'fin_stations': FIN.tolist(), 'foot_centers_x_mm': list(FOOT_X),
+                                                            'fin_stations': FIN.tolist(), 'foot_centers_x_mm': list(foot_stations),
                                                             'flaps': {surface.key: {'span_mm': list(surface.span),
                                                                                    'hinge_chord_fraction': surface.fraction}
                                                                       for surface in surfaces}}}
     if refined:
         report['root_fairings_added_before_cuts_mm3'] = fairing_volume
         report['upper_chamber_volume_before_outlets_mm3'] = channels[-1].volume()
+    if wide_stance:
+        report['flight_geometry']['foot_half_track_mm'] = half_track
+    if reinforced:
+        from cloudwing_print_check import reinforcement_check
+
+        print('Checking recessed feet and reinforced wall thickness', flush=True)
+        report['reinforcement_check'] = reinforcement_check(items['frame'], report, wing_passages(True))
     return items, details, report, topology
 
 
@@ -373,29 +409,48 @@ def main(argv=None):
     revision = parser.add_mutually_exclusive_group()
     revision.add_argument('--refine', action='store_true', help='Build the blended wing-root and drained upper-chamber revision.')
     revision.add_argument('--optimize', action='store_true', help='Build the rounded motor-arm revision with optimized underside pockets.')
-    parser.add_argument('--baseline', type=Path, default=REFINED_OUTPUT, help='Verified R2 assembly used as the comparison reference.')
+    revision.add_argument('--reinforce', action='store_true', help='Build R4 with recessed front feet and thicker cavity walls.')
+    revision.add_argument('--wide-stance', action='store_true', help='Build R5 with the reinforced skins and wider landing feet.')
+    parser.add_argument('--baseline', type=Path, help='Verified previous revision (R2 for R3, R3 for R4, R4 for R5).')
     args = parser.parse_args(argv)
-    output = args.output or (OPTIMIZED_OUTPUT if args.optimize else REFINED_OUTPUT if args.refine else OUTPUT)
-    if (output / 'control_check.json').exists() or args.optimize and output.exists() and any(output.iterdir()):
+    reinforced = args.reinforce or args.wide_stance
+    optimized = args.optimize or reinforced
+    output = args.output or (WIDE_STANCE_OUTPUT if args.wide_stance else REINFORCED_OUTPUT if args.reinforce else
+                             OPTIMIZED_OUTPUT if args.optimize else REFINED_OUTPUT if args.refine else OUTPUT)
+    if (output / 'control_check.json').exists() or optimized and output.exists() and any(output.iterdir()):
         parser.error('Use a new output folder for this build.')
-    if args.optimize:
-        if trim_files(args.baseline)[1] != CLOUDWING_REFINED_ASSEMBLY:
-            raise ValueError('Select a verified Cloudwing R2 assembly as the topology comparison reference.')
-        _, baseline = load_print_mesh(args.baseline)
-    refined = args.refine or args.optimize
-    items, details, report, topology = build(refined, args.optimize)
-    assembly, name = ((CLOUDWING_OPTIMIZED_ASSEMBLY, '云翼 288 · 一体导流版') if args.optimize
+    pocket_reference = None
+    if optimized:
+        reference_assembly, reference_folder = (
+            (CLOUDWING_REINFORCED_ASSEMBLY, REINFORCED_OUTPUT) if args.wide_stance else
+            (CLOUDWING_OPTIMIZED_ASSEMBLY, OPTIMIZED_OUTPUT) if args.reinforce else
+            (CLOUDWING_REFINED_ASSEMBLY, REFINED_OUTPUT))
+        reference = args.baseline or reference_folder
+        if trim_files(reference)[1] != reference_assembly:
+            raise ValueError(f'Select the verified {reference_assembly} as the topology comparison reference.')
+        _, baseline = load_print_mesh(reference)
+        if reinforced:
+            pocket_reference = read(reference / 'topology_report.json')
+            if (pocket_reference['result_assembly'] != reference_assembly
+                    or pocket_reference['result_sha256'] != baseline['verified_input_sha256']):
+                raise ValueError(f'The topology reference does not match {reference_assembly}.')
+    refined = args.refine or optimized
+    items, details, report, topology = build(refined, optimized, reinforced, wide_stance=args.wide_stance,
+                                             pocket_reference=pocket_reference)
+    assembly, name = ((CLOUDWING_WIDE_STANCE_ASSEMBLY, '云翼 288 · 宽脚距版') if args.wide_stance
+                      else (CLOUDWING_REINFORCED_ASSEMBLY, '云翼 288 · 收脚加厚版') if args.reinforce
+                      else (CLOUDWING_OPTIMIZED_ASSEMBLY, '云翼 288 · 一体导流版') if args.optimize
                       else (CLOUDWING_REFINED_ASSEMBLY, '云翼 288 · 圆顺轻量版') if args.refine
                       else (CLOUDWING_ASSEMBLY, '云翼 288 · 一体机架'))
     publish(output, items, details, report, assembly_name=assembly, frame_label=name,
-            colors=partial(finish, refined=refined, optimized=args.optimize))
+            colors=partial(finish, refined=refined, optimized=optimized))
     if topology is not None:
         from cloudwing_topology import plot_density
 
         _, result = load_print_mesh(output)
         baseline_mass, _, _ = trim_mass_properties(baseline)
         final_mass, _, _ = trim_mass_properties(result)
-        topology.update(reference_assembly=CLOUDWING_REFINED_ASSEMBLY, reference_sha256=baseline['verified_input_sha256'],
+        topology.update(reference_assembly=reference_assembly, reference_sha256=baseline['verified_input_sha256'],
                         reference_loaded_mass_g=baseline_mass, final_loaded_mass_g=final_mass,
                         result_assembly=assembly, result_sha256=result['verified_input_sha256'])
         save_json(output / 'topology_report.json', topology)

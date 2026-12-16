@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from analysis_job import CLOUDWING_ASSEMBLIES, CLOUDWING_ASSEMBLY
 from cruise_lbm import ray_crossings_at
 from cruise_opencl import DIRECTIONS
 
@@ -10,7 +11,7 @@ SURFACE_TOL = 1e-9
 
 
 def cloudwing_profile(folder):
-    return any((folder / f'cloudwing_288_r{revision}.gasm').is_file() for revision in (2, 3))
+    return any((folder / assembly).is_file() for assembly in CLOUDWING_ASSEMBLIES if assembly != CLOUDWING_ASSEMBLY)
 
 
 def grid_center_phase(origin, spacing):

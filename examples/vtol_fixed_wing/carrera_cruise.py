@@ -197,7 +197,7 @@ def main(argv=None):
     parser.add_argument('--alpha', type=float, default=7., help='angle of attack in degrees (default: 7)')
     parser.add_argument('--elevator', type=float, default=0., help='elevator trailing-edge-up angle (short-nose assembly only)')
     grid = parser.add_mutually_exclusive_group()
-    grid.add_argument('--mesh-mm', type=float, nargs='+', help='one or more spacings (Cloudwing R2/R3: 3 2.5; otherwise 3 2.4)')
+    grid.add_argument('--mesh-mm', type=float, nargs='+', help='one or more spacings (Cloudwing R2 and later: 3 2.5; otherwise 3 2.4)')
     grid.add_argument('--preview', action='store_true', help='solve one coarse grid for flow visualization')
     parser.add_argument('--warmup', '--warmup-s', type=float, help='warmup seconds (Cloudwing: three domain transits; otherwise 0.055)')
     parser.add_argument('--average', '--average-s', type=float, help='averaging seconds (Cloudwing: two domain transits; otherwise 0.030)')

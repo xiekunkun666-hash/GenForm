@@ -183,9 +183,10 @@ class VtolAnalysisTests(unittest.TestCase):
     def test_cloudwing_dispatches_landing_and_builds_topology_from_r2(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            refined, optimized = root / 'r2', root / 'r3'
+            refined, optimized, wide_stance = root / 'r2', root / 'r3', root / 'r5'
             for source, assembly in ((refined, analysis_job.CLOUDWING_REFINED_ASSEMBLY),
-                                     (optimized, analysis_job.CLOUDWING_OPTIMIZED_ASSEMBLY)):
+                                     (optimized, analysis_job.CLOUDWING_OPTIMIZED_ASSEMBLY),
+                                     (wide_stance, analysis_job.CLOUDWING_WIDE_STANCE_ASSEMBLY)):
                 source.mkdir()
                 (source / assembly).touch()
                 for name in analysis_job.trim_input_names(source):
@@ -198,6 +199,12 @@ class VtolAnalysisTests(unittest.TestCase):
                 self.assertEqual(analysis_job.main(args[3:]), 0)
                 landing.assert_called_once_with(['--design', str(optimized), '--output', str(result), '--mass-g', '192.0',
                                                  '--drop-mm', '20.0', '--duration-ms', '6.0', '--impact-only'])
+                landing.reset_mock()
+                result = root / 'wide-stance-static'
+                args = job_arguments('structure', wide_stance, {'mass': '197'}, result)
+                self.assertEqual(analysis_job.main(args[3:]), 0)
+                landing.assert_called_once_with(['--design', str(wide_stance), '--output', str(result), '--mass-g', '197.0',
+                                                 '--static-only'])
                 result = root / 'topology'
                 self.assertEqual(analysis_job.main(job_arguments('topology', refined, {}, result)[3:]), 0)
                 optimize.assert_called_once_with(['--optimize', '--baseline', str(refined), '--output', str(result)])

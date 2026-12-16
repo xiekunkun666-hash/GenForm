@@ -17,7 +17,10 @@ LOW_WING_ASSEMBLY = 'carrera_low_wing.gasm'
 CLOUDWING_ASSEMBLY = 'cloudwing_288.gasm'
 CLOUDWING_REFINED_ASSEMBLY = 'cloudwing_288_r2.gasm'
 CLOUDWING_OPTIMIZED_ASSEMBLY = 'cloudwing_288_r3.gasm'
-CLOUDWING_ASSEMBLIES = (CLOUDWING_OPTIMIZED_ASSEMBLY, CLOUDWING_REFINED_ASSEMBLY, CLOUDWING_ASSEMBLY)
+CLOUDWING_REINFORCED_ASSEMBLY = 'cloudwing_288_r4.gasm'
+CLOUDWING_WIDE_STANCE_ASSEMBLY = 'cloudwing_288_r5.gasm'
+CLOUDWING_ASSEMBLIES = (CLOUDWING_WIDE_STANCE_ASSEMBLY, CLOUDWING_REINFORCED_ASSEMBLY, CLOUDWING_OPTIMIZED_ASSEMBLY,
+                       CLOUDWING_REFINED_ASSEMBLY, CLOUDWING_ASSEMBLY)
 CONTROL_PARTS = ('frame', 'aileron_left', 'aileron_right', 'elevator_left', 'elevator_right', 'rudder')
 LEGACY_FRAME = ('tail_pusher_frame.step', 'tail_pusher_frame.stl')
 LEGACY_CRUISE = ('tail_pusher_frame.stl', 'tail_pusher_fast.gasm', 'pusher_verification.json', 'bonded_tail.gform')
